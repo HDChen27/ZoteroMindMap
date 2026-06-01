@@ -1,11 +1,7 @@
-pref-title = ZoteroMindMap 设置
-pref-tab-ai = AI 服务商
-pref-tab-custom = 自定义
-pref-tab-agent = Agent
-pref-tab-mineru = MinerU
+pref-title = MinerU 设置
 pref-mineru-enabled =
     .label = 启用 MinerU 解析
-pref-mineru-api-key = API 密钥（推荐）
+pref-mineru-api-key = API 密钥
 pref-mineru-help = 使用自己的密钥，直连 mineru.net。
 pref-mineru-test-connection = 测试连接
 pref-mineru-advanced-title = 高级解析过滤器

@@ -6,95 +6,64 @@
 >
   <html:style>
     .zmm-pref-root {
-      max-width: 960px;
+      max-width: 860px;
       margin: 0 auto;
-      padding: 8px 0 20px;
-      color: #111827;
-      font-family: "Segoe UI", sans-serif;
+      padding: 4px 0 14px;
     }
 
     .zmm-pref-title {
       margin: 0 0 10px;
-      font-size: 30px;
-      font-weight: 700;
-      line-height: 1.2;
-    }
-
-    .zmm-pref-tabs {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 8px;
-      margin-bottom: 16px;
-      background: #f3f4f6;
-      border-radius: 14px;
-      padding: 6px;
-    }
-
-    .zmm-pref-tab {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 38px;
-      border-radius: 10px;
-      color: #6b7280;
-      font-size: 16px;
+      font-size: 18px;
       font-weight: 600;
-    }
-
-    .zmm-pref-tab.active {
-      color: #111827;
-      background: #ffffff;
-      border: 1px solid #d1d5db;
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+      line-height: 1.3;
     }
 
     .zmm-pref-card {
       border: 1px solid #e5e7eb;
-      border-radius: 14px;
-      padding: 14px;
+      border-radius: 10px;
+      padding: 12px;
       background: #ffffff;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
 
     .zmm-pref-label {
       display: block;
-      margin-bottom: 8px;
-      font-size: 30px;
-      font-weight: 700;
-      color: #111827;
+      margin: 10px 0 6px;
+      font-size: 14px;
+      font-weight: 600;
     }
 
     .zmm-pref-sub {
       color: #6b7280;
-      margin: 8px 0 0;
-      line-height: 1.6;
+      margin: 6px 0 0;
+      font-size: 13px;
+      line-height: 1.5;
     }
 
     .zmm-pref-input {
       width: 100%;
-      min-height: 38px;
+      min-height: 34px;
       border: 1px solid #d1d5db;
-      border-radius: 10px;
+      border-radius: 8px;
       box-sizing: border-box;
-      padding: 0 12px;
-      font-size: 16px;
-      color: #111827;
+      padding: 0 10px;
+      font-size: 13px;
       background: #ffffff;
     }
 
     .zmm-pref-actions {
       display: flex;
-      gap: 10px;
-      margin-top: 12px;
+      gap: 8px;
+      margin-top: 10px;
       flex-wrap: wrap;
     }
 
     .zmm-pref-btn {
-      min-height: 36px;
-      border-radius: 9px;
+      min-height: 30px;
+      border-radius: 8px;
       border: 1px solid #2563eb;
-      padding: 0 14px;
-      font-size: 16px;
+      padding: 0 12px;
+      font-size: 13px;
       font-weight: 600;
       background: #eff6ff;
       color: #1d4ed8;
@@ -117,7 +86,7 @@
       display: flex;
       align-items: center;
       gap: 10px;
-      margin-top: 8px;
+      margin-top: 6px;
     }
 
     .zmm-pref-progress-track {
@@ -140,15 +109,14 @@
       min-width: 66px;
       text-align: right;
       color: #6b7280;
-      font-size: 14px;
+      font-size: 12px;
       font-weight: 600;
     }
 
     .zmm-pref-collapse summary {
       cursor: pointer;
-      font-size: 16px;
-      font-weight: 700;
-      color: #111827;
+      font-size: 14px;
+      font-weight: 600;
     }
 
     .zmm-pref-collapse p {
@@ -160,13 +128,6 @@
 
   <html:div class="zmm-pref-root">
     <html:h2 class="zmm-pref-title" data-l10n-id="pref-title"></html:h2>
-
-    <html:div class="zmm-pref-tabs">
-      <html:div class="zmm-pref-tab" data-l10n-id="pref-tab-ai"></html:div>
-      <html:div class="zmm-pref-tab" data-l10n-id="pref-tab-custom"></html:div>
-      <html:div class="zmm-pref-tab" data-l10n-id="pref-tab-agent"></html:div>
-      <html:div class="zmm-pref-tab active" data-l10n-id="pref-tab-mineru"></html:div>
-    </html:div>
 
     <html:div class="zmm-pref-card">
       <checkbox
