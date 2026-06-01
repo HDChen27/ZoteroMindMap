@@ -132,6 +132,47 @@
       color: #6b7280;
       line-height: 1.6;
     }
+
+    .zmm-mgr-shell {
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      height: 460px;
+      display: flex;
+      overflow: hidden;
+      background: #fff;
+    }
+
+    .zmm-mgr-sidebar {
+      width: 210px;
+      border-right: 1px solid #e5e7eb;
+      overflow: auto;
+      flex-shrink: 0;
+      padding: 6px 0;
+    }
+
+    .zmm-mgr-main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .zmm-mgr-headers {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      padding: 6px 10px;
+      border-bottom: 1px solid #e5e7eb;
+      font-size: 11px;
+      color: #6b7280;
+      font-weight: 600;
+    }
+
+    .zmm-mgr-list {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+    }
   </html:style>
 
   <html:div class="zmm-pref-root">
@@ -177,29 +218,43 @@
       <html:div class="zmm-pref-label" data-l10n-id="pref-cache-title"></html:div>
       <html:div class="zmm-pref-progress-line">
         <html:div class="zmm-pref-progress-track">
-          <html:div class="zmm-pref-progress-fill"></html:div>
+          <html:div class="zmm-pref-progress-fill" id="zmm-mineru-mgr-progress-fill"></html:div>
         </html:div>
-        <html:div class="zmm-pref-progress-num">88 / 88</html:div>
+        <html:div class="zmm-pref-progress-num" id="zmm-mineru-mgr-progress-label">0 / 0</html:div>
       </html:div>
+      <html:p class="zmm-pref-sub" id="zmm-mineru-mgr-status">准备就绪</html:p>
       <html:div class="zmm-pref-actions">
         <html:button
           class="zmm-pref-btn"
           type="button"
-          onclick="Zotero.__addonInstance__.hooks.onPrefsEvent('cache-sync', { window })"
+          id="zmm-mineru-mgr-start"
           data-l10n-id="pref-cache-sync"
         ></html:button>
         <html:button
           class="zmm-pref-btn secondary"
           type="button"
-          onclick="Zotero.__addonInstance__.hooks.onPrefsEvent('cache-repair', { window })"
+          id="zmm-mineru-mgr-repair"
           data-l10n-id="pref-cache-repair"
         ></html:button>
         <html:button
           class="zmm-pref-btn danger"
           type="button"
-          onclick="Zotero.__addonInstance__.hooks.onPrefsEvent('cache-clear', { window })"
+          id="zmm-mineru-mgr-clear"
           data-l10n-id="pref-cache-clear"
         ></html:button>
+      </html:div>
+      <html:div class="zmm-mgr-shell" style="margin-top:10px;">
+        <html:div class="zmm-mgr-sidebar" id="zmm-mineru-mgr-sidebar"></html:div>
+        <html:div class="zmm-mgr-main">
+          <html:div class="zmm-mgr-headers">
+            <html:span style="width:10px;flex:0 0 auto;">●</html:span>
+            <html:span style="flex:1;min-width:0;">Title</html:span>
+            <html:span style="flex:0 0 120px;">Author</html:span>
+            <html:span style="flex:0 0 42px;text-align:right;">Year</html:span>
+            <html:span style="flex:0 0 78px;text-align:right;">Added</html:span>
+          </html:div>
+          <html:div class="zmm-mgr-list" id="zmm-mineru-mgr-list"></html:div>
+        </html:div>
       </html:div>
     </html:div>
   </html:div>
