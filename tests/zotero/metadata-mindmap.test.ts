@@ -1,0 +1,42 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+describe("buildMetadataMindMapTree", () => {
+  afterEach(() => {
+    vi.resetModules();
+    vi.unstubAllGlobals();
+  });
+
+  it("creates a metadata fallback tree from Zotero item fields", async () => {
+    vi.stubGlobal("Zotero", {
+      Items: {
+        get: vi.fn().mockReturnValue({
+          getField: (field: string) =>
+            ({
+              title: "A Great Paper",
+              abstractNote: "This paper explains a useful method.",
+              publicationTitle: "Energy Storage Materials",
+              date: "2025-07-01",
+              DOI: "10.1016/example",
+            })[field] || "",
+          getCreators: () => [
+            { firstName: "Haodong", lastName: "Chen", name: "" },
+          ],
+          getTags: () => [{ tag: "zinc" }, { tag: "electrolyte" }],
+        }),
+      },
+    });
+
+    const { buildMetadataMindMapTree } = await import(
+      "../../src/modules/zotero/metadata-mindmap"
+    );
+
+    const tree = buildMetadataMindMapTree(1, 2);
+
+    expect(tree.root.title).toBe("A Great Paper");
+    expect(tree.root.children.map((child) => child.title)).toEqual([
+      "Abstract",
+      "Metadata",
+    ]);
+    expect(tree.root.keywords).toEqual(["zinc", "electrolyte"]);
+  });
+});

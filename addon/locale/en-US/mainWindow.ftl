@@ -1,0 +1,12 @@
+item-section-mindmap-head-text =
+    .label = Mind Map
+item-section-mindmap-sidenav-tooltip =
+    .tooltiptext = Open the mind map entry for the current item
+menuitem-open-mindmap = Open Mind Map
+item-section-example2-head-text =
+    .label = Plugin Template: Reader [{$status}]
+item-section-example2-sidenav-tooltip =
+    .tooltiptext = This is Plugin Template section (reader)
+item-section-example2-button-tooltip =
+    .tooltiptext = Unregister this section
+item-info-row-example-label = Example Row

@@ -1,0 +1,12 @@
+item-section-mindmap-head-text =
+    .label = 思维导图
+item-section-mindmap-sidenav-tooltip =
+    .tooltiptext = 打开当前文献的思维导图入口
+menuitem-open-mindmap = 打开思维导图
+item-section-example2-head-text =
+    .label = 插件模板: 阅读器[{$status}]
+item-section-example2-sidenav-tooltip =
+    .tooltiptext = 这是插件模板面板(阅读器)
+item-section-example2-button-tooltip =
+    .tooltiptext = 移除此面板
+item-info-row-example-label = 示例行
