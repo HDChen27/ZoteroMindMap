@@ -123,12 +123,12 @@ function renderNodeTree(node: MindMapNode, selectedNodeId: string, depth = 0): s
       >
         <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;">
           <div style="min-width:0;">
-            <div style="font-size:${depth === 0 ? "16px" : "13px"};font-weight:${depth === 0 ? 700 : 600};line-height:1.35;">
+            <div style="font-size:${depth === 0 ? "16px" : "13px"};font-weight:${depth === 0 ? 700 : 600};line-height:1.35;overflow-wrap:anywhere;">
               ${escapeHtml(node.title)}
             </div>
             ${
               node.summary
-                ? `<div style="margin-top:4px;color:#4b5563;font-size:12px;line-height:1.5;">${escapeHtml(node.summary)}</div>`
+                ? `<div style="margin-top:4px;color:#4b5563;font-size:12px;line-height:1.5;overflow-wrap:anywhere;">${escapeHtml(node.summary)}</div>`
                 : ""
             }
           </div>
@@ -214,16 +214,103 @@ function renderDetails(tree: MindMapTree, selectedNode: MindMapNode): string {
   `;
 }
 
+function renderMindMapStyles(): string {
+  return `
+    <style>
+      #mindmap-root {
+        width: 900px;
+        max-width: calc(100vw - 32px);
+        height: 680px;
+        max-height: calc(100vh - 32px);
+        min-width: 320px;
+        min-height: 320px;
+        overflow: auto;
+      }
+
+      .zmm-shell {
+        display: grid;
+        grid-template-columns: minmax(210px, 240px) minmax(0, 1fr) minmax(240px, 280px);
+        gap: 16px;
+        width: 100%;
+        min-width: 0;
+        min-height: 100%;
+        box-sizing: border-box;
+        padding: 16px;
+        font: 13px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
+        color: #111827;
+      }
+
+      .zmm-panel {
+        min-width: 0;
+        min-height: 0;
+        border: 1px solid #dbe3ee;
+        border-radius: 16px;
+        padding: 14px;
+        background: #ffffff;
+        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04);
+        overflow: auto;
+      }
+
+      .zmm-sidebar,
+      .zmm-detail {
+        display: grid;
+        gap: 14px;
+        align-content: start;
+      }
+
+      .zmm-main {
+        display: grid;
+        gap: 12px;
+        align-content: start;
+      }
+
+      .zmm-wrap {
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+
+      @media (max-width: 1100px) {
+        .zmm-shell {
+          grid-template-columns: minmax(200px, 220px) minmax(0, 1fr);
+        }
+
+        .zmm-detail {
+          grid-column: 1 / -1;
+          max-height: 240px;
+        }
+      }
+
+      @media (max-width: 760px) {
+        #mindmap-root {
+          width: calc(100vw - 16px);
+          height: calc(100vh - 16px);
+        }
+
+        .zmm-shell {
+          grid-template-columns: minmax(0, 1fr);
+          padding: 12px;
+        }
+
+        .zmm-detail {
+          max-height: none;
+        }
+      }
+    </style>
+  `;
+}
+
 function renderMindMapShell(tree: MindMapTree): string {
   const selectedNode = getSelectedMindMapNode() || tree.root;
   const sectionCount = collectSectionNodes(tree.root).length;
 
   return `
-    <div style="display:grid;grid-template-columns:220px minmax(360px,1fr) 260px;gap:16px;min-width:980px;min-height:640px;padding:16px;font:13px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:linear-gradient(180deg,#f8fafc 0%,#ffffff 100%);color:#111827;">
-      <aside style="display:grid;gap:14px;align-content:start;border:1px solid #dbe3ee;border-radius:16px;padding:14px;background:#ffffff;box-shadow:0 8px 24px rgba(15,23,42,0.04);overflow:auto;">
+    ${renderMindMapStyles()}
+    <div class="zmm-shell">
+      <aside class="zmm-panel zmm-sidebar">
         <div>
           <div style="font-size:12px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:0.04em;">Paper</div>
-          <div style="margin-top:6px;font-size:16px;font-weight:700;line-height:1.35;">${escapeHtml(tree.root.title)}</div>
+          <div class="zmm-wrap" style="margin-top:6px;font-size:16px;font-weight:700;line-height:1.35;">${escapeHtml(tree.root.title)}</div>
           <div style="margin-top:6px;color:#6b7280;">Zotero Item ${tree.source.zoteroItemID}</div>
         </div>
 
@@ -238,7 +325,7 @@ function renderMindMapShell(tree: MindMapTree): string {
         </div>
       </aside>
 
-      <main style="display:grid;gap:12px;border:1px solid #dbe3ee;border-radius:16px;padding:14px;background:#ffffff;box-shadow:0 8px 24px rgba(15,23,42,0.04);overflow:auto;">
+      <main class="zmm-panel zmm-main">
         <div style="display:flex;justify-content:space-between;gap:16px;align-items:flex-start;">
           <div>
             <div style="font-size:12px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:0.04em;">Mind Map</div>
@@ -250,7 +337,7 @@ function renderMindMapShell(tree: MindMapTree): string {
         <div id="mindmap-tree" style="display:grid;gap:4px;">${renderNodeTree(tree.root, selectedNode.id)}</div>
       </main>
 
-      <aside style="display:grid;gap:14px;align-content:start;border:1px solid #dbe3ee;border-radius:16px;padding:14px;background:#ffffff;box-shadow:0 8px 24px rgba(15,23,42,0.04);overflow:auto;">
+      <aside class="zmm-panel zmm-detail">
         <div>
           <div style="font-size:12px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:0.04em;">Node Detail</div>
           <div style="margin-top:6px;font-size:16px;font-weight:700;">当前节点</div>
@@ -327,8 +414,13 @@ export async function openMindMapView(tree: MindMapTree) {
         innerHTML: "",
       },
       styles: {
-        width: "980px",
-        minHeight: "680px",
+        width: "900px",
+        maxWidth: "calc(100vw - 32px)",
+        height: "680px",
+        maxHeight: "calc(100vh - 32px)",
+        minWidth: "320px",
+        minHeight: "320px",
+        overflow: "auto",
       },
     })
     .setDialogData(dialogData)
