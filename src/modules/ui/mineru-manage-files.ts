@@ -1,13 +1,6 @@
 import { getMinerUAPIKey, isMinerUEnabled } from "../prefs";
-import {
-  clearAllMindMapCache,
-  repairAllMindMapCache,
-} from "../mineru/cache-admin";
-import {
-  getMindMapCachePath,
-  readMindMapCache,
-  writeMindMapCache,
-} from "../mineru/cache";
+import { clearAllMindMapCache, repairAllMindMapCache } from "../mineru/cache-admin";
+import { getMindMapCachePath, readMindMapCache, writeMindMapCache } from "../mineru/cache";
 import { createMinerUClient } from "../mineru/client";
 import { buildMindMapForItem } from "../mineru/orchestrator";
 import { resolveItemPDF } from "../zotero/item-resolver";
@@ -33,6 +26,7 @@ interface ManagerState {
 }
 
 const stateMap = new WeakMap<Window, ManagerState>();
+const HTML_NS = "http://www.w3.org/1999/xhtml";
 
 function getState(window: Window): ManagerState {
   let state = stateMap.get(window);
@@ -61,6 +55,34 @@ function getElements(window: Window) {
     progressLabel: doc.getElementById("zmm-mineru-mgr-progress-label") as HTMLElement | null,
     status: doc.getElementById("zmm-mineru-mgr-status") as HTMLElement | null,
   };
+}
+
+function formatError(error: unknown) {
+  if (error instanceof Error) return error.message || error.name || "Unknown error";
+  if (typeof error === "string") return error;
+  return error == null ? "Unknown error" : String(error);
+}
+
+function createNode<K extends keyof HTMLElementTagNameMap>(
+  window: Window,
+  tag: K,
+  options: {
+    text?: string;
+    className?: string;
+    title?: string;
+    style?: string;
+  } = {},
+) {
+  const node = window.document.createElementNS(HTML_NS, tag) as HTMLElementTagNameMap[K];
+  if (options.text != null) node.textContent = options.text;
+  if (options.className) node.className = options.className;
+  if (options.title) node.title = options.title;
+  if (options.style) node.setAttribute("style", options.style);
+  return node;
+}
+
+function clearNode(node: Element) {
+  while (node.firstChild) node.removeChild(node.firstChild);
 }
 
 function setStatus(window: Window, text: string) {
@@ -136,6 +158,7 @@ function renderSidebar(window: Window) {
   const state = getState(window);
   const { sidebar } = getElements(window);
   if (!sidebar) return;
+  clearNode(sidebar);
 
   const groupCount = new Map<string, number>();
   for (const row of state.rows) {
@@ -153,31 +176,38 @@ function renderSidebar(window: Window) {
     })),
   ];
 
-  sidebar.innerHTML = filters
-    .map((f) => {
-      const active = f.id === state.filter;
-      return `
-        <div data-filter-id="${f.id.replaceAll('"', "&quot;")}" style="
-          display:flex;justify-content:space-between;align-items:center;
-          padding:6px 10px;margin:2px 6px;border-radius:6px;cursor:pointer;
-          background:${active ? "#e8f0ff" : "transparent"};
-          color:${active ? "#1d4ed8" : "#111827"};
-          font-size:12px;">
-          <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px;">${f.label}</span>
-          <span style="color:#6b7280;">${f.count}</span>
-        </div>
-      `;
-    })
-    .join("");
+  for (const filter of filters) {
+    const active = filter.id === state.filter;
+    const item = createNode(window, "div", {
+      style: `
+        display:flex;justify-content:space-between;align-items:center;
+        gap:8px;padding:7px 10px;margin:2px 6px;border-radius:8px;cursor:pointer;
+        background:${active ? "#e8f0ff" : "transparent"};
+        color:${active ? "#1d4ed8" : "#111827"};
+        font-size:12px;
+      `,
+    });
+    item.setAttribute("data-filter-id", filter.id);
 
-  sidebar.querySelectorAll("[data-filter-id]").forEach((node: Element) => {
-    node.addEventListener("click", () => {
-      const id = (node as HTMLElement).dataset.filterId || "all";
+    const label = createNode(window, "span", {
+      text: filter.label,
+      style:
+        "flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;",
+    });
+    const count = createNode(window, "span", {
+      text: String(filter.count),
+      style: "color:#6b7280;flex:0 0 auto;",
+    });
+
+    item.addEventListener("click", () => {
+      const id = item.getAttribute("data-filter-id") || "all";
       state.filter = id;
       renderSidebar(window);
       renderList(window);
     });
-  });
+    item.append(label, count);
+    sidebar.appendChild(item);
+  }
 }
 
 function statusColor(row: ManagerRow) {
@@ -190,21 +220,40 @@ function renderList(window: Window) {
   const state = getState(window);
   const { list } = getElements(window);
   if (!list) return;
+  clearNode(list);
   const visible = getVisibleRows(state);
 
-  list.innerHTML = visible
-    .map(
-      (row) => `
-      <div style="display:flex;gap:8px;align-items:center;padding:6px 10px;border-bottom:1px solid #f3f4f6;font-size:12px;">
-        <span style="width:10px;flex:0 0 auto;color:${statusColor(row)};">●</span>
-        <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${(row.errorMessage ? `${row.title} | ${row.errorMessage}` : row.title).replaceAll('"', "&quot;")}">${row.title}</span>
-        <span style="flex:0 0 120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#4b5563;">${row.author}</span>
-        <span style="flex:0 0 42px;text-align:right;color:#4b5563;">${row.year || "-"}</span>
-        <span style="flex:0 0 78px;text-align:right;color:#6b7280;">${row.dateAdded || "-"}</span>
-      </div>
-    `,
-    )
-    .join("");
+  for (const row of visible) {
+    const item = createNode(window, "div", {
+      style:
+        "display:flex;gap:8px;align-items:center;padding:6px 10px;border-bottom:1px solid #f3f4f6;font-size:12px;",
+      title: row.errorMessage ? `${row.title} | ${row.errorMessage}` : row.title,
+    });
+    const dot = createNode(window, "span", {
+      text: "●",
+      style: `width:10px;flex:0 0 auto;color:${statusColor(row)};`,
+    });
+    const title = createNode(window, "span", {
+      text: row.title,
+      style:
+        "flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;",
+    });
+    const author = createNode(window, "span", {
+      text: row.author || "-",
+      style:
+        "flex:0 0 120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#4b5563;",
+    });
+    const year = createNode(window, "span", {
+      text: row.year || "-",
+      style: "flex:0 0 42px;text-align:right;color:#4b5563;",
+    });
+    const added = createNode(window, "span", {
+      text: row.dateAdded || "-",
+      style: "flex:0 0 78px;text-align:right;color:#6b7280;",
+    });
+    item.append(dot, title, author, year, added);
+    list.appendChild(item);
+  }
 }
 
 async function refresh(window: Window) {
@@ -237,6 +286,13 @@ async function refresh(window: Window) {
   setStatus(window, `已加载 ${state.rows.length} 个条目`);
 }
 
+function setButtonsDisabled(window: Window, disabled: boolean) {
+  const { startBtn, repairBtn, clearBtn } = getElements(window);
+  if (startBtn) startBtn.disabled = disabled;
+  if (repairBtn) repairBtn.disabled = disabled;
+  if (clearBtn) clearBtn.disabled = disabled;
+}
+
 async function parseOne(itemID: number) {
   const apiKey = getMinerUAPIKey().trim();
   if (!isMinerUEnabled()) {
@@ -259,10 +315,7 @@ async function startAll(window: Window) {
   const state = getState(window);
   if (state.running) return;
   state.running = true;
-  const { startBtn, repairBtn, clearBtn } = getElements(window);
-  if (startBtn) startBtn.disabled = true;
-  if (repairBtn) repairBtn.disabled = true;
-  if (clearBtn) clearBtn.disabled = true;
+  setButtonsDisabled(window, true);
 
   try {
     const targets = getVisibleRows(state).filter((r) => !r.hasCache);
@@ -297,15 +350,10 @@ async function startAll(window: Window) {
     setStatus(window, `批量解析完成：${state.done}/${state.total}`);
     renderSidebar(window);
   } catch (error) {
-    setStatus(
-      window,
-      error instanceof Error ? `批量解析中断：${error.message}` : "批量解析中断",
-    );
+    setStatus(window, `批量解析中断：${formatError(error)}`);
   } finally {
     state.running = false;
-    if (startBtn) startBtn.disabled = false;
-    if (repairBtn) repairBtn.disabled = false;
-    if (clearBtn) clearBtn.disabled = false;
+    setButtonsDisabled(window, false);
   }
 }
 
@@ -313,10 +361,7 @@ async function repair(window: Window) {
   const state = getState(window);
   if (state.running) return;
   state.running = true;
-  const { startBtn, repairBtn, clearBtn } = getElements(window);
-  if (startBtn) startBtn.disabled = true;
-  if (repairBtn) repairBtn.disabled = true;
-  if (clearBtn) clearBtn.disabled = true;
+  setButtonsDisabled(window, true);
   setStatus(window, "正在修复缓存...");
   try {
     const result = await repairAllMindMapCache();
@@ -326,15 +371,10 @@ async function repair(window: Window) {
       `修复完成：修复 ${result.repaired}，删除 ${result.removed}，跳过 ${result.skipped}`,
     );
   } catch (error) {
-    setStatus(
-      window,
-      error instanceof Error ? `修复失败：${error.message}` : "修复失败",
-    );
+    setStatus(window, `修复失败：${formatError(error)}`);
   } finally {
     state.running = false;
-    if (startBtn) startBtn.disabled = false;
-    if (repairBtn) repairBtn.disabled = false;
-    if (clearBtn) clearBtn.disabled = false;
+    setButtonsDisabled(window, false);
   }
 }
 
@@ -342,25 +382,17 @@ async function clear(window: Window) {
   const state = getState(window);
   if (state.running) return;
   state.running = true;
-  const { startBtn, repairBtn, clearBtn } = getElements(window);
-  if (startBtn) startBtn.disabled = true;
-  if (repairBtn) repairBtn.disabled = true;
-  if (clearBtn) clearBtn.disabled = true;
+  setButtonsDisabled(window, true);
   setStatus(window, "正在删除缓存...");
   try {
     const result = await clearAllMindMapCache();
     await refresh(window);
     setStatus(window, `删除完成：${result.removed}/${result.total}`);
   } catch (error) {
-    setStatus(
-      window,
-      error instanceof Error ? `删除失败：${error.message}` : "删除失败",
-    );
+    setStatus(window, `删除失败：${formatError(error)}`);
   } finally {
     state.running = false;
-    if (startBtn) startBtn.disabled = false;
-    if (repairBtn) repairBtn.disabled = false;
-    if (clearBtn) clearBtn.disabled = false;
+    setButtonsDisabled(window, false);
   }
 }
 
@@ -386,5 +418,9 @@ export async function initMinerUManageFiles(window: Window) {
     void clear(window);
   });
 
-  await refresh(window);
+  try {
+    await refresh(window);
+  } catch (error) {
+    setStatus(window, `加载失败：${formatError(error)}`);
+  }
 }

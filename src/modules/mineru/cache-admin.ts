@@ -14,6 +14,7 @@ interface CacheAdminIO {
   readJSON(path: string): Promise<MindMapCacheEntry>;
   writeJSON(path: string, entry: MindMapCacheEntry): Promise<void>;
   remove(path: string): Promise<void>;
+  removeDir?(path: string): Promise<void>;
 }
 
 interface CacheAdminDeps {
@@ -75,6 +76,9 @@ function getDefaultIO(): Partial<CacheAdminIO> {
         await IOUtils.remove(path);
       }
     },
+    removeDir: async (path: string) => {
+      await IOUtils.remove(path, { recursive: true, ignoreAbsent: true });
+    },
   };
 }
 
@@ -100,7 +104,12 @@ async function listCacheItems(
     return [] as Array<{ itemID: number; path: string }>;
   }
 
-  const children = await io.getChildren(cacheDir);
+  let children: string[] = [];
+  try {
+    children = await io.getChildren(cacheDir);
+  } catch {
+    return [] as Array<{ itemID: number; path: string }>;
+  }
   return children
     .map((fileName) => {
       const itemID = parseCacheItemID(fileName);
@@ -213,6 +222,16 @@ export async function repairAllMindMapCache(deps: CacheAdminDeps = {}) {
 export async function clearAllMindMapCache(deps: CacheAdminDeps = {}) {
   const io = resolveIO(deps.io);
   const entries = await listCacheItems(deps.baseDir, io);
+  const cacheDir = getMindMapCacheDir(deps.baseDir);
+
+  if (io.removeDir) {
+    await io.removeDir(cacheDir);
+    return {
+      total: entries.length,
+      removed: entries.length,
+    };
+  }
+
   let removed = 0;
 
   for (const entry of entries) {
