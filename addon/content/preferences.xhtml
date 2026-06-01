@@ -2,13 +2,18 @@
   <html:link rel="localization" href="__addonRef__-preferences.ftl" />
 </linkset>
 <groupbox
+  flex="1"
+  style="width: 100%; max-width: none; box-sizing: border-box;"
   onload="Zotero.__addonInstance__.hooks.onPrefsEvent('load', { window })"
 >
   <html:style>
     .zmm-pref-root {
-      max-width: 860px;
-      margin: 0 auto;
-      padding: 4px 0 14px;
+      display: block;
+      width: 100%;
+      max-width: none;
+      margin: 0;
+      padding: 4px 12px 14px;
+      box-sizing: border-box;
     }
 
     .zmm-pref-title {
@@ -19,9 +24,12 @@
     }
 
     .zmm-pref-card {
+      display: block;
+      width: 100%;
       border: 1px solid #e5e7eb;
       border-radius: 10px;
       padding: 12px;
+      box-sizing: border-box;
       background: #ffffff;
       margin-bottom: 10px;
     }
@@ -180,7 +188,7 @@
     </html:div>
   </html:div>
 </groupbox>
-<vbox>
+<vbox flex="1" style="width: 100%; max-width: none; box-sizing: border-box;">
   <html:label
     data-l10n-id="pref-help"
     data-l10n-args='{"time": "__buildTime__","name": "__addonName__","version":"__buildVersion__"}'
