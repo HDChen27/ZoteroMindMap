@@ -19,12 +19,19 @@ export async function buildMindMapForItem(
   const item = await deps.resolveItemPDF(zoteroItemID);
   const cached = await deps.readCache(item.zoteroItemID);
   if (cached?.tree) {
+    cached.tree.source = {
+      ...cached.tree.source,
+      contentSource: cached.tree.source.contentSource || "cached-tree",
+    };
     return cached.tree;
   }
 
   const markdown =
     cached?.markdownText ??
     (await deps.parsePDFWithMinerU(item.pdfPath)).markdownText;
+  const contentSource = cached?.markdownText
+    ? "cached-markdown"
+    : "mineru-markdown";
 
   if (!cached) {
     await deps.writeCache(item.zoteroItemID, { markdownText: markdown });
@@ -37,6 +44,11 @@ export async function buildMindMapForItem(
     zoteroItemID: item.zoteroItemID,
     attachmentItemID: item.attachmentItemID,
   });
+
+  tree.source = {
+    ...tree.source,
+    contentSource,
+  };
 
   await deps.writeCache(item.zoteroItemID, {
     markdownText: markdown,

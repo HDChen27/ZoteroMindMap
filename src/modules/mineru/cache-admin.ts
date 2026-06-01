@@ -137,6 +137,7 @@ function rebuildTree(itemID: number, entry: MindMapCacheEntry) {
         ...tree.source,
         ...existingSource,
         zoteroItemID: itemID,
+        contentSource: "cached-markdown",
       };
 
       return tree;

@@ -75,5 +75,6 @@ export interface MindMapTree {
     pdfFileName?: string;
     mineruTaskId?: string;
     markdownHash?: string;
+    contentSource?: "mineru-markdown" | "cached-markdown" | "cached-tree" | "metadata";
   };
 }
