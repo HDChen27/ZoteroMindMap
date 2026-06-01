@@ -230,6 +230,7 @@ function renderMindMapStyles(): string {
         grid-template-columns: minmax(210px, 240px) minmax(0, 1fr) minmax(240px, 280px);
         gap: 16px;
         width: 100%;
+        height: 100%;
         min-width: 0;
         min-height: 100%;
         box-sizing: border-box;
@@ -242,6 +243,7 @@ function renderMindMapStyles(): string {
       .zmm-panel {
         min-width: 0;
         min-height: 0;
+        height: 100%;
         border: 1px solid #dbe3ee;
         border-radius: 16px;
         padding: 14px;
@@ -281,8 +283,8 @@ function renderMindMapStyles(): string {
 
       @media (max-width: 760px) {
         #mindmap-root {
-          width: calc(100vw - 16px);
-          height: calc(100vh - 16px);
+          width: 100%;
+          height: 100%;
         }
 
         .zmm-shell {
@@ -412,9 +414,9 @@ export async function openMindMapView(tree: MindMapTree) {
         innerHTML: "",
       },
       styles: {
-        width: "1120px",
+        width: "100%",
         maxWidth: "calc(100vw - 32px)",
-        height: "760px",
+        height: "100%",
         maxHeight: "calc(100vh - 32px)",
         minWidth: "320px",
         minHeight: "320px",
@@ -427,8 +429,8 @@ export async function openMindMapView(tree: MindMapTree) {
     centerscreen: true,
     resizable: true,
     fitContent: false,
-    width: 1120,
-    height: 760,
+    width: 1280,
+    height: 840,
     noDialogMode: true,
   });
 }
