@@ -1,11 +1,7 @@
 import { registerMindMapContextMenu } from "./modules/ui/context-menu";
 import { registerMindMapItemPaneSection } from "./modules/ui/item-pane";
 import { getMinerUAPIKey } from "./modules/prefs";
-import {
-  clearAllMindMapCache,
-  repairAllMindMapCache,
-  syncAllMindMapCache,
-} from "./modules/mineru/cache-admin";
+import { initMinerUManageFiles } from "./modules/ui/mineru-manage-files";
 import { initLocale } from "./utils/locale";
 
 let initialized = false;
@@ -127,83 +123,9 @@ async function onNotify(
 
 async function onPrefsEvent(_type: string, _data: { [key: string]: any }) {
   if (_type === "load") {
-    return;
-  }
-
-  if (_type === "cache-sync") {
-    try {
-      const result = await syncAllMindMapCache();
-      new ztoolkit.ProgressWindow("ZoteroMindMap")
-        .createLine({
-          type: "success",
-          text:
-            result.total === 0
-              ? "没有找到可同步的缓存文件"
-              : `缓存同步完成：${result.synced}/${result.total}`,
-        })
-        .show();
-    } catch (error) {
-      new ztoolkit.ProgressWindow("ZoteroMindMap")
-        .createLine({
-          type: "error",
-          text:
-            error instanceof Error
-              ? `缓存同步失败：${error.message}`
-              : "缓存同步失败",
-        })
-        .show();
-    }
-    return;
-  }
-
-  if (_type === "cache-repair") {
-    try {
-      const result = await repairAllMindMapCache();
-      new ztoolkit.ProgressWindow("ZoteroMindMap")
-        .createLine({
-          type: "success",
-          text:
-            result.total === 0
-              ? "没有找到需要修复的缓存文件"
-              : `缓存修复完成：修复 ${result.repaired}，删除 ${result.removed}`,
-        })
-        .show();
-    } catch (error) {
-      new ztoolkit.ProgressWindow("ZoteroMindMap")
-        .createLine({
-          type: "error",
-          text:
-            error instanceof Error
-              ? `缓存修复失败：${error.message}`
-              : "缓存修复失败",
-        })
-        .show();
-    }
-    return;
-  }
-
-  if (_type === "cache-clear") {
-    try {
-      const result = await clearAllMindMapCache();
-      new ztoolkit.ProgressWindow("ZoteroMindMap")
-        .createLine({
-          type: "success",
-          text:
-            result.total === 0
-              ? "没有找到可删除的缓存文件"
-              : `已删除 ${result.removed} 个缓存文件`,
-        })
-        .show();
-    } catch (error) {
-      new ztoolkit.ProgressWindow("ZoteroMindMap")
-        .createLine({
-          type: "error",
-          text:
-            error instanceof Error
-              ? `删除缓存失败：${error.message}`
-              : "删除缓存失败",
-        })
-        .show();
+    const win = _data.window as Window | undefined;
+    if (win) {
+      void initMinerUManageFiles(win);
     }
     return;
   }
