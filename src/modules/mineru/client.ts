@@ -4,6 +4,7 @@ interface MinerUFetchDeps {
   fetch: typeof fetch;
   readBinaryFile: (filePath: string) => Promise<Uint8Array>;
   sleep: (ms: number) => Promise<void>;
+  uploadWithCurl?: (uploadURL: string, filePath: string) => Promise<boolean>;
 }
 
 interface MinerUCreateTaskResponse {
@@ -43,7 +44,94 @@ function getDefaultDeps(): MinerUFetchDeps {
       new Promise((resolve) => {
         setTimeout(resolve, ms);
       }),
+    uploadWithCurl: uploadWithCurlFallback,
   };
+}
+
+async function uploadWithCurlFallback(
+  uploadURL: string,
+  filePath: string,
+): Promise<boolean> {
+  const globalObject = globalThis as any;
+  const services = globalObject.Services;
+  const components = globalObject.Components;
+
+  if (!services || !components || services.appinfo?.OS !== "WINNT") {
+    return false;
+  }
+
+  const systemRoot = services.env.get("SystemRoot") || "C:\\Windows";
+  const curlPath = `${systemRoot}\\System32\\curl.exe`;
+  if (!(await IOUtils.exists(curlPath))) {
+    return false;
+  }
+
+  const executable = components.classes[
+    "@mozilla.org/file/local;1"
+  ].createInstance(components.interfaces.nsIFile);
+  executable.initWithPath(curlPath);
+
+  const process = components.classes[
+    "@mozilla.org/process/util;1"
+  ].createInstance(components.interfaces.nsIProcess);
+  process.init(executable);
+
+  const args = ["-sS", "-o", "NUL", "-T", filePath, uploadURL];
+
+  return new Promise((resolve, reject) => {
+    const observer = {
+      observe: (_subject: unknown, topic: string) => {
+        if (topic === "process-finished") {
+          resolve(process.exitValue === 0);
+          return;
+        }
+        if (topic === "process-failed") {
+          resolve(false);
+        }
+      },
+    };
+
+    try {
+      if (typeof process.runwAsync === "function") {
+        process.runwAsync(args, args.length, observer, false);
+      } else {
+        process.runAsync(args, args.length, observer, false);
+      }
+    } catch (error) {
+      reject(error);
+    }
+  });
+}
+
+async function uploadPDF(
+  deps: MinerUFetchDeps,
+  fileURL: string,
+  filePath: string,
+  binary: Uint8Array,
+) {
+  try {
+    const uploadResponse = await deps.fetch(fileURL, {
+      method: "PUT",
+      body: binary,
+    });
+
+    if ([200, 201].includes(uploadResponse.status)) {
+      return;
+    }
+
+    throw new Error(
+      `MinerU file upload failed with HTTP ${uploadResponse.status}`,
+    );
+  } catch (error) {
+    const uploadedWithCurl = await deps.uploadWithCurl?.(fileURL, filePath);
+    if (uploadedWithCurl) {
+      return;
+    }
+
+    throw error instanceof Error
+      ? error
+      : new Error("MinerU file upload failed");
+  }
 }
 
 export function createMinerUClient(
@@ -88,14 +176,7 @@ export function createMinerUClient(
       const fileURL = createPayload.data.file_url as string;
 
       const binary = await deps.readBinaryFile(filePath);
-      const uploadResponse = await deps.fetch(fileURL, {
-        method: "PUT",
-        body: binary,
-      });
-
-      if (![200, 201].includes(uploadResponse.status)) {
-        throw new Error(`MinerU file upload failed with HTTP ${uploadResponse.status}`);
-      }
+      await uploadPDF(deps, fileURL, filePath, binary);
 
       for (let attempt = 0; attempt < 30; attempt += 1) {
         const statusResponse = await deps.fetch(
