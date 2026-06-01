@@ -39,7 +39,32 @@ function getDefaultIO(): Partial<CacheAdminIO> {
       await Zotero.File.createDirectoryIfMissingAsync(dir);
     },
     exists: async (path: string) => IOUtils.exists(path),
-    getChildren: async (dir: string) => IOUtils.getChildren(dir),
+    getChildren: async (dir: string) => {
+      if (typeof IOUtils.getChildren === "function") {
+        return IOUtils.getChildren(dir);
+      }
+
+      const globalObject = globalThis as any;
+      const components = globalObject.Components;
+      if (!components) {
+        throw new Error("No directory listing API available");
+      }
+
+      const file = components.classes[
+        "@mozilla.org/file/local;1"
+      ].createInstance(components.interfaces.nsIFile);
+      file.initWithPath(dir);
+
+      const children: string[] = [];
+      const entries = file.directoryEntries;
+      while (entries.hasMoreElements()) {
+        const entry = entries.getNext().QueryInterface(
+          components.interfaces.nsIFile,
+        );
+        children.push(entry.path);
+      }
+      return children;
+    },
     readJSON: async (path: string) =>
       (await IOUtils.readJSON(path)) as MindMapCacheEntry,
     writeJSON: async (path: string, entry: MindMapCacheEntry) => {
@@ -61,7 +86,8 @@ function resolveIO(io?: Partial<CacheAdminIO>): CacheAdminIO {
 }
 
 function parseCacheItemID(fileName: string) {
-  const match = /^(\d+)\.json$/i.exec(fileName);
+  const normalized = fileName.split(/[\\/]/).pop() || fileName;
+  const match = /^(\d+)\.json$/i.exec(normalized);
   return match ? Number(match[1]) : null;
 }
 
