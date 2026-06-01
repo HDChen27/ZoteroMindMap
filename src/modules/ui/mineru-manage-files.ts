@@ -95,22 +95,19 @@ function getRowGroup(item: Zotero.Item) {
 }
 
 async function listRows(): Promise<ManagerRow[]> {
-  const s = new Zotero.Search();
-  s.addCondition("libraryID", "is", String(Zotero.Libraries.userLibraryID));
-  s.addCondition("itemType", "isNot", "attachment");
-  s.addCondition("itemType", "isNot", "note");
-  s.addCondition("deleted", "false");
-  const ids = await s.search();
+  const items = await Zotero.Items.getAll(
+    Zotero.Libraries.userLibraryID,
+    true,
+    false,
+    false,
+  );
   const rows: ManagerRow[] = [];
 
-  for (const id of ids) {
-    const item = Zotero.Items.get(id);
-    if (!item || !item.isRegularItem()) {
+  for (const item of items) {
+    if (!item?.isRegularItem?.()) {
       continue;
     }
 
-    const path = getMindMapCachePath(item.id);
-    const hasCache = await IOUtils.exists(path);
     rows.push({
       itemID: item.id,
       title: item.getDisplayTitle() || `Item ${item.id}`,
@@ -118,7 +115,7 @@ async function listRows(): Promise<ManagerRow[]> {
       year: String(item.getField("year") || ""),
       dateAdded: formatAdded(String(item.getField("dateAdded") || "")),
       group: getRowGroup(item),
-      hasCache,
+      hasCache: false,
       status: "ready",
     });
   }
@@ -213,11 +210,29 @@ async function refresh(window: Window) {
   const state = getState(window);
   setStatus(window, "正在加载条目...");
   state.rows = await listRows();
+  state.total = state.rows.length;
+  state.done = 0;
   renderSidebar(window);
   renderList(window);
-  state.done = 0;
-  state.total = state.rows.length;
-  setProgress(window, state.rows.filter((r) => r.hasCache).length, state.rows.length);
+  setProgress(window, 0, state.rows.length);
+
+  const chunkSize = 64;
+  for (let i = 0; i < state.rows.length; i += chunkSize) {
+    const chunk = state.rows.slice(i, i + chunkSize);
+    await Promise.all(
+      chunk.map(async (row) => {
+        const path = getMindMapCachePath(row.itemID);
+        row.hasCache = await IOUtils.exists(path);
+      }),
+    );
+    state.done = Math.min(state.rows.length, i + chunk.length);
+    renderSidebar(window);
+    renderList(window);
+    setProgress(window, state.done, state.rows.length);
+    setStatus(window, `正在扫描缓存：${state.done}/${state.rows.length}`);
+    await Zotero.Promise.delay(0);
+  }
+
   setStatus(window, `已加载 ${state.rows.length} 个条目`);
 }
 
@@ -277,6 +292,11 @@ async function startAll(window: Window) {
 
     setStatus(window, `批量解析完成：${state.done}/${state.total}`);
     renderSidebar(window);
+  } catch (error) {
+    setStatus(
+      window,
+      error instanceof Error ? `批量解析中断：${error.message}` : "批量解析中断",
+    );
   } finally {
     state.running = false;
     if (startBtn) startBtn.disabled = false;
@@ -289,6 +309,10 @@ async function repair(window: Window) {
   const state = getState(window);
   if (state.running) return;
   state.running = true;
+  const { startBtn, repairBtn, clearBtn } = getElements(window);
+  if (startBtn) startBtn.disabled = true;
+  if (repairBtn) repairBtn.disabled = true;
+  if (clearBtn) clearBtn.disabled = true;
   setStatus(window, "正在修复缓存...");
   try {
     const result = await repairAllMindMapCache();
@@ -297,8 +321,16 @@ async function repair(window: Window) {
       window,
       `修复完成：修复 ${result.repaired}，删除 ${result.removed}，跳过 ${result.skipped}`,
     );
+  } catch (error) {
+    setStatus(
+      window,
+      error instanceof Error ? `修复失败：${error.message}` : "修复失败",
+    );
   } finally {
     state.running = false;
+    if (startBtn) startBtn.disabled = false;
+    if (repairBtn) repairBtn.disabled = false;
+    if (clearBtn) clearBtn.disabled = false;
   }
 }
 
@@ -306,13 +338,25 @@ async function clear(window: Window) {
   const state = getState(window);
   if (state.running) return;
   state.running = true;
+  const { startBtn, repairBtn, clearBtn } = getElements(window);
+  if (startBtn) startBtn.disabled = true;
+  if (repairBtn) repairBtn.disabled = true;
+  if (clearBtn) clearBtn.disabled = true;
   setStatus(window, "正在删除缓存...");
   try {
     const result = await clearAllMindMapCache();
     await refresh(window);
     setStatus(window, `删除完成：${result.removed}/${result.total}`);
+  } catch (error) {
+    setStatus(
+      window,
+      error instanceof Error ? `删除失败：${error.message}` : "删除失败",
+    );
   } finally {
     state.running = false;
+    if (startBtn) startBtn.disabled = false;
+    if (repairBtn) repairBtn.disabled = false;
+    if (clearBtn) clearBtn.disabled = false;
   }
 }
 
