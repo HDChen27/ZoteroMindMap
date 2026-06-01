@@ -218,12 +218,10 @@ function renderMindMapStyles(): string {
   return `
     <style>
       #mindmap-root {
-        width: 900px;
-        max-width: calc(100vw - 32px);
-        height: 680px;
-        max-height: calc(100vh - 32px);
-        min-width: 320px;
-        min-height: 320px;
+        width: 100%;
+        height: 100%;
+        min-width: 0;
+        min-height: 0;
         overflow: auto;
       }
 
@@ -414,17 +412,23 @@ export async function openMindMapView(tree: MindMapTree) {
         innerHTML: "",
       },
       styles: {
-        width: "900px",
+        width: "1120px",
         maxWidth: "calc(100vw - 32px)",
-        height: "680px",
+        height: "760px",
         maxHeight: "calc(100vh - 32px)",
         minWidth: "320px",
         minHeight: "320px",
         overflow: "auto",
       },
     })
-    .setDialogData(dialogData)
-    .addButton("Close", "cancel");
+    .setDialogData(dialogData);
 
-  dialog.open("ZoteroMindMap");
+  dialog.open("ZoteroMindMap", {
+    centerscreen: true,
+    resizable: true,
+    fitContent: false,
+    width: 1120,
+    height: 760,
+    noDialogMode: true,
+  });
 }
