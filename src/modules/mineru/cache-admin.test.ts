@@ -106,4 +106,30 @@ describe("cache-admin", () => {
 
     await rm(baseDir, { recursive: true, force: true });
   });
+
+  it("accepts absolute child paths from directory listing", async () => {
+    const baseDir = await makeBaseDir();
+    const io = makeIO();
+    const cacheDir = join(baseDir, "cache");
+    await mkdir(cacheDir, { recursive: true });
+    const path = join(cacheDir, "401.json");
+    await writeFile(
+      path,
+      JSON.stringify({ markdownText: "# Absolute path\n\nBody." }, null, 2),
+      "utf8",
+    );
+
+    const result = await syncAllMindMapCache({
+      baseDir,
+      io: {
+        ...io,
+        getChildren: async () => [path],
+      },
+    });
+
+    expect(result.total).toBe(1);
+    expect(result.synced).toBe(1);
+
+    await rm(baseDir, { recursive: true, force: true });
+  });
 });
