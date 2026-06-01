@@ -1,11 +1,7 @@
-pref-title = ZoteroMindMap Settings
-pref-tab-ai = AI Provider
-pref-tab-custom = Custom
-pref-tab-agent = Agent
-pref-tab-mineru = MinerU
+pref-title = MinerU Settings
 pref-mineru-enabled =
     .label = Enable MinerU parsing
-pref-mineru-api-key = API Key (Recommended)
+pref-mineru-api-key = API Key
 pref-mineru-help = Use your own key to connect directly to mineru.net.
 pref-mineru-test-connection = Test Connection
 pref-mineru-advanced-title = Advanced Parsing Filters
