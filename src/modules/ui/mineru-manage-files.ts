@@ -21,6 +21,7 @@ interface ManagerRow {
   group: string;
   hasCache: boolean;
   status: "ready" | "running" | "failed";
+  errorMessage?: string;
 }
 
 interface ManagerState {
@@ -196,7 +197,7 @@ function renderList(window: Window) {
       (row) => `
       <div style="display:flex;gap:8px;align-items:center;padding:6px 10px;border-bottom:1px solid #f3f4f6;font-size:12px;">
         <span style="width:10px;flex:0 0 auto;color:${statusColor(row)};">●</span>
-        <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${row.title.replaceAll('"', "&quot;")}">${row.title}</span>
+        <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${(row.errorMessage ? `${row.title} | ${row.errorMessage}` : row.title).replaceAll('"', "&quot;")}">${row.title}</span>
         <span style="flex:0 0 120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#4b5563;">${row.author}</span>
         <span style="flex:0 0 42px;text-align:right;color:#4b5563;">${row.year || "-"}</span>
         <span style="flex:0 0 78px;text-align:right;color:#6b7280;">${row.dateAdded || "-"}</span>
@@ -281,8 +282,11 @@ async function startAll(window: Window) {
         await parseOne(row.itemID);
         row.hasCache = true;
         row.status = "ready";
+        row.errorMessage = "";
       } catch (error) {
         row.status = "failed";
+        row.errorMessage =
+          error instanceof Error ? error.message : "Unknown error";
         ztoolkit.log("ZoteroMindMap manager parse failed", row.itemID, error);
       }
       state.done += 1;
