@@ -10,7 +10,6 @@ interface ManagerRow {
   title: string;
   author: string;
   year: string;
-  dateAdded: string;
   group: string;
   hasCache: boolean;
   status: "ready" | "running" | "failed";
@@ -103,10 +102,6 @@ function setProgress(window: Window, done: number, total: number) {
   }
 }
 
-function formatAdded(dateAdded: string) {
-  return dateAdded.slice(0, 10).replaceAll("-", "-");
-}
-
 function getRowGroup(item: Zotero.Item) {
   const collectionIDs = item.getCollections();
   if (!collectionIDs.length) {
@@ -136,7 +131,6 @@ async function listRows(): Promise<ManagerRow[]> {
       title: item.getDisplayTitle() || `Item ${item.id}`,
       author: item.firstCreator || "-",
       year: String(item.getField("year") || ""),
-      dateAdded: formatAdded(String(item.getField("dateAdded") || "")),
       group: getRowGroup(item),
       hasCache: false,
       status: "ready",
@@ -226,12 +220,12 @@ function renderList(window: Window) {
   for (const row of visible) {
     const item = createNode(window, "div", {
       style:
-        "display:flex;gap:8px;align-items:center;padding:6px 10px;border-bottom:1px solid #f3f4f6;font-size:12px;",
+        "display:grid;grid-template-columns:12px minmax(180px,1fr) 140px 52px;gap:10px;align-items:center;padding:6px 10px;border-bottom:1px solid #f3f4f6;font-size:12px;",
       title: row.errorMessage ? `${row.title} | ${row.errorMessage}` : row.title,
     });
     const dot = createNode(window, "span", {
       text: "●",
-      style: `width:10px;flex:0 0 auto;color:${statusColor(row)};`,
+      style: `color:${statusColor(row)};`,
     });
     const title = createNode(window, "span", {
       text: row.title,
@@ -241,17 +235,13 @@ function renderList(window: Window) {
     const author = createNode(window, "span", {
       text: row.author || "-",
       style:
-        "flex:0 0 120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#4b5563;",
+        "min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#4b5563;",
     });
     const year = createNode(window, "span", {
       text: row.year || "-",
-      style: "flex:0 0 42px;text-align:right;color:#4b5563;",
+      style: "text-align:right;color:#4b5563;",
     });
-    const added = createNode(window, "span", {
-      text: row.dateAdded || "-",
-      style: "flex:0 0 78px;text-align:right;color:#6b7280;",
-    });
-    item.append(dot, title, author, year, added);
+    item.append(dot, title, author, year);
     list.appendChild(item);
   }
 }
@@ -347,7 +337,9 @@ async function startAll(window: Window) {
       renderList(window);
     }
 
-    setStatus(window, `批量解析完成：${state.done}/${state.total}`);
+    const failed = targets.filter((row) => row.status === "failed").length;
+    const succeeded = targets.length - failed;
+    setStatus(window, `批量解析结束：成功 ${succeeded}，失败 ${failed}`);
     renderSidebar(window);
   } catch (error) {
     setStatus(window, `批量解析中断：${formatError(error)}`);

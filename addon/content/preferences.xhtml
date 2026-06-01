@@ -158,8 +158,9 @@
     }
 
     .zmm-mgr-headers {
-      display: flex;
-      gap: 8px;
+      display: grid;
+      grid-template-columns: 12px minmax(180px, 1fr) 140px 52px;
+      gap: 10px;
       align-items: center;
       padding: 6px 10px;
       border-bottom: 1px solid #e5e7eb;
@@ -247,11 +248,10 @@
         <html:div class="zmm-mgr-sidebar" id="zmm-mineru-mgr-sidebar"></html:div>
         <html:div class="zmm-mgr-main">
           <html:div class="zmm-mgr-headers">
-            <html:span style="width:10px;flex:0 0 auto;">●</html:span>
-            <html:span style="flex:1;min-width:0;">Title</html:span>
-            <html:span style="flex:0 0 120px;">Author</html:span>
-            <html:span style="flex:0 0 42px;text-align:right;">Year</html:span>
-            <html:span style="flex:0 0 78px;text-align:right;">Added</html:span>
+            <html:span>●</html:span>
+            <html:span>Title</html:span>
+            <html:span>Author</html:span>
+            <html:span style="text-align:right;">Year</html:span>
           </html:div>
           <html:div class="zmm-mgr-list" id="zmm-mineru-mgr-list"></html:div>
         </html:div>
