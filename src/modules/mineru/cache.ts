@@ -36,12 +36,12 @@ function getBaseDir(baseDir?: string) {
   return baseDir || joinPath(Zotero.DataDirectory.dir, "zoteromindmap");
 }
 
-function getCacheDir(baseDir?: string) {
+export function getMindMapCacheDir(baseDir?: string) {
   return joinPath(getBaseDir(baseDir), "cache");
 }
 
-function getCachePath(itemID: number, baseDir?: string) {
-  return joinPath(getCacheDir(baseDir), `${itemID}.json`);
+export function getMindMapCachePath(itemID: number, baseDir?: string) {
+  return joinPath(getMindMapCacheDir(baseDir), `${itemID}.json`);
 }
 
 function getDefaultIO(): Partial<CacheIO> {
@@ -79,7 +79,7 @@ export function createMindMapCache(deps: CacheDeps = {}): MindMapCache {
 
   return {
     async read(itemID: number) {
-      const path = getCachePath(itemID, deps.baseDir);
+      const path = getMindMapCachePath(itemID, deps.baseDir);
       if (!(await io.exists(path))) {
         return null;
       }
@@ -92,14 +92,14 @@ export function createMindMapCache(deps: CacheDeps = {}): MindMapCache {
     },
 
     async write(itemID: number, entry: MindMapCacheEntry) {
-      const dir = getCacheDir(deps.baseDir);
+      const dir = getMindMapCacheDir(deps.baseDir);
       await io.ensureDir(dir);
-      const path = getCachePath(itemID, deps.baseDir);
+      const path = getMindMapCachePath(itemID, deps.baseDir);
       await io.writeJSON(path, entry);
     },
 
     async clear(itemID: number) {
-      const path = getCachePath(itemID, deps.baseDir);
+      const path = getMindMapCachePath(itemID, deps.baseDir);
       await io.remove(path);
     },
   };
