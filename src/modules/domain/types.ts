@@ -1,0 +1,79 @@
+export type SectionType =
+  | "abstract"
+  | "introduction"
+  | "method"
+  | "results"
+  | "discussion"
+  | "conclusion"
+  | "other";
+
+export interface PaperIRSection {
+  id: string;
+  title: string;
+  level: number;
+  sectionType: SectionType;
+}
+
+export interface PaperIRBlock {
+  id: string;
+  sectionId: string;
+  type: "paragraph" | "list" | "table" | "figureCaption" | "quote";
+  text: string;
+}
+
+export interface PaperIR {
+  frontmatter: {
+    title: string;
+    authors: string[];
+    abstract?: string;
+    keywords: string[];
+  };
+  sections: PaperIRSection[];
+  blocks: PaperIRBlock[];
+}
+
+export type MindMapNodeType =
+  | "paper"
+  | "section"
+  | "insight"
+  | "evidence"
+  | "figure"
+  | "table";
+
+export interface MindMapAnchor {
+  zoteroItemID: number;
+  attachmentItemID?: number;
+  markdownSectionId?: string;
+  sourceBlockId?: string;
+  pageStart?: number;
+  pageEnd?: number;
+}
+
+export interface MindMapNode {
+  id: string;
+  type: MindMapNodeType;
+  title: string;
+  summary?: string;
+  keywords?: string[];
+  children: MindMapNode[];
+  anchor?: MindMapAnchor;
+  meta?: {
+    level?: number;
+    sectionType?: SectionType;
+    importance?: 1 | 2 | 3;
+    generatedBy?: "rule" | "llm" | "hybrid";
+  };
+}
+
+export interface MindMapTree {
+  version: "1.0";
+  root: MindMapNode;
+  generatedAt: string;
+  source: {
+    zoteroItemID: number;
+    attachmentItemID?: number;
+    pdfFileName?: string;
+    mineruTaskId?: string;
+    markdownHash?: string;
+  };
+}
