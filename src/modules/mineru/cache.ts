@@ -25,11 +25,19 @@ export interface MindMapCache {
 }
 
 function joinPath(...parts: string[]) {
-  return parts
-    .filter(Boolean)
-    .join("/")
-    .replace(/\/+/g, "/")
-    .replace(/([^:])\/+/g, "$1/");
+  const filtered = parts.filter(Boolean);
+  const separator = filtered.some((part) => part.includes("\\")) ? "\\" : "/";
+
+  return filtered
+    .map((part, index) => {
+      const trimmedEnd = part.replace(/[\\/]+$/g, "");
+      const normalized = index === 0
+        ? trimmedEnd
+        : trimmedEnd.replace(/^[\\/]+/g, "");
+      return normalized || separator;
+    })
+    .join(separator)
+    .replace(new RegExp(`\\${separator}{2,}`, "g"), separator);
 }
 
 function getBaseDir(baseDir?: string) {

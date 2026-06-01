@@ -4,7 +4,11 @@ import { tmpdir } from "node:os";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { createMindMapCache } from "../../src/modules/mineru/cache";
+import {
+  createMindMapCache,
+  getMindMapCacheDir,
+  getMindMapCachePath,
+} from "../../src/modules/mineru/cache";
 
 describe("createMindMapCache", () => {
   const tempDirs: string[] = [];
@@ -67,5 +71,16 @@ describe("createMindMapCache", () => {
 
     expect(entry?.markdownText).toBe("# Title");
     expect(entry?.tree?.root.title).toBe("Title");
+  });
+
+  it("keeps Windows cache paths in native separator form", () => {
+    const baseDir = "D:\\Zotero\\zoteromindmap";
+
+    expect(getMindMapCacheDir(baseDir)).toBe(
+      "D:\\Zotero\\zoteromindmap\\cache",
+    );
+    expect(getMindMapCachePath(42, baseDir)).toBe(
+      "D:\\Zotero\\zoteromindmap\\cache\\42.json",
+    );
   });
 });
