@@ -1,5 +1,6 @@
 import { registerMindMapContextMenu } from "./modules/ui/context-menu";
 import { registerMindMapItemPaneSection } from "./modules/ui/item-pane";
+import { getMinerUAPIKey } from "./modules/prefs";
 import { initLocale } from "./utils/locale";
 
 let initialized = false;
@@ -120,6 +121,67 @@ async function onNotify(
 }
 
 async function onPrefsEvent(_type: string, _data: { [key: string]: any }) {
+  if (_type !== "test-connection") {
+    return;
+  }
+
+  const apiKey = getMinerUAPIKey().trim();
+  if (!apiKey) {
+    new ztoolkit.ProgressWindow("ZoteroMindMap")
+      .createLine({
+        type: "error",
+        text: "请先填写 MinerU API 密钥",
+      })
+      .show();
+    return;
+  }
+
+  try {
+    const response = await fetch("https://mineru.net/api/v1/agent/parse/file", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        file_name: "connection-test.pdf",
+        enable_table: false,
+        enable_formula: false,
+        is_ocr: false,
+        language: "en",
+      }),
+    });
+
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+
+    const payload = (await response.json()) as unknown as {
+      code: number;
+      msg?: string;
+    };
+    if (payload.code !== 0) {
+      throw new Error(payload.msg || "MinerU returned an error");
+    }
+
+    new ztoolkit.ProgressWindow("ZoteroMindMap")
+      .createLine({
+        type: "success",
+        text: "MinerU 连接成功",
+      })
+      .show();
+  } catch (error) {
+    new ztoolkit.ProgressWindow("ZoteroMindMap")
+      .createLine({
+        type: "error",
+        text:
+          error instanceof Error
+            ? `MinerU 连接失败：${error.message}`
+            : "MinerU 连接失败",
+      })
+      .show();
+  }
+
   return;
 }
 

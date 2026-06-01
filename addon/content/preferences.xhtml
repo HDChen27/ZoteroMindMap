@@ -4,25 +4,220 @@
 <groupbox
   onload="Zotero.__addonInstance__.hooks.onPrefsEvent('load', { window })"
 >
-  <label><html:h2 data-l10n-id="pref-title"></html:h2></label>
-  <checkbox
-    id="zotero-prefpane-__addonRef__-mineru-enabled"
-    preference="mineru.enabled"
-    data-l10n-id="pref-mineru-enabled"
-  />
-  <hbox>
-    <html:label
-      for="zotero-prefpane-__addonRef__-api-key"
-      data-l10n-id="pref-mineru-api-key"
-    ></html:label>
-    <html:input
-      type="text"
-      id="zotero-prefpane-__addonRef__-api-key"
-      preference="mineru.apiKey"
-      style="width: 100%; min-width: 420px"
-    ></html:input>
-  </hbox>
-  <html:p data-l10n-id="pref-mineru-help"></html:p>
+  <html:style>
+    .zmm-pref-root {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 8px 0 20px;
+      color: #111827;
+      font-family: "Segoe UI", sans-serif;
+    }
+
+    .zmm-pref-title {
+      margin: 0 0 10px;
+      font-size: 30px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .zmm-pref-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 16px;
+      background: #f3f4f6;
+      border-radius: 14px;
+      padding: 6px;
+    }
+
+    .zmm-pref-tab {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 38px;
+      border-radius: 10px;
+      color: #6b7280;
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .zmm-pref-tab.active {
+      color: #111827;
+      background: #ffffff;
+      border: 1px solid #d1d5db;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    .zmm-pref-card {
+      border: 1px solid #e5e7eb;
+      border-radius: 14px;
+      padding: 14px;
+      background: #ffffff;
+      margin-bottom: 12px;
+    }
+
+    .zmm-pref-label {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 30px;
+      font-weight: 700;
+      color: #111827;
+    }
+
+    .zmm-pref-sub {
+      color: #6b7280;
+      margin: 8px 0 0;
+      line-height: 1.6;
+    }
+
+    .zmm-pref-input {
+      width: 100%;
+      min-height: 38px;
+      border: 1px solid #d1d5db;
+      border-radius: 10px;
+      box-sizing: border-box;
+      padding: 0 12px;
+      font-size: 16px;
+      color: #111827;
+      background: #ffffff;
+    }
+
+    .zmm-pref-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+
+    .zmm-pref-btn {
+      min-height: 36px;
+      border-radius: 9px;
+      border: 1px solid #2563eb;
+      padding: 0 14px;
+      font-size: 16px;
+      font-weight: 600;
+      background: #eff6ff;
+      color: #1d4ed8;
+      cursor: pointer;
+    }
+
+    .zmm-pref-btn.secondary {
+      border-color: #d1d5db;
+      background: #ffffff;
+      color: #374151;
+    }
+
+    .zmm-pref-btn.danger {
+      border-color: #ef4444;
+      background: #fef2f2;
+      color: #dc2626;
+    }
+
+    .zmm-pref-progress-line {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .zmm-pref-progress-track {
+      position: relative;
+      flex: 1;
+      height: 8px;
+      background: #e5e7eb;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .zmm-pref-progress-fill {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      background: #16a34a;
+    }
+
+    .zmm-pref-progress-num {
+      min-width: 66px;
+      text-align: right;
+      color: #6b7280;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .zmm-pref-collapse summary {
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: 700;
+      color: #111827;
+    }
+
+    .zmm-pref-collapse p {
+      margin: 8px 0 0;
+      color: #6b7280;
+      line-height: 1.6;
+    }
+  </html:style>
+
+  <html:div class="zmm-pref-root">
+    <html:h2 class="zmm-pref-title" data-l10n-id="pref-title"></html:h2>
+
+    <html:div class="zmm-pref-tabs">
+      <html:div class="zmm-pref-tab" data-l10n-id="pref-tab-ai"></html:div>
+      <html:div class="zmm-pref-tab" data-l10n-id="pref-tab-custom"></html:div>
+      <html:div class="zmm-pref-tab" data-l10n-id="pref-tab-agent"></html:div>
+      <html:div class="zmm-pref-tab active" data-l10n-id="pref-tab-mineru"></html:div>
+    </html:div>
+
+    <html:div class="zmm-pref-card">
+      <checkbox
+        id="zotero-prefpane-__addonRef__-mineru-enabled"
+        preference="mineru.enabled"
+        data-l10n-id="pref-mineru-enabled"
+      />
+
+      <html:label
+        class="zmm-pref-label"
+        for="zotero-prefpane-__addonRef__-api-key"
+        data-l10n-id="pref-mineru-api-key"
+      ></html:label>
+      <html:input
+        class="zmm-pref-input"
+        type="password"
+        id="zotero-prefpane-__addonRef__-api-key"
+        preference="mineru.apiKey"
+        placeholder="sk-..."
+      ></html:input>
+      <html:p class="zmm-pref-sub" data-l10n-id="pref-mineru-help"></html:p>
+
+      <html:div class="zmm-pref-actions">
+        <html:button
+          class="zmm-pref-btn"
+          onclick="Zotero.__addonInstance__.hooks.onPrefsEvent('test-connection', { window })"
+          data-l10n-id="pref-mineru-test-connection"
+        ></html:button>
+      </html:div>
+    </html:div>
+
+    <html:details class="zmm-pref-card zmm-pref-collapse">
+      <html:summary data-l10n-id="pref-mineru-advanced-title"></html:summary>
+      <html:p data-l10n-id="pref-mineru-advanced-help"></html:p>
+    </html:details>
+
+    <html:div class="zmm-pref-card">
+      <html:div class="zmm-pref-label" data-l10n-id="pref-cache-title"></html:div>
+      <html:div class="zmm-pref-progress-line">
+        <html:div class="zmm-pref-progress-track">
+          <html:div class="zmm-pref-progress-fill"></html:div>
+        </html:div>
+        <html:div class="zmm-pref-progress-num">88 / 88</html:div>
+      </html:div>
+      <html:div class="zmm-pref-actions">
+        <html:button class="zmm-pref-btn" data-l10n-id="pref-cache-sync"></html:button>
+        <html:button class="zmm-pref-btn secondary" data-l10n-id="pref-cache-repair"></html:button>
+        <html:button class="zmm-pref-btn danger" data-l10n-id="pref-cache-clear"></html:button>
+      </html:div>
+    </html:div>
+  </html:div>
 </groupbox>
 <vbox>
   <html:label
