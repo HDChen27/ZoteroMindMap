@@ -106,4 +106,52 @@ describe("createMinerUClient", () => {
       Authorization: "Bearer secret-key",
     });
   });
+
+  it("falls back to curl upload when fetch PUT fails", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          code: 0,
+          data: {
+            task_id: "task-3",
+            file_url: "https://upload.example.com/file.pdf",
+          },
+        }),
+      })
+      .mockRejectedValueOnce(new Error("socket closed"))
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          code: 0,
+          data: {
+            task_id: "task-3",
+            state: "done",
+            markdown_url: "https://cdn.example.com/full.md",
+          },
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        text: async () => "# Parsed Markdown",
+      });
+
+    const uploadWithCurl = vi.fn().mockResolvedValue(true);
+
+    const client = createMinerUClient({
+      fetch: fetchMock as typeof fetch,
+      readBinaryFile: async () => new Uint8Array([1, 2, 3]),
+      sleep: async () => undefined,
+      uploadWithCurl,
+    });
+
+    const result = await client.parsePDF("paper.pdf", "");
+
+    expect(result.taskId).toBe("task-3");
+    expect(uploadWithCurl).toHaveBeenCalledWith(
+      "https://upload.example.com/file.pdf",
+      "paper.pdf",
+    );
+  });
 });
