@@ -32,6 +32,19 @@ function renderKeywords(node: MindMapNode): string {
   `;
 }
 
+function renderContentSourceLabel(tree: MindMapTree): string {
+  const source = tree.source.contentSource || "unknown";
+  const labelMap: Record<string, string> = {
+    "mineru-markdown": "MinerU 新解析",
+    "cached-markdown": "缓存 Markdown",
+    "cached-tree": "缓存 Tree",
+    metadata: "Metadata",
+    unknown: "未知来源",
+  };
+  const label = labelMap[source] || source;
+  return `<div style="padding:4px 8px;border-radius:999px;background:#ecfeff;color:#155e75;font-size:12px;">文本来源 ${escapeHtml(label)}</div>`;
+}
+
 function renderAnchor(node: MindMapNode): string {
   if (!node.anchor) {
     return `<div style="color:#6b7280;">暂无锚点信息</div>`;
@@ -317,6 +330,7 @@ function renderMindMapShell(tree: MindMapTree): string {
         <div style="display:flex;flex-wrap:wrap;gap:8px;">
           <div style="padding:4px 8px;border-radius:999px;background:#eff6ff;color:#1d4ed8;font-size:12px;">Sections ${sectionCount}</div>
           <div style="padding:4px 8px;border-radius:999px;background:#f3f4f6;color:#374151;font-size:12px;">Source ${tree.source.attachmentItemID != null ? "PDF" : "Metadata"}</div>
+          ${renderContentSourceLabel(tree)}
         </div>
 
         <div>

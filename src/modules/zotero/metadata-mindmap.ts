@@ -42,6 +42,7 @@ export function buildMetadataMindMapTree(
     source: {
       zoteroItemID: itemID,
       attachmentItemID,
+      contentSource: "metadata",
     },
     root: {
       id: "paper-root",
