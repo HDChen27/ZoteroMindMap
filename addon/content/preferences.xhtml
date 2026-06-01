@@ -161,6 +161,7 @@
       <html:div class="zmm-pref-actions">
         <html:button
           class="zmm-pref-btn"
+          type="button"
           onclick="Zotero.__addonInstance__.hooks.onPrefsEvent('test-connection', { window })"
           data-l10n-id="pref-mineru-test-connection"
         ></html:button>
@@ -181,9 +182,24 @@
         <html:div class="zmm-pref-progress-num">88 / 88</html:div>
       </html:div>
       <html:div class="zmm-pref-actions">
-        <html:button class="zmm-pref-btn" data-l10n-id="pref-cache-sync"></html:button>
-        <html:button class="zmm-pref-btn secondary" data-l10n-id="pref-cache-repair"></html:button>
-        <html:button class="zmm-pref-btn danger" data-l10n-id="pref-cache-clear"></html:button>
+        <html:button
+          class="zmm-pref-btn"
+          type="button"
+          onclick="Zotero.__addonInstance__.hooks.onPrefsEvent('cache-sync', { window })"
+          data-l10n-id="pref-cache-sync"
+        ></html:button>
+        <html:button
+          class="zmm-pref-btn secondary"
+          type="button"
+          onclick="Zotero.__addonInstance__.hooks.onPrefsEvent('cache-repair', { window })"
+          data-l10n-id="pref-cache-repair"
+        ></html:button>
+        <html:button
+          class="zmm-pref-btn danger"
+          type="button"
+          onclick="Zotero.__addonInstance__.hooks.onPrefsEvent('cache-clear', { window })"
+          data-l10n-id="pref-cache-clear"
+        ></html:button>
       </html:div>
     </html:div>
   </html:div>
