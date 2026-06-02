@@ -275,9 +275,22 @@ export function createMinerUClient(
         }
 
         if (state === "failed") {
-          throw new Error(
-            statusPayload.data.err_msg || "MinerU task failed",
-          );
+          const message = statusPayload.data.err_msg || "MinerU task failed";
+          if (apiKey && isAgentLimitError(message)) {
+            onProgress?.({
+              stage: "poll-status",
+              message: "v1 轮询返回限制，切换到 MinerU v4 精准解析",
+              progress: 0.58,
+            });
+            return parsePDFWithMinerUV4(
+              deps,
+              filePath,
+              fileName,
+              apiKey,
+              onProgress,
+            );
+          }
+          throw new Error(message);
         }
 
         await deps.sleep(3000);
