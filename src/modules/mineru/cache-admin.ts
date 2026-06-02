@@ -4,6 +4,7 @@ import type { MindMapTree } from "../domain/types";
 import {
   getMindMapCacheDir,
   getMindMapCachePath,
+  type MindMapCacheKey,
   type MindMapCacheEntry,
 } from "./cache";
 
@@ -89,10 +90,17 @@ function resolveIO(io?: Partial<CacheAdminIO>): CacheAdminIO {
   } as CacheAdminIO;
 }
 
-function parseCacheItemID(fileName: string) {
+function parseCacheKey(fileName: string): MindMapCacheKey | null {
   const normalized = fileName.split(/[\\/]/).pop() || fileName;
-  const match = /^(\d+)\.json$/i.exec(normalized);
-  return match ? Number(match[1]) : null;
+  const match = /^(\d+)(?:-(\d+))?\.json$/i.exec(normalized);
+  if (!match) {
+    return null;
+  }
+
+  return {
+    zoteroItemID: Number(match[1]),
+    attachmentItemID: match[2] ? Number(match[2]) : undefined,
+  };
 }
 
 async function listCacheItems(
@@ -101,42 +109,48 @@ async function listCacheItems(
 ) {
   const cacheDir = getMindMapCacheDir(baseDir);
   if (!(await io.exists(cacheDir))) {
-    return [] as Array<{ itemID: number; path: string }>;
+    return [] as Array<{ key: MindMapCacheKey; path: string }>;
   }
 
   let children: string[] = [];
   try {
     children = await io.getChildren(cacheDir);
   } catch {
-    return [] as Array<{ itemID: number; path: string }>;
+    return [] as Array<{ key: MindMapCacheKey; path: string }>;
   }
   return children
     .map((fileName) => {
-      const itemID = parseCacheItemID(fileName);
-      return itemID == null
+      const key = parseCacheKey(fileName);
+      return key == null
         ? null
-        : { itemID, path: getMindMapCachePath(itemID, baseDir) };
+        : { key, path: getMindMapCachePath(key, baseDir) };
     })
     .filter(
-      (entry): entry is { itemID: number; path: string } => entry != null,
+      (entry): entry is { key: MindMapCacheKey; path: string } => entry != null,
     );
 }
 
-function rebuildTree(itemID: number, entry: MindMapCacheEntry) {
-  return markdownToPaperIR(entry.markdownText, { zoteroItemID: itemID }).then(
+function rebuildTree(key: MindMapCacheKey, entry: MindMapCacheEntry) {
+  return markdownToPaperIR(entry.markdownText, {
+    zoteroItemID: key.zoteroItemID,
+  }).then(
     (ir) => {
       const existingSource = (entry.tree?.source ?? {
-        zoteroItemID: itemID,
+        zoteroItemID: key.zoteroItemID,
+        attachmentItemID: key.attachmentItemID,
       }) as MindMapTree["source"];
       const tree = paperIRToMindMapTree(ir, {
-        zoteroItemID: itemID,
-        attachmentItemID: existingSource.attachmentItemID,
+        zoteroItemID: key.zoteroItemID,
+        attachmentItemID:
+          existingSource.attachmentItemID ?? key.attachmentItemID,
       });
 
       tree.source = {
         ...tree.source,
         ...existingSource,
-        zoteroItemID: itemID,
+        zoteroItemID: key.zoteroItemID,
+        attachmentItemID:
+          existingSource.attachmentItemID ?? key.attachmentItemID,
         contentSource: "cached-markdown",
       };
 
@@ -164,7 +178,7 @@ export async function syncAllMindMapCache(deps: CacheAdminDeps = {}) {
         continue;
       }
 
-      const tree = await rebuildTree(entry.itemID, cached);
+      const tree = await rebuildTree(entry.key, cached);
       await io.ensureDir(getMindMapCacheDir(deps.baseDir));
       await io.writeJSON(entry.path, {
         ...cached,
@@ -200,7 +214,7 @@ export async function repairAllMindMapCache(deps: CacheAdminDeps = {}) {
       }
 
       if (!cached.tree) {
-        const tree = await rebuildTree(entry.itemID, cached);
+        const tree = await rebuildTree(entry.key, cached);
         await io.ensureDir(getMindMapCacheDir(deps.baseDir));
         await io.writeJSON(entry.path, {
           ...cached,

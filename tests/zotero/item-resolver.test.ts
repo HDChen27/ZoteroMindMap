@@ -1,17 +1,17 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-describe("resolveItemPDF", () => {
+describe("item-resolver", () => {
   afterEach(() => {
     vi.resetModules();
     vi.unstubAllGlobals();
   });
 
-  it("picks the first PDF attachment instead of the first attachment blindly", async () => {
+  it("picks the first readable PDF attachment instead of the first attachment blindly", async () => {
     const itemMap = new Map<number, any>([
       [
         1,
         {
-          getAttachments: () => [10, 11],
+          getAttachments: () => [10, 11, 12],
         },
       ],
       [
@@ -22,6 +22,13 @@ describe("resolveItemPDF", () => {
       ],
       [
         11,
+        {
+          isPDFAttachment: () => true,
+          getFilePath: () => null,
+        },
+      ],
+      [
+        12,
         {
           isPDFAttachment: () => true,
           getFilePath: () => "E:/paper.pdf",
@@ -41,8 +48,74 @@ describe("resolveItemPDF", () => {
 
     await expect(resolveItemPDF(1)).resolves.toEqual({
       zoteroItemID: 1,
-      attachmentItemID: 11,
+      attachmentItemID: 12,
       pdfPath: "E:/paper.pdf",
     });
+  });
+
+  it("returns every readable PDF attachment so the manager can parse main text and SI", async () => {
+    const itemMap = new Map<number, any>([
+      [
+        1,
+        {
+          getAttachments: () => [10, 11, 12, 13],
+        },
+      ],
+      [
+        10,
+        {
+          isPDFAttachment: () => true,
+          getFilePath: () => "E:/Full Text PDF.pdf",
+          getDisplayTitle: () => "Full Text PDF",
+        },
+      ],
+      [
+        11,
+        {
+          isPDFAttachment: () => false,
+        },
+      ],
+      [
+        12,
+        {
+          isPDFAttachment: () => true,
+          getFilePath: () => null,
+          getDisplayTitle: () => "Unreadable PDF",
+        },
+      ],
+      [
+        13,
+        {
+          isPDFAttachment: () => true,
+          getFilePath: () => "E:/supplementary.pdf",
+          getDisplayTitle: () => "Supplementary Information",
+        },
+      ],
+    ]);
+
+    vi.stubGlobal("Zotero", {
+      Items: {
+        get: (id: number) => itemMap.get(id),
+      },
+    });
+
+    const { resolveItemPDFs } = await import(
+      "../../src/modules/zotero/item-resolver"
+    );
+
+    await expect(resolveItemPDFs(1)).resolves.toEqual([
+      {
+        zoteroItemID: 1,
+        attachmentItemID: 10,
+        pdfPath: "E:/Full Text PDF.pdf",
+        attachmentTitle: "Full Text PDF",
+      },
+      {
+        zoteroItemID: 1,
+        attachmentItemID: 13,
+        pdfPath: "E:/supplementary.pdf",
+        attachmentTitle: "Supplementary Information",
+      },
+    ]);
   });
 });

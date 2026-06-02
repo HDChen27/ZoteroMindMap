@@ -132,4 +132,28 @@ describe("cache-admin", () => {
 
     await rm(baseDir, { recursive: true, force: true });
   });
+
+  it("rebuilds attachment-level cache entries without losing attachment ids", async () => {
+    const baseDir = await makeBaseDir();
+    const io = makeIO();
+    const cacheDir = join(baseDir, "cache");
+    await mkdir(cacheDir, { recursive: true });
+    const path = join(cacheDir, "501-9001.json");
+    await writeFile(
+      path,
+      JSON.stringify({ markdownText: "# Attachment cache\n\nBody." }, null, 2),
+      "utf8",
+    );
+
+    const result = await syncAllMindMapCache({ baseDir, io });
+
+    expect(result.total).toBe(1);
+    expect(result.synced).toBe(1);
+
+    const updated = JSON.parse(await readFile(path, "utf8")) as MindMapCacheEntry;
+    expect(updated.tree?.source.zoteroItemID).toBe(501);
+    expect(updated.tree?.source.attachmentItemID).toBe(9001);
+
+    await rm(baseDir, { recursive: true, force: true });
+  });
 });

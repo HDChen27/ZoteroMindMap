@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  buildMindMapForResolvedAttachment,
   buildMindMapForItem,
   clearMindMapSessionTree,
 } from "../../src/modules/mineru/orchestrator";
@@ -144,5 +145,48 @@ describe("buildMindMapForItem", () => {
       "write-cache",
       "done",
     ]);
+  });
+
+  it("writes attachment cache and mirrors the primary attachment into item cache", async () => {
+    const writeCache = vi.fn();
+
+    const result = await buildMindMapForResolvedAttachment(
+      {
+        zoteroItemID: 8,
+        attachmentItemID: 81,
+        pdfPath: "paper.pdf",
+        attachmentTitle: "Full Text PDF",
+      },
+      {
+        readAttachmentCache: vi.fn().mockResolvedValue(null),
+        writeAttachmentCache: writeCache,
+        writeItemCache: writeCache,
+        parsePDFWithMinerU: vi.fn().mockResolvedValue({
+          markdownText: "# Attachment Title\n\n## Abstract\n\nBody.",
+        }),
+      },
+      {
+        mirrorToItemCache: true,
+      },
+    );
+
+    expect(result.root.title).toBe("Attachment Title");
+    expect(writeCache).toHaveBeenNthCalledWith(
+      1,
+      {
+        zoteroItemID: 8,
+        attachmentItemID: 81,
+      },
+      expect.objectContaining({
+        markdownText: "# Attachment Title\n\n## Abstract\n\nBody.",
+      }),
+    );
+    expect(writeCache).toHaveBeenNthCalledWith(
+      2,
+      8,
+      expect.objectContaining({
+        markdownText: "# Attachment Title\n\n## Abstract\n\nBody.",
+      }),
+    );
   });
 });

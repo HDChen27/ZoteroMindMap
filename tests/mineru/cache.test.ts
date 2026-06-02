@@ -22,7 +22,7 @@ describe("createMindMapCache", () => {
     }
   });
 
-  it("writes and reads a per-item cache file", async () => {
+  it("writes and reads a per-attachment cache file", async () => {
     const tempDir = await mkdtemp(join(tmpdir(), "zotero-mindmap-cache-"));
     tempDirs.push(tempDir);
 
@@ -52,12 +52,17 @@ describe("createMindMapCache", () => {
       },
     });
 
-    await cache.write(42, {
+    await cache.write(
+      {
+        zoteroItemID: 42,
+        attachmentItemID: 99,
+      },
+      {
       markdownText: "# Title",
       tree: {
         version: "1.0",
         generatedAt: "2026-05-31T00:00:00.000Z",
-        source: { zoteroItemID: 42 },
+        source: { zoteroItemID: 42, attachmentItemID: 99 },
         root: {
           id: "paper-root",
           type: "paper",
@@ -65,12 +70,62 @@ describe("createMindMapCache", () => {
           children: [],
         },
       },
-    });
+      },
+    );
 
-    const entry = await cache.read(42);
+    const entry = await cache.read({
+      zoteroItemID: 42,
+      attachmentItemID: 99,
+    });
 
     expect(entry?.markdownText).toBe("# Title");
     expect(entry?.tree?.root.title).toBe("Title");
+  });
+
+  it("still supports metadata-level cache files without attachment ids", async () => {
+    const tempDir = await mkdtemp(join(tmpdir(), "zotero-mindmap-cache-"));
+    tempDirs.push(tempDir);
+
+    const cache = createMindMapCache({
+      baseDir: tempDir,
+      io: {
+        ensureDir: async (dir) => {
+          await mkdir(dir, { recursive: true });
+        },
+        exists: async (path) => {
+          try {
+            await access(path);
+            return true;
+          } catch {
+            return false;
+          }
+        },
+        readJSON: async (path) => {
+          return JSON.parse(await readFile(path, "utf8"));
+        },
+        writeJSON: async (path, entry) => {
+          await writeFile(path, JSON.stringify(entry, null, 2), "utf8");
+        },
+        remove: async (path) => {
+          await rm(path, { force: true });
+        },
+      },
+    });
+
+    await cache.write(
+      {
+        zoteroItemID: 42,
+      },
+      {
+        markdownText: "# Metadata",
+      },
+    );
+
+    const entry = await cache.read({
+      zoteroItemID: 42,
+    });
+
+    expect(entry?.markdownText).toBe("# Metadata");
   });
 
   it("keeps Windows cache paths in native separator form", () => {
@@ -79,7 +134,23 @@ describe("createMindMapCache", () => {
     expect(getMindMapCacheDir(baseDir)).toBe(
       "D:\\Zotero\\zoteromindmap\\cache",
     );
-    expect(getMindMapCachePath(42, baseDir)).toBe(
+    expect(
+      getMindMapCachePath(
+        {
+          zoteroItemID: 42,
+          attachmentItemID: 99,
+        },
+        baseDir,
+      ),
+    ).toBe("D:\\Zotero\\zoteromindmap\\cache\\42-99.json");
+    expect(
+      getMindMapCachePath(
+        {
+          zoteroItemID: 42,
+        },
+        baseDir,
+      ),
+    ).toBe(
       "D:\\Zotero\\zoteromindmap\\cache\\42.json",
     );
   });
