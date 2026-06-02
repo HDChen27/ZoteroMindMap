@@ -12,6 +12,7 @@ async function createMinerUZip(markdown = "# Parsed Markdown") {
 describe("createMinerUClient", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it("uploads a local pdf and polls until markdown is ready", async () => {
@@ -132,13 +133,12 @@ describe("createMinerUClient", () => {
     expect(fetchMock.mock.calls[2][1]?.headers).toMatchObject({
       Authorization: "Bearer secret-key",
     });
-    expect(fetchMock.mock.calls[3][1]?.headers).toMatchObject({
-      Authorization: "Bearer secret-key",
-    });
+    expect(fetchMock.mock.calls[3][1]?.headers).toBeUndefined();
   });
 
-  it("falls back to curl upload when fetch PUT fails", async () => {
+  it("falls back to Zotero.HTTP upload without launching curl", async () => {
     const zipBytes = await createMinerUZip();
+    const zoteroRequest = vi.fn().mockResolvedValue({ status: 200 });
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce({
@@ -151,6 +151,7 @@ describe("createMinerUClient", () => {
           },
         }),
       })
+      .mockRejectedValueOnce(new Error("fetch upload failed"))
       .mockResolvedValueOnce({
         ok: true,
         json: async () => ({
@@ -170,23 +171,29 @@ describe("createMinerUClient", () => {
         arrayBuffer: async () => zipBytes.buffer,
       });
 
-    const uploadWithCurl = vi.fn().mockResolvedValue(true);
-
     const client = createMinerUClient({
       fetch: fetchMock as typeof fetch,
       readBinaryFile: async () => new Uint8Array([1, 2, 3]),
       sleep: async () => undefined,
-      uploadWithCurl,
+    });
+    vi.stubGlobal("Zotero", {
+      HTTP: {
+        request: zoteroRequest,
+      },
     });
 
     const result = await client.parsePDF("paper.pdf", "");
 
     expect(result.taskId).toBe("batch-3");
-    expect(uploadWithCurl).toHaveBeenCalledWith(
+    expect(zoteroRequest).toHaveBeenCalledWith(
+      "PUT",
       "https://upload.example.com/file.pdf",
-      "paper.pdf",
+      expect.objectContaining({
+        body: new Uint8Array([1, 2, 3]),
+        successCodes: false,
+      }),
     );
-    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
   });
 
   it("reports MinerU progress stages while parsing", async () => {
