@@ -1,4 +1,5 @@
 import type { MindMapNode, MindMapTree } from "../domain/types";
+import { renderDebugLogPanel } from "./mindmap-debug-render";
 import { collectSectionNodes, getSelectedMindMapNode } from "./view-state";
 
 function escapeHtml(value: string): string {
@@ -340,7 +341,13 @@ function renderMindMapStyles(): string {
   `;
 }
 
-export function renderMindMapShell(tree: MindMapTree): string {
+export function renderMindMapShell(
+  tree: MindMapTree,
+  options: {
+    debugLogs?: string[];
+    showDebug?: boolean;
+  } = {},
+): string {
   const selectedNode = getSelectedMindMapNode() || tree.root;
   const sectionCount = collectSectionNodes(tree.root).length;
 
@@ -385,6 +392,7 @@ export function renderMindMapShell(tree: MindMapTree): string {
           <div style="margin-top:6px;font-size:16px;font-weight:700;">当前节点</div>
         </div>
         <div id="mindmap-details">${renderDetails(tree, selectedNode)}</div>
+        ${options.showDebug ? renderDebugLogPanel(options.debugLogs || []) : ""}
       </aside>
     </div>
   `;

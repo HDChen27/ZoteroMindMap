@@ -1,69 +1,195 @@
 import type { MindMapTree } from "../domain/types";
+import { renderMindMapLoadingShell } from "./mindmap-loading-render";
 import { renderMindMapShell } from "./mindmap-render";
 import {
   captureScrollPositions,
   restoreScrollPositions,
 } from "./mindmap-scroll";
-import {
-  selectMindMapNode,
-  viewState,
-} from "./view-state";
+import { selectMindMapNode, viewState } from "./view-state";
 
-function mountMindMapView(dialog: any, tree: MindMapTree) {
-  const root = dialog.window?.document.getElementById("mindmap-root");
-  if (!root) {
-    return;
-  }
+const MAX_DEBUG_LOGS = 120;
 
-  const render = () => {
-    const scrollPositions = captureScrollPositions(root);
-    root.innerHTML = renderMindMapShell(tree);
-    restoreScrollPositions(root, scrollPositions);
+type MindMapWindowMode = "loading" | "tree";
+
+interface MindMapWindowState {
+  mode: MindMapWindowMode;
+  tree: MindMapTree | null;
+  loading: {
+    title: string;
+    stage: string;
+    message: string;
+    progress: number;
+    logs: string[];
+    showDebug: boolean;
+    errorMessage?: string;
+  };
+}
+
+export interface MindMapWindowController {
+  log(message: string): void;
+  showLoading(update: {
+    stage: string;
+    message: string;
+    progress: number;
+    errorMessage?: string;
+  }): void;
+  showTree(tree: MindMapTree): void;
+  showError(message: string): void;
+}
+
+function timestamp() {
+  return new Date().toLocaleTimeString("zh-CN", {
+    hour12: false,
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });
+}
+
+export function createMindMapWindowController(options: {
+  title: string;
+  showDebug: boolean;
+}): MindMapWindowController {
+  const state: MindMapWindowState = {
+    mode: "loading",
+    tree: null,
+    loading: {
+      title: options.title,
+      stage: "初始化",
+      message: "正在准备思维导图窗口",
+      progress: 0.02,
+      logs: [],
+      showDebug: options.showDebug,
+    },
   };
 
-  if (!root.dataset.mindmapBound) {
+  let dialog: any;
+  let root: HTMLElement | null = null;
+
+  const render = () => {
+    if (!root) {
+      return;
+    }
+
+    if (state.mode === "tree" && state.tree) {
+      const scrollPositions = captureScrollPositions(root);
+      root.innerHTML = renderMindMapShell(state.tree, {
+        debugLogs: state.loading.logs,
+        showDebug: state.loading.showDebug,
+      });
+      restoreScrollPositions(root, scrollPositions);
+      return;
+    }
+
+    root.innerHTML = renderMindMapLoadingShell(state.loading);
+  };
+
+  const appendLog = (message: string) => {
+    state.loading.logs = [
+      ...state.loading.logs.slice(-(MAX_DEBUG_LOGS - 1)),
+      `[${timestamp()}] ${message}`,
+    ];
+    ztoolkit.log("ZoteroMindMap", message);
+  };
+
+  const controller: MindMapWindowController = {
+    log(message: string) {
+      appendLog(message);
+      render();
+    },
+
+    showLoading(update) {
+      state.mode = "loading";
+      state.loading = {
+        ...state.loading,
+        ...update,
+      };
+      render();
+    },
+
+    showTree(tree: MindMapTree) {
+      state.tree = tree;
+      state.mode = "tree";
+      state.loading = {
+        ...state.loading,
+        stage: "完成",
+        message: "思维导图已生成",
+        progress: 1,
+        errorMessage: undefined,
+        title: tree.root.title || state.loading.title,
+      };
+      viewState.tree = tree;
+      selectMindMapNode(tree.root.id);
+      render();
+    },
+
+    showError(message: string) {
+      state.mode = "loading";
+      state.loading = {
+        ...state.loading,
+        stage: "错误",
+        message: "思维导图打开失败",
+        progress: 1,
+        errorMessage: message,
+      };
+      render();
+    },
+  };
+
+  const handleNodeSelection = (nodeId: string) => {
+    if (state.mode !== "tree" || !state.tree) {
+      return;
+    }
+
+    selectMindMapNode(nodeId);
+    if (state.loading.showDebug) {
+      appendLog(`选中节点：${nodeId}`);
+    }
+    render();
+  };
+
+  const bindRootEvents = () => {
+    if (!root || root.dataset.mindmapBound === "true") {
+      return;
+    }
+
     root.dataset.mindmapBound = "true";
     root.addEventListener("click", (event: MouseEvent) => {
       const target = event.target as HTMLElement | null;
       const nodeElement = target?.closest("[data-node-id]") as
         | HTMLElement
         | null;
-      if (!nodeElement) return;
+      if (!nodeElement?.dataset.nodeId) {
+        return;
+      }
 
-      const nodeId = nodeElement.dataset.nodeId;
-      if (!nodeId) return;
-
-      selectMindMapNode(nodeId);
-      render();
+      handleNodeSelection(nodeElement.dataset.nodeId);
     });
     root.addEventListener("keydown", (event: KeyboardEvent) => {
-      if (event.key !== "Enter" && event.key !== " ") return;
+      if (event.key !== "Enter" && event.key !== " ") {
+        return;
+      }
 
       const target = event.target as HTMLElement | null;
       const nodeElement = target?.closest("[data-node-id]") as
         | HTMLElement
         | null;
-      if (!nodeElement?.dataset.nodeId) return;
+      if (!nodeElement?.dataset.nodeId) {
+        return;
+      }
 
       event.preventDefault();
-      selectMindMapNode(nodeElement.dataset.nodeId);
-      render();
+      handleNodeSelection(nodeElement.dataset.nodeId);
     });
-  }
+  };
 
-  render();
-}
-
-export async function openMindMapView(tree: MindMapTree) {
-  viewState.tree = tree;
-  selectMindMapNode(tree.root.id);
-
-  let dialog: any;
   const dialogData = {
     loadCallback: () => {
-      if (!dialog) return;
-      mountMindMapView(dialog, tree);
-      ztoolkit.log("Mind map view opened");
+      root = dialog.window?.document.getElementById("mindmap-root") || null;
+      bindRootEvents();
+      render();
+      appendLog("窗口已打开");
+      render();
     },
     unloadCallback: () => {
       ztoolkit.log("Mind map view closed");
@@ -100,4 +226,14 @@ export async function openMindMapView(tree: MindMapTree) {
     height: 840,
     noDialogMode: true,
   });
+
+  return controller;
+}
+
+export async function openMindMapView(tree: MindMapTree) {
+  const controller = createMindMapWindowController({
+    title: tree.root.title,
+    showDebug: false,
+  });
+  controller.showTree(tree);
 }

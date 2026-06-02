@@ -31,7 +31,20 @@ export interface MinerUClient {
   parsePDF(
     filePath: string,
     apiKey: string,
+    onProgress?: (event: MinerUParseProgress) => void,
   ): Promise<{ markdownText: string; taskId?: string }>;
+}
+
+export interface MinerUParseProgress {
+  stage:
+    | "create-task"
+    | "read-binary"
+    | "upload-pdf"
+    | "poll-status"
+    | "download-markdown"
+    | "done";
+  message: string;
+  progress: number;
 }
 
 function getDefaultDeps(): MinerUFetchDeps {
@@ -138,7 +151,11 @@ export function createMinerUClient(
   deps: MinerUFetchDeps = getDefaultDeps(),
 ): MinerUClient {
   return {
-    async parsePDF(filePath: string, apiKey: string) {
+    async parsePDF(
+      filePath: string,
+      apiKey: string,
+      onProgress?: (event: MinerUParseProgress) => void,
+    ) {
       const fileName =
         filePath.split(/[\\/]/).pop() || "document.pdf";
       const authHeaders: Record<string, string> = apiKey
@@ -146,6 +163,12 @@ export function createMinerUClient(
             Authorization: `Bearer ${apiKey}`,
           }
         : {};
+
+      onProgress?.({
+        stage: "create-task",
+        message: "正在创建 MinerU 解析任务",
+        progress: 0.2,
+      });
 
       const createResponse = await deps.fetch(`${AGENT_API_BASE}/parse/file`, {
         method: "POST",
@@ -175,10 +198,25 @@ export function createMinerUClient(
       const taskId = createPayload.data.task_id as string;
       const fileURL = createPayload.data.file_url as string;
 
+      onProgress?.({
+        stage: "read-binary",
+        message: "正在读取本地 PDF",
+        progress: 0.3,
+      });
       const binary = await deps.readBinaryFile(filePath);
+      onProgress?.({
+        stage: "upload-pdf",
+        message: "正在上传 PDF 到 MinerU",
+        progress: 0.45,
+      });
       await uploadPDF(deps, fileURL, filePath, binary);
 
       for (let attempt = 0; attempt < 30; attempt += 1) {
+        onProgress?.({
+          stage: "poll-status",
+          message: `MinerU 正在解析文档（${attempt + 1}/30）`,
+          progress: 0.5 + (attempt / 30) * 0.35,
+        });
         const statusResponse = await deps.fetch(
           `${AGENT_API_BASE}/parse/${taskId}`,
           {
@@ -200,6 +238,11 @@ export function createMinerUClient(
         const state = statusPayload.data.state as string;
         if (state === "done") {
           const markdownURL = statusPayload.data.markdown_url as string;
+          onProgress?.({
+            stage: "download-markdown",
+            message: "正在下载 MinerU Markdown",
+            progress: 0.9,
+          });
           const markdownResponse = await deps.fetch(markdownURL, {
             headers: {
               ...authHeaders,
@@ -209,6 +252,11 @@ export function createMinerUClient(
             throw new Error("Failed to download MinerU markdown");
           }
 
+          onProgress?.({
+            stage: "done",
+            message: "MinerU 解析完成",
+            progress: 1,
+          });
           return {
             markdownText: await markdownResponse.text(),
             taskId,

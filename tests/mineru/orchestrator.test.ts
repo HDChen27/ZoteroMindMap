@@ -103,4 +103,46 @@ describe("buildMindMapForItem", () => {
     expect(deps.parsePDFWithMinerU).toHaveBeenCalledTimes(1);
     expect(result.source.contentSource).toBe("mineru-markdown");
   });
+
+  it("reports progress across cache, parse, and build stages", async () => {
+    const progress: string[] = [];
+    const deps = {
+      resolveItemPDF: vi.fn().mockResolvedValue({
+        zoteroItemID: 4,
+        attachmentItemID: 5,
+        pdfPath: "paper.pdf",
+      }),
+      readCache: vi.fn().mockResolvedValue(null),
+      writeCache: vi.fn(),
+      parsePDFWithMinerU: vi.fn().mockImplementation(
+        async (
+          _pdfPath: string,
+          reportProgress?: (event: { stage: string }) => void,
+        ) => {
+          reportProgress?.({ stage: "create-task" });
+          reportProgress?.({ stage: "download-markdown" });
+          return {
+            markdownText: "# Fresh Title\n\n## Abstract\n\nHello again.",
+          };
+        },
+      ),
+    };
+
+    await buildMindMapForItem(4, {
+      ...deps,
+      onProgress: (event) => {
+        progress.push(event.stage);
+      },
+    });
+
+    expect(progress[0]).toBe("read-cache");
+    expect(progress[1]).toBe("resolve-pdf");
+    expect(progress).toContain("parse-pdf");
+    expect(progress.slice(-4)).toEqual([
+      "build-ir",
+      "build-tree",
+      "write-cache",
+      "done",
+    ]);
+  });
 });
