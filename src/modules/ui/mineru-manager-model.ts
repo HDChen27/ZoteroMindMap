@@ -41,6 +41,11 @@ export interface ManagerRowGroup {
   rows: ManagerRow[];
 }
 
+export interface ManagerParseTarget {
+  rows: ManagerRow[];
+  label: string;
+}
+
 export function getVisibleRows(rows: ManagerRow[], filters: ManagerFilters) {
   return rows.filter((row) => {
     if (
@@ -150,6 +155,34 @@ export function groupManagerRows(rows: ManagerRow[]) {
       left.attachmentTitle.localeCompare(right.attachmentTitle, "zh-CN"),
     ),
   }));
+}
+
+export function getGroupParseTarget(
+  group: ManagerRowGroup,
+  attachmentItemID?: number,
+): ManagerParseTarget | null {
+  if (attachmentItemID != null) {
+    const row = group.rows.find(
+      (candidate) => candidate.attachmentItemID === attachmentItemID,
+    );
+    if (!row) return null;
+    return {
+      rows: [row],
+      label: `解析文件：${row.attachmentTitle}`,
+    };
+  }
+
+  if (group.rows.length === 1) {
+    return {
+      rows: [group.rows[0]],
+      label: `解析文件：${group.rows[0].attachmentTitle}`,
+    };
+  }
+
+  return {
+    rows: [...group.rows],
+    label: `解析标题下全部附件（${group.rows.length}）`,
+  };
 }
 
 export function formatRowTitle(row: Pick<ManagerRow, "title" | "attachmentTitle">) {

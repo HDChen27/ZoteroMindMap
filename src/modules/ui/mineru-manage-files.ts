@@ -4,8 +4,14 @@ import { getMindMapCachePath, readMindMapCache, writeMindMapCache } from "../min
 import { createMinerUClient } from "../mineru/client";
 import { buildMindMapForResolvedAttachment } from "../mineru/orchestrator";
 import { appendManagerLog, formatManagerLogs } from "./mineru-debug-log";
+import {
+  createManagerContextMenu,
+  getManagerContextTarget,
+} from "./mineru-manager-context-menu";
 import { listManagerRows } from "./mineru-manager-data";
 import {
+  getGroupParseTarget,
+  groupManagerRows,
   getVisibleRows,
   type ManagerFilters,
   type ManagerRow,
@@ -29,6 +35,7 @@ interface ManagerState extends ManagerViewState {
 }
 
 const stateMap = new WeakMap<Window, ManagerState>();
+const menuMap = new WeakMap<Window, ReturnType<typeof createManagerContextMenu>>();
 
 function getState(window: Window): ManagerState {
   let state = stateMap.get(window);
@@ -216,6 +223,74 @@ async function startAll(window: Window) {
   }
 }
 
+async function parseFromContext(
+  window: Window,
+  itemID: number,
+  attachmentItemID?: number,
+) {
+  const state = getState(window);
+  if (state.running) {
+    setManagerStatus(window, "当前已有解析任务在运行，请稍候");
+    return;
+  }
+
+  const visibleGroups = groupManagerRows(getVisibleRows(state.rows, state.filters));
+  const group = visibleGroups.find((candidate) => candidate.itemID === itemID);
+  if (!group) {
+    setManagerStatus(window, "未找到当前标题对应的附件");
+    return;
+  }
+
+  const target = getGroupParseTarget(group, attachmentItemID);
+  if (!target) {
+    setManagerStatus(window, "未找到当前附件");
+    return;
+  }
+
+  state.running = true;
+  setManagerButtonsDisabled(window, true);
+  state.total = target.rows.length;
+  state.done = 0;
+  setManagerProgress(window, 0, state.total);
+  setManagerStatus(window, target.label);
+
+  try {
+    for (const row of target.rows) {
+      row.status = "running";
+      renderManagerList(window, state);
+      setManagerStatus(window, `正在解析：${row.title} · ${row.attachmentTitle}`);
+      try {
+        await parseOne(window, row);
+        row.hasCache = true;
+        row.status = "ready";
+        row.errorMessage = undefined;
+        addManagerLog(window, `解析完成：item=${row.itemID} attachment=${row.attachmentItemID}`);
+      } catch (error) {
+        row.status = "failed";
+        row.errorMessage = formatError(error);
+        addManagerLog(
+          window,
+          `解析失败：item=${row.itemID} attachment=${row.attachmentItemID} ${row.errorMessage}`,
+        );
+      }
+      state.done += 1;
+      setManagerProgress(window, state.done, state.total);
+      render(window);
+    }
+
+    const failed = target.rows.filter((row) => row.status === "failed").length;
+    setManagerStatus(
+      window,
+      failed
+        ? `${target.label}结束：成功 ${target.rows.length - failed}，失败 ${failed}`
+        : `${target.label}完成`,
+    );
+  } finally {
+    state.running = false;
+    setManagerButtonsDisabled(window, false);
+  }
+}
+
 async function repair(window: Window) {
   const state = getState(window);
   if (state.running) return;
@@ -275,6 +350,7 @@ export async function initMinerUManageFiles(window: Window) {
     return;
   }
   collectionsElement.dataset.bound = "1";
+  menuMap.set(window, createManagerContextMenu(window));
 
   startBtn.addEventListener("click", () => {
     void startAll(window);
@@ -298,6 +374,33 @@ export async function initMinerUManageFiles(window: Window) {
     state.debugLogs = [];
     renderManagerDebugLog(window, state.debugLogs);
     setManagerStatus(window, "已清空调试日志");
+  });
+  list.addEventListener("contextmenu", (event: MouseEvent) => {
+    const menu = menuMap.get(window);
+    const target = getManagerContextTarget(window, event);
+    if (!menu || !target) {
+      return;
+    }
+    event.preventDefault();
+
+    const state = getState(window);
+    const visibleGroups = groupManagerRows(getVisibleRows(state.rows, state.filters));
+    const group = visibleGroups.find((candidate) => candidate.itemID === target.itemID);
+    const parseTarget = group
+      ? getGroupParseTarget(group, target.attachmentItemID)
+      : null;
+    if (!parseTarget) {
+      return;
+    }
+
+    menu.show(event.clientX, event.clientY, [
+      {
+        label: parseTarget.label,
+        onSelect: () => {
+          void parseFromContext(window, target.itemID, target.attachmentItemID);
+        },
+      },
+    ]);
   });
 
   try {
