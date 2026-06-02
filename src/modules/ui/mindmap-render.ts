@@ -346,8 +346,8 @@ export function renderMindMapShell(tree: MindMapTree): string {
 
   return `
     ${renderMindMapStyles()}
-    <div class="zmm-shell">
-      <aside class="zmm-panel zmm-sidebar">
+    <div class="zmm-shell" data-scroll-id="shell">
+      <aside class="zmm-panel zmm-sidebar" data-scroll-id="sidebar">
         <div>
           <div style="font-size:12px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:0.04em;">Paper</div>
           <div class="zmm-wrap" style="margin-top:6px;font-size:16px;font-weight:700;line-height:1.35;">${escapeHtml(tree.root.title)}</div>
@@ -367,7 +367,7 @@ export function renderMindMapShell(tree: MindMapTree): string {
         </div>
       </aside>
 
-      <main class="zmm-panel zmm-main">
+      <main class="zmm-panel zmm-main" data-scroll-id="main">
         <div style="display:flex;justify-content:space-between;gap:16px;align-items:flex-start;">
           <div>
             <div style="font-size:12px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:0.04em;">Mind Map</div>
@@ -379,7 +379,7 @@ export function renderMindMapShell(tree: MindMapTree): string {
         <div id="mindmap-tree" style="display:grid;gap:4px;">${renderNodeTree(tree.root, selectedNode.id)}</div>
       </main>
 
-      <aside class="zmm-panel zmm-detail">
+      <aside class="zmm-panel zmm-detail" data-scroll-id="detail">
         <div>
           <div style="font-size:12px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:0.04em;">Node Detail</div>
           <div style="margin-top:6px;font-size:16px;font-weight:700;">当前节点</div>
