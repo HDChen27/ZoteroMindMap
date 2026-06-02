@@ -1,6 +1,4 @@
-import { extractMarkdownFromMinerUZip } from "./zip";
-
-const MINERU_API_BASE = "https://mineru.net/api/v4";
+const AGENT_API_BASE = "https://mineru.net/api/v1/agent";
 const MAX_POLL_ATTEMPTS = 180;
 
 interface MinerUFetchDeps {
@@ -9,26 +7,23 @@ interface MinerUFetchDeps {
   sleep: (ms: number) => Promise<void>;
 }
 
-interface MinerUCreateBatchResponse {
+interface MinerUCreateTaskResponse {
   code: number;
   msg?: string;
   data: {
-    batch_id: string;
-    file_urls: string[];
+    task_id: string;
+    file_url: string;
   };
 }
 
-interface MinerUExtractResult {
-  state?: string;
-  full_zip_url?: string;
-  err_msg?: string;
-}
-
-interface MinerUPollBatchResponse {
+interface MinerUStatusResponse {
   code: number;
   msg?: string;
   data: {
-    extract_result?: MinerUExtractResult[];
+    task_id: string;
+    state: string;
+    markdown_url?: string;
+    err_msg?: string;
   };
 }
 
@@ -131,38 +126,26 @@ async function uploadPDFWithZoteroHTTP(fileURL: string, binary: Uint8Array) {
   }
 }
 
-async function downloadBinary(deps: MinerUFetchDeps, url: string) {
-  try {
-    const response = await deps.fetch(url);
-    if (response.ok) {
-      return new Uint8Array(await response.arrayBuffer());
-    }
-  } catch {
-  }
-
-  const request = (globalThis as any).Zotero?.HTTP?.request;
-  if (typeof request !== "function") {
-    throw new Error("Failed to download MinerU ZIP result");
-  }
-
-  const response = await request("GET", url, {
-    responseType: "arraybuffer",
-    successCodes: false,
-    timeout: 120000,
-    errorDelayMax: 0,
-  });
-  if (response.status >= 200 && response.status < 300 && response.response) {
-    return new Uint8Array(response.response);
-  }
-
-  throw new Error(`Failed to download MinerU ZIP result: HTTP ${response.status}`);
-}
-
-async function downloadMarkdownFromZip(
+async function downloadMarkdownText(
   deps: MinerUFetchDeps,
-  zipURL: string,
+  markdownURL: string,
+  authHeaders: Record<string, string>,
 ) {
-  return extractMarkdownFromMinerUZip(await downloadBinary(deps, zipURL));
+  const response = await deps.fetch(markdownURL);
+  if (response.ok) {
+    return response.text();
+  }
+
+  if (authHeaders.Authorization) {
+    const authedResponse = await deps.fetch(markdownURL, {
+      headers: authHeaders,
+    });
+    if (authedResponse.ok) {
+      return authedResponse.text();
+    }
+  }
+
+  throw new Error("Failed to download MinerU markdown");
 }
 
 export function createMinerUClient(
@@ -178,20 +161,13 @@ export function createMinerUClient(
       const authHeaders = getAuthHeaders(apiKey);
 
       onProgress?.({
-        stage: "read-binary",
-        message: "正在读取本地 PDF",
-        progress: 0.12,
-      });
-      const binary = await deps.readBinaryFile(filePath);
-
-      onProgress?.({
         stage: "create-task",
         message: "正在创建 MinerU 解析任务",
         progress: 0.2,
       });
 
       const createResponse = await deps.fetch(
-        `${MINERU_API_BASE}/file-urls/batch`,
+        `${AGENT_API_BASE}/parse/file`,
         {
           method: "POST",
           headers: {
@@ -199,11 +175,11 @@ export function createMinerUClient(
             ...authHeaders,
           },
           body: JSON.stringify({
+            file_name: fileName,
             enable_formula: true,
             enable_table: true,
             language: "ch",
-            model_version: "pipeline",
-            files: [{ name: fileName, is_ocr: false }],
+            is_ocr: false,
           }),
         },
       );
@@ -213,16 +189,23 @@ export function createMinerUClient(
       }
 
       const createPayload =
-        (await createResponse.json()) as unknown as MinerUCreateBatchResponse;
+        (await createResponse.json()) as unknown as MinerUCreateTaskResponse;
       if (createPayload.code !== 0) {
         throw new Error(createPayload.msg || "MinerU task creation failed");
       }
 
-      const batchId = createPayload.data.batch_id as string;
-      const fileURL = createPayload.data.file_urls?.[0] as string | undefined;
-      if (!batchId || !fileURL) {
+      const taskId = createPayload.data.task_id as string;
+      const fileURL = createPayload.data.file_url as string | undefined;
+      if (!taskId || !fileURL) {
         throw new Error("MinerU task creation response is missing upload URL");
       }
+
+      onProgress?.({
+        stage: "read-binary",
+        message: "正在读取本地 PDF",
+        progress: 0.3,
+      });
+      const binary = await deps.readBinaryFile(filePath);
 
       onProgress?.({
         stage: "upload-pdf",
@@ -238,7 +221,7 @@ export function createMinerUClient(
           progress: 0.5 + (attempt / MAX_POLL_ATTEMPTS) * 0.35,
         });
         const statusResponse = await deps.fetch(
-          `${MINERU_API_BASE}/extract-results/batch/${batchId}`,
+          `${AGENT_API_BASE}/parse/${taskId}`,
           {
             headers: {
               ...authHeaders,
@@ -250,26 +233,26 @@ export function createMinerUClient(
         }
 
         const statusPayload =
-          (await statusResponse.json()) as unknown as MinerUPollBatchResponse;
+          (await statusResponse.json()) as unknown as MinerUStatusResponse;
         if (statusPayload.code !== 0) {
           throw new Error(statusPayload.msg || "MinerU task polling failed");
         }
 
-        const extractResult = statusPayload.data.extract_result?.[0];
-        const state = String(extractResult?.state || "").toLowerCase();
+        const state = String(statusPayload.data.state || "").toLowerCase();
         if (state === "done") {
-          const zipURL = extractResult?.full_zip_url as string | undefined;
-          if (!zipURL) {
-            throw new Error("MinerU task completed without full_zip_url");
+          const markdownURL = statusPayload.data.markdown_url as string | undefined;
+          if (!markdownURL) {
+            throw new Error("MinerU task completed without markdown_url");
           }
           onProgress?.({
             stage: "download-markdown",
-            message: "正在下载 MinerU ZIP 并提取 Markdown",
+            message: "正在下载 MinerU Markdown",
             progress: 0.9,
           });
-          const markdownText = await downloadMarkdownFromZip(
+          const markdownText = await downloadMarkdownText(
             deps,
-            zipURL,
+            markdownURL,
+            authHeaders,
           );
 
           onProgress?.({
@@ -279,13 +262,13 @@ export function createMinerUClient(
           });
           return {
             markdownText,
-            taskId: batchId,
+            taskId,
           };
         }
 
         if (state === "failed") {
           throw new Error(
-            extractResult?.err_msg || "MinerU task failed",
+            statusPayload.data.err_msg || "MinerU task failed",
           );
         }
 
