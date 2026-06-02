@@ -54,6 +54,7 @@ export interface MindMapNode {
   type: MindMapNodeType;
   title: string;
   summary?: string;
+  highlights?: string[];
   keywords?: string[];
   children: MindMapNode[];
   anchor?: MindMapAnchor;

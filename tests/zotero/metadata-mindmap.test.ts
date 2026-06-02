@@ -37,6 +37,9 @@ describe("buildMetadataMindMapTree", () => {
       "Abstract",
       "Metadata",
     ]);
+    expect(tree.root.highlights?.length).toBeGreaterThan(0);
+    expect(tree.root.children[0].highlights?.length).toBeGreaterThan(0);
+    expect(tree.root.children[1].highlights?.length).toBeGreaterThan(0);
     expect(tree.root.keywords).toEqual(["zinc", "electrolyte"]);
     expect(tree.source.contentSource).toBe("metadata");
   });
