@@ -7,7 +7,6 @@ interface MinerUFetchDeps {
   fetch: typeof fetch;
   readBinaryFile: (filePath: string) => Promise<Uint8Array>;
   sleep: (ms: number) => Promise<void>;
-  uploadWithCurl?: (uploadURL: string, filePath: string) => Promise<boolean>;
 }
 
 interface MinerUCreateBatchResponse {
@@ -63,63 +62,7 @@ function getDefaultDeps(): MinerUFetchDeps {
       new Promise((resolve) => {
         setTimeout(resolve, ms);
       }),
-    uploadWithCurl: uploadWithCurlFallback,
   };
-}
-
-async function uploadWithCurlFallback(
-  uploadURL: string,
-  filePath: string,
-): Promise<boolean> {
-  const globalObject = globalThis as any;
-  const services = globalObject.Services;
-  const components = globalObject.Components;
-
-  if (!services || !components || services.appinfo?.OS !== "WINNT") {
-    return false;
-  }
-
-  const systemRoot = services.env.get("SystemRoot") || "C:\\Windows";
-  const curlPath = `${systemRoot}\\System32\\curl.exe`;
-  if (!(await IOUtils.exists(curlPath))) {
-    return false;
-  }
-
-  const executable = components.classes[
-    "@mozilla.org/file/local;1"
-  ].createInstance(components.interfaces.nsIFile);
-  executable.initWithPath(curlPath);
-
-  const process = components.classes[
-    "@mozilla.org/process/util;1"
-  ].createInstance(components.interfaces.nsIProcess);
-  process.init(executable);
-
-  const args = ["-sS", "-o", "NUL", "-T", filePath, uploadURL];
-
-  return new Promise((resolve, reject) => {
-    const observer = {
-      observe: (_subject: unknown, topic: string) => {
-        if (topic === "process-finished") {
-          resolve(process.exitValue === 0);
-          return;
-        }
-        if (topic === "process-failed") {
-          resolve(false);
-        }
-      },
-    };
-
-    try {
-      if (typeof process.runwAsync === "function") {
-        process.runwAsync(args, args.length, observer, false);
-      } else {
-        process.runAsync(args, args.length, observer, false);
-      }
-    } catch (error) {
-      reject(error);
-    }
-  });
 }
 
 function getAuthHeaders(apiKey: string): Record<string, string> {
@@ -140,14 +83,9 @@ function getSafeFileName(filePath: string) {
 async function uploadPDF(
   deps: MinerUFetchDeps,
   fileURL: string,
-  filePath: string,
   binary: Uint8Array,
 ) {
-  const uploadedWithCurl = await deps.uploadWithCurl?.(fileURL, filePath);
-  if (uploadedWithCurl) {
-    return;
-  }
-
+  let uploadError: unknown;
   try {
     const uploadResponse = await deps.fetch(fileURL, {
       method: "PUT",
@@ -162,29 +100,69 @@ async function uploadPDF(
       `MinerU file upload failed with HTTP ${uploadResponse.status}`,
     );
   } catch (error) {
-    throw error instanceof Error
-      ? error
-      : new Error("MinerU file upload failed");
+    uploadError = error;
   }
+
+  if (await uploadPDFWithZoteroHTTP(fileURL, binary)) {
+    return;
+  }
+
+  throw uploadError instanceof Error
+    ? uploadError
+    : new Error("MinerU file upload failed");
+}
+
+async function uploadPDFWithZoteroHTTP(fileURL: string, binary: Uint8Array) {
+  const request = (globalThis as any).Zotero?.HTTP?.request;
+  if (typeof request !== "function") {
+    return false;
+  }
+
+  try {
+    const response = await request("PUT", fileURL, {
+      body: binary,
+      successCodes: false,
+      timeout: 120000,
+      errorDelayMax: 0,
+    });
+    return response.status >= 200 && response.status < 300;
+  } catch {
+    return false;
+  }
+}
+
+async function downloadBinary(deps: MinerUFetchDeps, url: string) {
+  try {
+    const response = await deps.fetch(url);
+    if (response.ok) {
+      return new Uint8Array(await response.arrayBuffer());
+    }
+  } catch {
+  }
+
+  const request = (globalThis as any).Zotero?.HTTP?.request;
+  if (typeof request !== "function") {
+    throw new Error("Failed to download MinerU ZIP result");
+  }
+
+  const response = await request("GET", url, {
+    responseType: "arraybuffer",
+    successCodes: false,
+    timeout: 120000,
+    errorDelayMax: 0,
+  });
+  if (response.status >= 200 && response.status < 300 && response.response) {
+    return new Uint8Array(response.response);
+  }
+
+  throw new Error(`Failed to download MinerU ZIP result: HTTP ${response.status}`);
 }
 
 async function downloadMarkdownFromZip(
   deps: MinerUFetchDeps,
   zipURL: string,
-  authHeaders: Record<string, string>,
 ) {
-  const response = await deps.fetch(zipURL, {
-    headers: {
-      ...authHeaders,
-    },
-  });
-  if (!response.ok) {
-    throw new Error(`Failed to download MinerU ZIP result: HTTP ${response.status}`);
-  }
-
-  return extractMarkdownFromMinerUZip(
-    new Uint8Array(await response.arrayBuffer()),
-  );
+  return extractMarkdownFromMinerUZip(await downloadBinary(deps, zipURL));
 }
 
 export function createMinerUClient(
@@ -251,7 +229,7 @@ export function createMinerUClient(
         message: "正在上传 PDF 到 MinerU",
         progress: 0.45,
       });
-      await uploadPDF(deps, fileURL, filePath, binary);
+      await uploadPDF(deps, fileURL, binary);
 
       for (let attempt = 0; attempt < MAX_POLL_ATTEMPTS; attempt += 1) {
         onProgress?.({
@@ -292,7 +270,6 @@ export function createMinerUClient(
           const markdownText = await downloadMarkdownFromZip(
             deps,
             zipURL,
-            authHeaders,
           );
 
           onProgress?.({
