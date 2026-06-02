@@ -38,12 +38,33 @@ function getAuthHeaders(apiKey: string): Record<string, string> {
   return apiKey ? { Authorization: `Bearer ${apiKey}` } : {};
 }
 
+function v4StateMessage(state: string) {
+  if (state === "waiting-file") return "MinerU v4 等待上传确认";
+  if (state === "converting") return "MinerU v4 正在转换文档";
+  if (state === "pending") return "MinerU v4 等待开始解析";
+  if (state === "running") return "MinerU v4 正在解析文档";
+  return `MinerU v4 状态：${state || "unknown"}`;
+}
+
+async function responseSummary(response: Response) {
+  try {
+    const text = await response.clone().text();
+    return text.replace(/\s+/g, " ").trim().slice(0, 240);
+  } catch {
+    return "";
+  }
+}
+
 async function downloadBinary(deps: MinerUV4Deps, url: string) {
+  let fetchStatus = 0;
+  let fetchSummary = "";
   try {
     const response = await deps.fetch(url);
+    fetchStatus = response.status;
     if (response.ok) {
       return new Uint8Array(await response.arrayBuffer());
     }
+    fetchSummary = await responseSummary(response);
   } catch {
   }
 
@@ -62,7 +83,12 @@ async function downloadBinary(deps: MinerUV4Deps, url: string) {
     return new Uint8Array(response.response);
   }
 
-  throw new Error(`Failed to download MinerU ZIP result: HTTP ${response.status}`);
+  const fetchPart = fetchStatus
+    ? `fetch HTTP ${fetchStatus}${fetchSummary ? ` ${fetchSummary}` : ""}; `
+    : "";
+  throw new Error(
+    `Failed to download MinerU ZIP result: ${fetchPart}Zotero.HTTP ${response.status}`,
+  );
 }
 
 export async function parsePDFWithMinerUV4(
@@ -105,7 +131,10 @@ export async function parsePDFWithMinerUV4(
   );
 
   if (!createResponse.ok) {
-    throw new Error(`Failed to create MinerU v4 parse task: HTTP ${createResponse.status}`);
+    const body = await responseSummary(createResponse);
+    throw new Error(
+      `Failed to create MinerU v4 parse task: HTTP ${createResponse.status}${body ? ` ${body}` : ""}`,
+    );
   }
 
   const createPayload =
@@ -138,7 +167,10 @@ export async function parsePDFWithMinerUV4(
       { headers: authHeaders },
     );
     if (!statusResponse.ok) {
-      throw new Error(`Failed to poll MinerU v4 task status: HTTP ${statusResponse.status}`);
+      const body = await responseSummary(statusResponse);
+      throw new Error(
+        `Failed to poll MinerU v4 task status: HTTP ${statusResponse.status}${body ? ` ${body}` : ""}`,
+      );
     }
 
     const statusPayload =
@@ -149,6 +181,14 @@ export async function parsePDFWithMinerUV4(
 
     const extractResult = statusPayload.data.extract_result?.[0];
     const state = String(extractResult?.state || "").toLowerCase();
+    if (state && state !== "done" && state !== "failed") {
+      onProgress?.({
+        stage: "poll-status",
+        message: v4StateMessage(state),
+        progress: 0.5 + (attempt / MAX_V4_POLL_ATTEMPTS) * 0.35,
+      });
+    }
+
     if (state === "done") {
       const zipURL = extractResult?.full_zip_url;
       if (!zipURL) {

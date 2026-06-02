@@ -226,6 +226,49 @@ describe("createMinerUClient", () => {
     expect(fetchMock).toHaveBeenCalledTimes(4);
   });
 
+  it("treats any 2xx upload response as success", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          code: 0,
+          data: {
+            task_id: "task-5",
+            file_url: "https://upload.example.com/file.pdf",
+          },
+        }),
+      })
+      .mockResolvedValueOnce({ status: 204, ok: true })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          code: 0,
+          data: {
+            task_id: "task-5",
+            state: "done",
+            markdown_url: "https://cdn.example.com/full.md",
+          },
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        text: async () => "# Parsed Markdown",
+      });
+    const zoteroRequest = vi.fn();
+    vi.stubGlobal("Zotero", { HTTP: { request: zoteroRequest } });
+    const client = createMinerUClient({
+      fetch: fetchMock as typeof fetch,
+      readBinaryFile: async () => new Uint8Array([1, 2, 3]),
+      sleep: async () => undefined,
+    });
+
+    const result = await client.parsePDF("paper.pdf", "");
+
+    expect(result.taskId).toBe("task-5");
+    expect(zoteroRequest).not.toHaveBeenCalled();
+  });
+
   it("reports MinerU progress stages while parsing", async () => {
     const fetchMock = vi
       .fn()
@@ -337,5 +380,72 @@ describe("createMinerUClient", () => {
     expect(fetchMock.mock.calls[0][0]).toBe("https://mineru.net/api/v1/agent/parse/file");
     expect(fetchMock.mock.calls[1][0]).toBe("https://mineru.net/api/v4/file-urls/batch");
     expect(progress).toContain("v1 超出限制，切换到 MinerU v4 精准解析");
+  });
+
+  it("keeps polling while MinerU v4 reports waiting or converting states", async () => {
+    const zipBytes = await createMinerUZip("# Parsed after converting");
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          code: 0,
+          data: {
+            batch_id: "batch-converting",
+            file_urls: ["https://upload.example.com/v4.pdf"],
+          },
+        }),
+      })
+      .mockResolvedValueOnce({ status: 204, ok: true })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          code: 0,
+          data: { extract_result: [{ state: "waiting-file" }] },
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          code: 0,
+          data: { extract_result: [{ state: "converting" }] },
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          code: 0,
+          data: {
+            extract_result: [
+              {
+                state: "done",
+                full_zip_url: "https://cdn.example.com/result.zip",
+              },
+            ],
+          },
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        arrayBuffer: async () => zipBytes.buffer,
+      });
+    const progress: string[] = [];
+    const client = createMinerUClient({
+      fetch: fetchMock as typeof fetch,
+      getFileSize: async () => LARGE_PDF_SIZE,
+      readBinaryFile: async () => new Uint8Array([1, 2, 3]),
+      sleep: async () => undefined,
+    });
+
+    const result = await client.parsePDF("large.pdf", "secret-key", (event) => {
+      progress.push(event.message);
+    });
+
+    expect(result).toEqual({
+      markdownText: "# Parsed after converting",
+      taskId: "batch-converting",
+    });
+    expect(progress).toContain("MinerU v4 等待上传确认");
+    expect(progress).toContain("MinerU v4 正在转换文档");
   });
 });
