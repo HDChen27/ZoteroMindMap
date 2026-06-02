@@ -238,6 +238,37 @@
       resize: vertical;
       font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
     }
+
+    .zmm-mgr-menu {
+      position: fixed;
+      z-index: 9999;
+      min-width: 188px;
+      padding: 6px;
+      border: 1px solid #d1d5db;
+      border-radius: 10px;
+      background: #ffffff;
+      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.18);
+      box-sizing: border-box;
+    }
+
+    .zmm-mgr-menu-item {
+      display: block;
+      width: 100%;
+      min-height: 30px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: #111827;
+      text-align: left;
+      padding: 0 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .zmm-mgr-menu-item:hover {
+      background: #eff6ff;
+      color: #1d4ed8;
+    }
   </html:style>
 
   <html:div class="zmm-pref-root">

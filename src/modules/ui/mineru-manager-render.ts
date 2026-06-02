@@ -239,6 +239,8 @@ export function renderManagerList(window: Window, state: ManagerViewState) {
           ? `${group.title} | 共 ${group.rows.length} 个附件`
           : formatRowTitle(group.rows[0]),
     });
+    groupItem.dataset.itemId = String(group.itemID);
+    groupItem.dataset.parseContext = "group";
     groupItem.appendChild(
       createNode(window, "span", {
         text: "●",
@@ -271,6 +273,8 @@ export function renderManagerList(window: Window, state: ManagerViewState) {
     });
     toggleSlot.appendChild(toggle);
     titleLine.appendChild(toggleSlot);
+    titleLine.dataset.parseContext = "group";
+    titleLine.dataset.itemId = String(group.itemID);
     titleLine.appendChild(
       createNode(window, "span", {
         text: group.title,
@@ -316,6 +320,9 @@ export function renderManagerList(window: Window, state: ManagerViewState) {
           ? `${formatRowTitle(row)} | ${row.errorMessage}`
           : formatRowTitle(row),
       });
+      item.dataset.itemId = String(group.itemID);
+      item.dataset.attachmentItemId = String(row.attachmentItemID);
+      item.dataset.parseContext = "attachment";
       item.appendChild(
         createNode(window, "span", {
           text: "●",
@@ -326,6 +333,9 @@ export function renderManagerList(window: Window, state: ManagerViewState) {
       const childTitleBlock = createNode(window, "div", {
         style: "min-width:0;",
       });
+      childTitleBlock.dataset.parseContext = "attachment";
+      childTitleBlock.dataset.itemId = String(group.itemID);
+      childTitleBlock.dataset.attachmentItemId = String(row.attachmentItemID);
       childTitleBlock.appendChild(
         createNode(window, "span", {
           text: row.attachmentTitle,
