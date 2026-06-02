@@ -54,7 +54,23 @@ export async function resolveItemPDFs(
     throw new Error(`Zotero item ${itemID} not found`);
   }
 
-  const attachments = item.getAttachments();
+  if (isPdfAttachmentLike(item)) {
+    const pdfPath = await getAttachmentFilePath(item);
+    if (!pdfPath) {
+      throw new Error("Selected PDF attachment has no readable file path");
+    }
+
+    return [
+      {
+        zoteroItemID: itemID,
+        attachmentItemID: itemID,
+        pdfPath,
+        attachmentTitle: getAttachmentTitle(item, itemID),
+      },
+    ];
+  }
+
+  const attachments = item.getAttachments?.() || [];
   const pdfAttachments = attachments.filter((attachmentID) => {
     const attachment = Zotero.Items.get(attachmentID);
     return attachment ? isPdfAttachmentLike(attachment) : false;
