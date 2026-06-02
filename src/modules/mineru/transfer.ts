@@ -14,7 +14,7 @@ export async function uploadPDF(
       body: binary,
     });
 
-    if ([200, 201].includes(uploadResponse.status)) {
+    if (uploadResponse.status >= 200 && uploadResponse.status < 300) {
       return;
     }
 
