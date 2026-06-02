@@ -52,6 +52,8 @@ describe("createMinerUClient", () => {
     });
 
     const result = await client.parsePDF("paper.pdf", "");
+    const createRequest = fetchMock.mock.calls[0];
+    const createBody = JSON.parse(String(createRequest[1]?.body));
 
     expect(result).toEqual({
       markdownText: "# Parsed Markdown",
@@ -59,6 +61,13 @@ describe("createMinerUClient", () => {
     });
     expect(readMock).toHaveBeenCalledWith("paper.pdf");
     expect(fetchMock).toHaveBeenCalledTimes(5);
+    expect(createBody).toMatchObject({
+      file_name: "paper.pdf",
+      enable_table: true,
+      enable_formula: true,
+      is_ocr: false,
+      language: "ch",
+    });
   });
 
   it("sends bearer auth when an API key is provided", async () => {

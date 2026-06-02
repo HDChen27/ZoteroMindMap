@@ -181,7 +181,7 @@ export function createMinerUClient(
           enable_table: true,
           enable_formula: true,
           is_ocr: false,
-          language: "en",
+          language: "ch",
         }),
       });
 
