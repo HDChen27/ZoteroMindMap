@@ -1,9 +1,14 @@
+import { uploadPDF } from "./transfer";
+import { parsePDFWithMinerUV4 } from "./v4";
+
 const AGENT_API_BASE = "https://mineru.net/api/v1/agent";
 const MAX_POLL_ATTEMPTS = 180;
+const AGENT_SIZE_LIMIT_BYTES = 10 * 1024 * 1024;
 
 interface MinerUFetchDeps {
   fetch: typeof fetch;
   readBinaryFile: (filePath: string) => Promise<Uint8Array>;
+  getFileSize?: (filePath: string) => Promise<number | undefined>;
   sleep: (ms: number) => Promise<void>;
 }
 
@@ -53,6 +58,10 @@ function getDefaultDeps(): MinerUFetchDeps {
     readBinaryFile: async (filePath: string) => {
       return (globalThis as any).IOUtils.read(filePath);
     },
+    getFileSize: async (filePath: string) => {
+      const stat = await (globalThis as any).IOUtils.stat(filePath);
+      return typeof stat?.size === "number" ? stat.size : undefined;
+    },
     sleep: (ms: number) =>
       new Promise((resolve) => {
         setTimeout(resolve, ms);
@@ -75,55 +84,10 @@ function getSafeFileName(filePath: string) {
   return rawName.replace(/[^\x20-\x7E]/g, "_") || "document.pdf";
 }
 
-async function uploadPDF(
-  deps: MinerUFetchDeps,
-  fileURL: string,
-  binary: Uint8Array,
-) {
-  let uploadError: unknown;
-  try {
-    const uploadResponse = await deps.fetch(fileURL, {
-      method: "PUT",
-      body: binary,
-    });
-
-    if ([200, 201].includes(uploadResponse.status)) {
-      return;
-    }
-
-    throw new Error(
-      `MinerU file upload failed with HTTP ${uploadResponse.status}`,
-    );
-  } catch (error) {
-    uploadError = error;
-  }
-
-  if (await uploadPDFWithZoteroHTTP(fileURL, binary)) {
-    return;
-  }
-
-  throw uploadError instanceof Error
-    ? uploadError
-    : new Error("MinerU file upload failed");
-}
-
-async function uploadPDFWithZoteroHTTP(fileURL: string, binary: Uint8Array) {
-  const request = (globalThis as any).Zotero?.HTTP?.request;
-  if (typeof request !== "function") {
-    return false;
-  }
-
-  try {
-    const response = await request("PUT", fileURL, {
-      body: binary,
-      successCodes: false,
-      timeout: 120000,
-      errorDelayMax: 0,
-    });
-    return response.status >= 200 && response.status < 300;
-  } catch {
-    return false;
-  }
+function isAgentLimitError(message: string) {
+  return /10\s*mb|20\s*pages?|page count|file size|too large|exceed/i.test(
+    message,
+  );
 }
 
 async function downloadMarkdownText(
@@ -159,6 +123,21 @@ export function createMinerUClient(
     ) {
       const fileName = getSafeFileName(filePath);
       const authHeaders = getAuthHeaders(apiKey);
+      const fileSize = await deps.getFileSize?.(filePath);
+      if (apiKey && fileSize && fileSize > AGENT_SIZE_LIMIT_BYTES) {
+        onProgress?.({
+          stage: "create-task",
+          message: "PDF 超过 v1 限制，切换到 MinerU v4 精准解析",
+          progress: 0.12,
+        });
+        return parsePDFWithMinerUV4(
+          deps,
+          filePath,
+          fileName,
+          apiKey,
+          onProgress,
+        );
+      }
 
       onProgress?.({
         stage: "create-task",
@@ -185,13 +164,42 @@ export function createMinerUClient(
       );
 
       if (!createResponse.ok) {
+        if (apiKey && [413, 422].includes(createResponse.status)) {
+          onProgress?.({
+            stage: "create-task",
+            message: "v1 超出限制，切换到 MinerU v4 精准解析",
+            progress: 0.12,
+          });
+          return parsePDFWithMinerUV4(
+            deps,
+            filePath,
+            fileName,
+            apiKey,
+            onProgress,
+          );
+        }
         throw new Error(`Failed to create MinerU parse task: HTTP ${createResponse.status}`);
       }
 
       const createPayload =
         (await createResponse.json()) as unknown as MinerUCreateTaskResponse;
       if (createPayload.code !== 0) {
-        throw new Error(createPayload.msg || "MinerU task creation failed");
+        const message = createPayload.msg || "MinerU task creation failed";
+        if (apiKey && isAgentLimitError(message)) {
+          onProgress?.({
+            stage: "create-task",
+            message: "v1 超出限制，切换到 MinerU v4 精准解析",
+            progress: 0.12,
+          });
+          return parsePDFWithMinerUV4(
+            deps,
+            filePath,
+            fileName,
+            apiKey,
+            onProgress,
+          );
+        }
+        throw new Error(message);
       }
 
       const taskId = createPayload.data.task_id as string;

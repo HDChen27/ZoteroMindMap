@@ -1,6 +1,57 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import JSZip from "jszip";
 
 import { createMinerUClient } from "../../src/modules/mineru/client";
+
+const LARGE_PDF_SIZE = 10 * 1024 * 1024 + 1;
+
+async function createMinerUZip(markdown = "# Parsed Markdown") {
+  const zip = new JSZip();
+  zip.file("full.md", markdown);
+  return zip.generateAsync({ type: "uint8array" });
+}
+
+function mockV4Success(fetchMock: ReturnType<typeof vi.fn>, markdown: string) {
+  return createMinerUZip(markdown).then((zipBytes) => {
+    fetchMock
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          code: 0,
+          data: {
+            batch_id: "batch-1",
+            file_urls: ["https://upload.example.com/v4.pdf"],
+          },
+        }),
+      })
+      .mockResolvedValueOnce({ status: 200, ok: true })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          code: 0,
+          data: { extract_result: [{ state: "running" }] },
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          code: 0,
+          data: {
+            extract_result: [
+              {
+                state: "done",
+                full_zip_url: "https://cdn.example.com/result.zip",
+              },
+            ],
+          },
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        arrayBuffer: async () => zipBytes.buffer,
+      });
+  });
+}
 
 describe("createMinerUClient", () => {
   beforeEach(() => {
@@ -229,5 +280,62 @@ describe("createMinerUClient", () => {
       "download-markdown",
       "done",
     ]);
+  });
+
+  it("uses MinerU v4 directly for pdfs larger than the agent size limit", async () => {
+    const fetchMock = vi.fn();
+    await mockV4Success(fetchMock, "# Parsed by v4");
+    const client = createMinerUClient({
+      fetch: fetchMock as typeof fetch,
+      getFileSize: async () => LARGE_PDF_SIZE,
+      readBinaryFile: async () => new Uint8Array(LARGE_PDF_SIZE),
+      sleep: async () => undefined,
+    });
+
+    const result = await client.parsePDF("large.pdf", "secret-key");
+    const createRequest = fetchMock.mock.calls[0];
+    const createBody = JSON.parse(String(createRequest[1]?.body));
+
+    expect(result).toEqual({
+      markdownText: "# Parsed by v4",
+      taskId: "batch-1",
+    });
+    expect(createRequest[0]).toBe("https://mineru.net/api/v4/file-urls/batch");
+    expect(createBody).toMatchObject({
+      enable_table: true,
+      enable_formula: true,
+      language: "ch",
+      model_version: "pipeline",
+      files: [{ name: "large.pdf", is_ocr: false }],
+    });
+  });
+
+  it("falls back to MinerU v4 when the agent API reports a size or page limit", async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        code: 400,
+        msg: "file size exceeds 10MB or page count exceeds 20 pages",
+      }),
+    });
+    await mockV4Success(fetchMock, "# Parsed after fallback");
+    const progress: string[] = [];
+    const client = createMinerUClient({
+      fetch: fetchMock as typeof fetch,
+      readBinaryFile: async () => new Uint8Array([1, 2, 3]),
+      sleep: async () => undefined,
+    });
+
+    const result = await client.parsePDF("long.pdf", "secret-key", (event) => {
+      progress.push(event.message);
+    });
+
+    expect(result).toEqual({
+      markdownText: "# Parsed after fallback",
+      taskId: "batch-1",
+    });
+    expect(fetchMock.mock.calls[0][0]).toBe("https://mineru.net/api/v1/agent/parse/file");
+    expect(fetchMock.mock.calls[1][0]).toBe("https://mineru.net/api/v4/file-urls/batch");
+    expect(progress).toContain("v1 超出限制，切换到 MinerU v4 精准解析");
   });
 });
