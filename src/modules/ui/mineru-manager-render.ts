@@ -4,7 +4,9 @@ import {
   formatRowTitle,
   getVisibleRows,
   type ManagerFilters,
+  groupManagerRows,
   type ManagerRow,
+  type ManagerRowGroup,
 } from "./mineru-manager-model";
 
 const HTML_NS = "http://www.w3.org/1999/xhtml";
@@ -13,6 +15,7 @@ export interface ManagerViewState {
   rows: ManagerRow[];
   filters: ManagerFilters;
   tagQuery: string;
+  expandedItemIDs: Set<number>;
 }
 
 export function getManagerElements(window: Window) {
@@ -61,6 +64,13 @@ function statusColor(row: ManagerRow) {
   if (row.status === "running") return "#f59e0b";
   if (row.status === "failed") return "#ef4444";
   return row.hasCache ? "#10b981" : "#9ca3af";
+}
+
+function groupStatusColor(group: ManagerRowGroup) {
+  if (group.rows.some((row) => row.status === "running")) return "#f59e0b";
+  if (group.rows.some((row) => row.status === "failed")) return "#ef4444";
+  if (group.rows.every((row) => row.hasCache)) return "#10b981";
+  return "#9ca3af";
 }
 
 export function setManagerStatus(window: Window, text: string) {
@@ -184,7 +194,7 @@ export function renderManagerSidebar(
         border:1px solid ${active ? "#2563eb" : "#d1d5db"};
         background:${active ? "#eff6ff" : "#ffffff"};
         color:${active ? "#1d4ed8" : "#374151"};
-        border-radius:999px;padding:4px 10px;font-size:12px;cursor:pointer;
+        border-radius:999px;padding:3px 9px;font-size:11px;cursor:pointer;
       `,
     });
     chip.addEventListener("click", () => {
@@ -199,50 +209,126 @@ export function renderManagerList(window: Window, state: ManagerViewState) {
   const { list } = getManagerElements(window);
   clearNode(list);
 
-  for (const row of getVisibleRows(state.rows, state.filters)) {
-    const item = createNode(window, "div", {
+  const groupedRows = groupManagerRows(getVisibleRows(state.rows, state.filters));
+  for (const group of groupedRows) {
+    const expanded = state.expandedItemIDs.has(group.itemID);
+    const groupItem = createNode(window, "div", {
       style:
-        "display:grid;grid-template-columns:12px minmax(220px,1fr) 132px 56px;gap:10px;align-items:center;padding:7px 10px;border-bottom:1px solid #f3f4f6;font-size:12px;",
-      title: row.errorMessage
-        ? `${formatRowTitle(row)} | ${row.errorMessage}`
-        : formatRowTitle(row),
+        "display:grid;grid-template-columns:12px minmax(0,1fr) 64px 52px;gap:8px;align-items:center;padding:5px 8px;border-bottom:1px solid #f3f4f6;font-size:12px;",
+      title:
+        group.rows.length > 1
+          ? `${group.title} | 共 ${group.rows.length} 个附件`
+          : formatRowTitle(group.rows[0]),
     });
-    item.appendChild(
+    groupItem.appendChild(
       createNode(window, "span", {
         text: "●",
-        style: `color:${statusColor(row)};`,
+        style: `color:${groupStatusColor(group)};`,
       }),
     );
 
     const titleBlock = createNode(window, "div", {
       style: "min-width:0;display:flex;flex-direction:column;gap:2px;",
     });
-    titleBlock.append(
+    const titleLine = createNode(window, "div", {
+      style: "display:flex;align-items:center;gap:6px;min-width:0;",
+    });
+    const toggleSlot = createNode(window, "span", {
+      style:
+        "display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;flex:0 0 14px;color:#6b7280;",
+    });
+    const toggle = createNode(window, "button", {
+      text: expanded ? "▾" : "▸",
+      style:
+        "border:none;background:transparent;padding:0;width:14px;height:14px;color:#6b7280;font-size:13px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex:0 0 14px;",
+    });
+    toggle.addEventListener("click", () => {
+      if (state.expandedItemIDs.has(group.itemID)) {
+        state.expandedItemIDs.delete(group.itemID);
+      } else {
+        state.expandedItemIDs.add(group.itemID);
+      }
+      renderManagerList(window, state);
+    });
+    toggleSlot.appendChild(toggle);
+    titleLine.appendChild(toggleSlot);
+    titleLine.appendChild(
       createNode(window, "span", {
-        text: row.title,
+        text: group.title,
         style:
-          "font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;",
-      }),
-      createNode(window, "span", {
-        text: row.attachmentTitle,
-        style:
-          "font-size:11px;color:#6b7280;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;",
+          "font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;",
       }),
     );
-    item.appendChild(titleBlock);
-    item.appendChild(
+    if (group.rows.length > 1) {
+      titleLine.appendChild(
+        createNode(window, "span", {
+          text: `${group.rows.length} 个附件`,
+          style:
+            "font-size:11px;color:#1d4ed8;background:#eff6ff;border-radius:999px;padding:2px 7px;flex:0 0 auto;",
+        }),
+      );
+    }
+    titleBlock.appendChild(titleLine);
+    groupItem.appendChild(titleBlock);
+    groupItem.appendChild(
       createNode(window, "span", {
-        text: row.author || "-",
+        text: group.author || "-",
         style:
-          "min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#4b5563;",
+          "width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#4b5563;",
       }),
     );
-    item.appendChild(
+    groupItem.appendChild(
       createNode(window, "span", {
-        text: row.year || "-",
-        style: "text-align:right;color:#4b5563;",
+        text: group.year || "-",
+        style: "width:52px;text-align:right;color:#4b5563;",
       }),
     );
-    list?.appendChild(item);
+    list?.appendChild(groupItem);
+
+    if (!expanded) {
+      continue;
+    }
+
+    for (const row of group.rows) {
+      const item = createNode(window, "div", {
+        style:
+          "display:grid;grid-template-columns:12px minmax(0,1fr) 64px 52px;gap:8px;align-items:center;padding:5px 8px 5px 26px;border-bottom:1px solid #f3f4f6;font-size:12px;background:#fafafa;",
+        title: row.errorMessage
+          ? `${formatRowTitle(row)} | ${row.errorMessage}`
+          : formatRowTitle(row),
+      });
+      item.appendChild(
+        createNode(window, "span", {
+          text: "●",
+          style: `color:${statusColor(row)};`,
+        }),
+      );
+
+      const childTitleBlock = createNode(window, "div", {
+        style: "min-width:0;",
+      });
+      childTitleBlock.appendChild(
+        createNode(window, "span", {
+          text: row.attachmentTitle,
+          style:
+            "font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#4b5563;",
+        }),
+      );
+      item.appendChild(childTitleBlock);
+      item.appendChild(
+        createNode(window, "span", {
+          text: row.author || "-",
+          style:
+            "width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#4b5563;",
+        }),
+      );
+      item.appendChild(
+        createNode(window, "span", {
+          text: row.year || "-",
+          style: "width:52px;text-align:right;color:#4b5563;",
+        }),
+      );
+      list?.appendChild(item);
+    }
   }
 }

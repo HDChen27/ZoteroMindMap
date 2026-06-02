@@ -4,6 +4,7 @@ import {
   buildCollectionTree,
   collectTagCounts,
   getVisibleRows,
+  groupManagerRows,
   type ManagerRow,
 } from "../../src/modules/ui/mineru-manager-model";
 
@@ -92,6 +93,42 @@ describe("mineru-manager-model", () => {
     expect(tags).toEqual([
       { name: "锌电", count: 2 },
       { name: "综述", count: 1 },
+    ]);
+  });
+
+  it("groups attachments under the same item title and preserves attachment count", () => {
+    const rows = [
+      makeRow({
+        itemID: 1,
+        attachmentItemID: 11,
+        title: "Paper A",
+        attachmentTitle: "Full Text PDF",
+      }),
+      makeRow({
+        itemID: 1,
+        attachmentItemID: 12,
+        title: "Paper A",
+        attachmentTitle: "Supplementary Information",
+      }),
+      makeRow({
+        itemID: 2,
+        attachmentItemID: 21,
+        title: "Paper B",
+        attachmentTitle: "Full Text PDF",
+      }),
+    ];
+
+    const groups = groupManagerRows(rows);
+
+    expect(groups).toHaveLength(2);
+    expect(groups[0]).toMatchObject({
+      itemID: 1,
+      title: "Paper A",
+    });
+    expect(groups[0].rows).toHaveLength(2);
+    expect(groups[0].rows.map((row) => row.attachmentTitle)).toEqual([
+      "Full Text PDF",
+      "Supplementary Information",
     ]);
   });
 });

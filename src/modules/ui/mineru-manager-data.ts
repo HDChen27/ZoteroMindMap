@@ -2,6 +2,10 @@ import type {
   CollectionPathNode,
   ManagerRow,
 } from "./mineru-manager-model";
+import {
+  getAttachmentFilePath,
+  isPdfAttachmentLike,
+} from "../zotero/item-resolver";
 
 function getCollectionPathSegments(collectionID: number): CollectionPathNode[] {
   const path: CollectionPathNode[] = [];
@@ -66,7 +70,7 @@ export async function listManagerRows(): Promise<ManagerRow[]> {
     const pdfAttachments = attachmentIDs
       .map((attachmentItemID) => {
         const attachment = Zotero.Items.get(attachmentItemID);
-        return attachment?.isPDFAttachment?.()
+        return attachment && isPdfAttachmentLike(attachment)
           ? {
               attachmentItemID,
               attachment,
@@ -87,7 +91,7 @@ export async function listManagerRows(): Promise<ManagerRow[]> {
     }
 
     const firstReadable = pdfAttachments.find(({ attachment }) =>
-      Boolean(attachment.getFilePath?.()),
+      Boolean(attachment.getFilePath?.() || attachment.attachmentPath),
     );
     const collectionIDs = item.getCollections();
     const firstCollectionPath = collectionIDs.length
@@ -97,7 +101,7 @@ export async function listManagerRows(): Promise<ManagerRow[]> {
     const tags = getTags(item);
 
     for (const { attachmentItemID, attachment } of pdfAttachments) {
-      const pdfPath = attachment.getFilePath?.() || undefined;
+      const pdfPath = (await getAttachmentFilePath(attachment)) || undefined;
       rows.push({
         itemID: item.id,
         attachmentItemID,
