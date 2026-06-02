@@ -176,4 +176,39 @@ describe("item-resolver", () => {
       },
     ]);
   });
+
+  it("resolves a standalone PDF attachment directly", async () => {
+    const itemMap = new Map<number, any>([
+      [
+        20,
+        {
+          isPDFAttachment: () => false,
+          isAttachment: () => true,
+          attachmentContentType: "application/pdf",
+          attachmentFilename: "standalone.pdf",
+          getFilePathAsync: async () => "E:/standalone.pdf",
+          getDisplayTitle: () => "Standalone PDF",
+        },
+      ],
+    ]);
+
+    vi.stubGlobal("Zotero", {
+      Items: {
+        get: (id: number) => itemMap.get(id),
+      },
+    });
+
+    const { resolveItemPDFs } = await import(
+      "../../src/modules/zotero/item-resolver"
+    );
+
+    await expect(resolveItemPDFs(20)).resolves.toEqual([
+      {
+        zoteroItemID: 20,
+        attachmentItemID: 20,
+        pdfPath: "E:/standalone.pdf",
+        attachmentTitle: "Standalone PDF",
+      },
+    ]);
+  });
 });

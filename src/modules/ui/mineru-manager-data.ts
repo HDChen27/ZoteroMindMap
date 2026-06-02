@@ -37,8 +37,7 @@ function getCollectionScopeIDs(collectionIDs: number[]) {
 }
 
 function getTags(item: Zotero.Item) {
-  return item
-    .getTags()
+  return (item.getTags?.() || [])
     .map((tag) => tag.tag)
     .filter((tag): tag is string => Boolean(tag))
     .sort((left, right) => left.localeCompare(right, "zh-CN"));
@@ -52,6 +51,42 @@ function getAttachmentTitle(attachment: Zotero.Item, attachmentItemID: number) {
   );
 }
 
+function getParentItemForPDF(attachment: Zotero.Item) {
+  const parentID = Number(attachment.parentID);
+  if (!Number.isFinite(parentID) || parentID <= 0) {
+    return null;
+  }
+
+  const parent = Zotero.Items.get(Math.floor(parentID));
+  return parent?.isRegularItem?.() ? parent : null;
+}
+
+function getPDFChildren(item: Zotero.Item) {
+  return (item.getAttachments?.() || [])
+    .map((attachmentItemID) => {
+      const attachment = Zotero.Items.get(attachmentItemID);
+      return attachment && isPdfAttachmentLike(attachment)
+        ? {
+            attachmentItemID,
+            attachment,
+          }
+        : null;
+    })
+    .filter(
+      (
+        attachment,
+      ): attachment is {
+        attachmentItemID: number;
+        attachment: Zotero.Item;
+      } => attachment != null,
+    );
+}
+
+function getCandidateTags(parentItem: Zotero.Item | null, attachment: Zotero.Item) {
+  const parentTags = parentItem ? getTags(parentItem) : [];
+  return parentTags.length ? parentTags : getTags(attachment);
+}
+
 export async function listManagerRows(): Promise<ManagerRow[]> {
   const items = await Zotero.Items.getAll(
     Zotero.Libraries.userLibraryID,
@@ -60,65 +95,65 @@ export async function listManagerRows(): Promise<ManagerRow[]> {
     false,
   );
   const rows: ManagerRow[] = [];
+  const seenAttachmentIDs = new Set<number>();
 
-  for (const item of items) {
-    if (!item?.isRegularItem?.()) {
-      continue;
+  async function addPDFRow(
+    parentItem: Zotero.Item | null,
+    attachmentItemID: number,
+    attachment: Zotero.Item,
+    siblingPDFs: Array<{ attachmentItemID: number; attachment: Zotero.Item }>,
+  ) {
+    if (seenAttachmentIDs.has(attachmentItemID)) {
+      return;
     }
+    seenAttachmentIDs.add(attachmentItemID);
 
-    const attachmentIDs = item.getAttachments();
-    const pdfAttachments = attachmentIDs
-      .map((attachmentItemID) => {
-        const attachment = Zotero.Items.get(attachmentItemID);
-        return attachment && isPdfAttachmentLike(attachment)
-          ? {
-              attachmentItemID,
-              attachment,
-            }
-          : null;
-      })
-      .filter(
-        (
-          attachment,
-        ): attachment is {
-          attachmentItemID: number;
-          attachment: Zotero.Item;
-        } => attachment != null,
-      );
-
-    if (!pdfAttachments.length) {
-      continue;
-    }
-
-    const firstReadable = pdfAttachments.find(({ attachment }) =>
-      Boolean(attachment.getFilePath?.() || attachment.attachmentPath),
-    );
-    const collectionIDs = item.getCollections();
+    const sourceItem = parentItem || attachment;
+    const collectionIDs = sourceItem.getCollections?.() || [];
     const firstCollectionPath = collectionIDs.length
       ? getCollectionPathSegments(collectionIDs[0])
       : [];
     const collectionScopeIDs = getCollectionScopeIDs(collectionIDs);
-    const tags = getTags(item);
+    const firstReadable = siblingPDFs.find(({ attachment: candidate }) =>
+      Boolean(candidate.getFilePath?.() || candidate.attachmentPath),
+    );
+    const pdfPath = (await getAttachmentFilePath(attachment)) || undefined;
+    const itemID = parentItem?.id || attachmentItemID;
 
-    for (const { attachmentItemID, attachment } of pdfAttachments) {
-      const pdfPath = (await getAttachmentFilePath(attachment)) || undefined;
-      rows.push({
-        itemID: item.id,
-        attachmentItemID,
-        title: item.getDisplayTitle() || `Item ${item.id}`,
-        attachmentTitle: getAttachmentTitle(attachment, attachmentItemID),
-        author: item.firstCreator || "-",
-        year: String(item.getField("year") || ""),
-        collectionScopeIDs,
-        collectionPath: firstCollectionPath,
-        tags,
-        pdfPath,
-        isPrimary: firstReadable?.attachmentItemID === attachmentItemID,
-        isReadable: Boolean(pdfPath),
-        hasCache: false,
-        status: pdfPath ? "ready" : "failed",
-        errorMessage: pdfPath ? undefined : "PDF 附件没有可读文件路径",
-      });
+    rows.push({
+      itemID,
+      attachmentItemID,
+      title: sourceItem.getDisplayTitle?.() || `Item ${itemID}`,
+      attachmentTitle: getAttachmentTitle(attachment, attachmentItemID),
+      author: parentItem?.firstCreator || "-",
+      year: String(parentItem?.getField?.("year") || ""),
+      collectionScopeIDs,
+      collectionPath: firstCollectionPath,
+      tags: getCandidateTags(parentItem, attachment),
+      pdfPath,
+      isPrimary: firstReadable?.attachmentItemID === attachmentItemID,
+      isReadable: Boolean(pdfPath),
+      hasCache: false,
+      status: pdfPath ? "ready" : "failed",
+      errorMessage: pdfPath ? undefined : "PDF 附件没有可读文件路径",
+    });
+  }
+
+  for (const item of items) {
+    if (item?.isRegularItem?.()) {
+      const pdfAttachments = getPDFChildren(item);
+      for (const { attachmentItemID, attachment } of pdfAttachments) {
+        await addPDFRow(item, attachmentItemID, attachment, pdfAttachments);
+      }
+      continue;
+    }
+
+    if (item && isPdfAttachmentLike(item)) {
+      const parentItem = getParentItemForPDF(item);
+      const siblingPDFs = parentItem
+        ? getPDFChildren(parentItem)
+        : [{ attachmentItemID: item.id, attachment: item }];
+      await addPDFRow(parentItem, item.id, item, siblingPDFs);
     }
   }
 
