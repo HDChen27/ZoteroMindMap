@@ -1,7 +1,7 @@
 {
   "name": "zotero-mindmap",
   "type": "module",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Turn paper PDFs into navigable mind maps inside Zotero",
   "config": {
     "addonName": "ZoteroMindMap",
@@ -30,7 +30,6 @@
     "update-deps": "npm update --save"
   },
   "dependencies": {
-    "jszip": "^3.10.1",
     "remark": "^15.0.1",
     "remark-parse": "^11.0.0",
     "unist-util-visit": "^5.1.0",

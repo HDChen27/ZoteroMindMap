@@ -1,13 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import JSZip from "jszip";
 
 import { createMinerUClient } from "../../src/modules/mineru/client";
-
-async function createMinerUZip(markdown = "# Parsed Markdown") {
-  const zip = new JSZip();
-  zip.file("full.md", markdown);
-  return zip.generateAsync({ type: "uint8array" });
-}
 
 describe("createMinerUClient", () => {
   beforeEach(() => {
@@ -15,8 +8,7 @@ describe("createMinerUClient", () => {
     vi.unstubAllGlobals();
   });
 
-  it("uploads a local pdf and polls until markdown is ready", async () => {
-    const zipBytes = await createMinerUZip();
+  it("uses the MinerU agent API as the primary parser and polls until markdown is ready", async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce({
@@ -24,36 +16,30 @@ describe("createMinerUClient", () => {
         json: async () => ({
           code: 0,
           data: {
-            batch_id: "batch-1",
-            file_urls: ["https://upload.example.com/file.pdf"],
+            task_id: "task-1",
+            file_url: "https://upload.example.com/file.pdf",
           },
         }),
       })
       .mockResolvedValueOnce({ status: 200, ok: true })
       .mockResolvedValueOnce({
         ok: true,
-        json: async () => ({
-          code: 0,
-          data: { extract_result: [{ state: "running" }] },
-        }),
+        json: async () => ({ code: 0, data: { task_id: "task-1", state: "running" } }),
       })
       .mockResolvedValueOnce({
         ok: true,
         json: async () => ({
           code: 0,
           data: {
-            extract_result: [
-              {
-                state: "done",
-                full_zip_url: "https://cdn.example.com/result.zip",
-              },
-            ],
+            task_id: "task-1",
+            state: "done",
+            markdown_url: "https://cdn.example.com/full.md",
           },
         }),
       })
       .mockResolvedValueOnce({
         ok: true,
-        arrayBuffer: async () => zipBytes.buffer,
+        text: async () => "# Parsed Markdown",
       });
 
     const readMock = vi
@@ -72,21 +58,21 @@ describe("createMinerUClient", () => {
 
     expect(result).toEqual({
       markdownText: "# Parsed Markdown",
-      taskId: "batch-1",
+      taskId: "task-1",
     });
     expect(readMock).toHaveBeenCalledWith("paper.pdf");
     expect(fetchMock).toHaveBeenCalledTimes(5);
+    expect(createRequest[0]).toBe("https://mineru.net/api/v1/agent/parse/file");
     expect(createBody).toMatchObject({
+      file_name: "paper.pdf",
       enable_table: true,
       enable_formula: true,
       language: "ch",
-      model_version: "pipeline",
-      files: [{ name: "paper.pdf", is_ocr: false }],
+      is_ocr: false,
     });
   });
 
   it("sends bearer auth when an API key is provided", async () => {
-    const zipBytes = await createMinerUZip();
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce({
@@ -94,8 +80,8 @@ describe("createMinerUClient", () => {
         json: async () => ({
           code: 0,
           data: {
-            batch_id: "batch-2",
-            file_urls: ["https://upload.example.com/file.pdf"],
+            task_id: "task-2",
+            file_url: "https://upload.example.com/file.pdf",
           },
         }),
       })
@@ -105,18 +91,15 @@ describe("createMinerUClient", () => {
         json: async () => ({
           code: 0,
           data: {
-            extract_result: [
-              {
-                state: "done",
-                full_zip_url: "https://cdn.example.com/result.zip",
-              },
-            ],
+            task_id: "task-2",
+            state: "done",
+            markdown_url: "https://cdn.example.com/full.md",
           },
         }),
       })
       .mockResolvedValueOnce({
         ok: true,
-        arrayBuffer: async () => zipBytes.buffer,
+        text: async () => "# Parsed Markdown",
       });
 
     const client = createMinerUClient({
@@ -137,7 +120,6 @@ describe("createMinerUClient", () => {
   });
 
   it("falls back to Zotero.HTTP upload without launching curl", async () => {
-    const zipBytes = await createMinerUZip();
     const zoteroRequest = vi.fn().mockResolvedValue({ status: 200 });
     const fetchMock = vi
       .fn()
@@ -146,8 +128,8 @@ describe("createMinerUClient", () => {
         json: async () => ({
           code: 0,
           data: {
-            batch_id: "batch-3",
-            file_urls: ["https://upload.example.com/file.pdf"],
+            task_id: "task-3",
+            file_url: "https://upload.example.com/file.pdf",
           },
         }),
       })
@@ -157,18 +139,15 @@ describe("createMinerUClient", () => {
         json: async () => ({
           code: 0,
           data: {
-            extract_result: [
-              {
-                state: "done",
-                full_zip_url: "https://cdn.example.com/result.zip",
-              },
-            ],
+            task_id: "task-3",
+            state: "done",
+            markdown_url: "https://cdn.example.com/full.md",
           },
         }),
       })
       .mockResolvedValueOnce({
         ok: true,
-        arrayBuffer: async () => zipBytes.buffer,
+        text: async () => "# Parsed Markdown",
       });
 
     const client = createMinerUClient({
@@ -184,7 +163,7 @@ describe("createMinerUClient", () => {
 
     const result = await client.parsePDF("paper.pdf", "");
 
-    expect(result.taskId).toBe("batch-3");
+    expect(result.taskId).toBe("task-3");
     expect(zoteroRequest).toHaveBeenCalledWith(
       "PUT",
       "https://upload.example.com/file.pdf",
@@ -197,7 +176,6 @@ describe("createMinerUClient", () => {
   });
 
   it("reports MinerU progress stages while parsing", async () => {
-    const zipBytes = await createMinerUZip();
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce({
@@ -205,36 +183,30 @@ describe("createMinerUClient", () => {
         json: async () => ({
           code: 0,
           data: {
-            batch_id: "batch-4",
-            file_urls: ["https://upload.example.com/file.pdf"],
+            task_id: "task-4",
+            file_url: "https://upload.example.com/file.pdf",
           },
         }),
       })
       .mockResolvedValueOnce({ status: 200, ok: true })
       .mockResolvedValueOnce({
         ok: true,
-        json: async () => ({
-          code: 0,
-          data: { extract_result: [{ state: "running" }] },
-        }),
+        json: async () => ({ code: 0, data: { task_id: "task-4", state: "running" } }),
       })
       .mockResolvedValueOnce({
         ok: true,
         json: async () => ({
           code: 0,
           data: {
-            extract_result: [
-              {
-                state: "done",
-                full_zip_url: "https://cdn.example.com/result.zip",
-              },
-            ],
+            task_id: "task-4",
+            state: "done",
+            markdown_url: "https://cdn.example.com/full.md",
           },
         }),
       })
       .mockResolvedValueOnce({
         ok: true,
-        arrayBuffer: async () => zipBytes.buffer,
+        text: async () => "# Parsed Markdown",
       });
 
     const progress: string[] = [];
@@ -249,8 +221,8 @@ describe("createMinerUClient", () => {
     });
 
     expect(progress).toEqual([
-      "read-binary",
       "create-task",
+      "read-binary",
       "upload-pdf",
       "poll-status",
       "poll-status",
