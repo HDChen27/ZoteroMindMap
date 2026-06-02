@@ -155,31 +155,22 @@ async function onPrefsEvent(_type: string, _data: { [key: string]: any }) {
   setConnectionStatus("正在测试...", "#6b7280");
 
   try {
-    const response = await fetch("https://mineru.net/api/v1/agent/parse/file", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
+    const response = await fetch(
+      "https://mineru.net/api/v4/extract-results/batch/_test",
+      {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+        },
       },
-      body: JSON.stringify({
-        file_name: "connection-test.pdf",
-        enable_table: false,
-        enable_formula: false,
-        is_ocr: false,
-        language: "ch",
-      }),
-    });
+    );
 
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
+    if (response.status === 401 || response.status === 403) {
+      throw new Error("API 密钥无效");
     }
 
-    const payload = (await response.json()) as unknown as {
-      code: number;
-      msg?: string;
-    };
-    if (payload.code !== 0) {
-      throw new Error(payload.msg || "MinerU returned an error");
+    if (!response.ok && response.status >= 500) {
+      throw new Error(`HTTP ${response.status}`);
     }
 
     setConnectionStatus("✓ 连接成功", "#16a34a");
