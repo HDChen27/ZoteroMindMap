@@ -134,16 +134,25 @@ async function onPrefsEvent(_type: string, _data: { [key: string]: any }) {
     return;
   }
 
+  const win = _data.window as Window | undefined;
+  const setConnectionStatus = (
+    text: string,
+    color: string,
+  ) => {
+    if (!win) return;
+    const status = win.document.getElementById("zmm-mineru-test-status");
+    if (!status) return;
+    status.textContent = text;
+    status.setAttribute("style", `color:${color};`);
+  };
+
   const apiKey = getMinerUAPIKey().trim();
   if (!apiKey) {
-    new ztoolkit.ProgressWindow("ZoteroMindMap")
-      .createLine({
-        type: "error",
-        text: "请先填写 MinerU API 密钥",
-      })
-      .show();
+    setConnectionStatus("请先填写 API 密钥", "#dc2626");
     return;
   }
+
+  setConnectionStatus("正在测试...", "#6b7280");
 
   try {
     const response = await fetch("https://mineru.net/api/v1/agent/parse/file", {
@@ -157,7 +166,7 @@ async function onPrefsEvent(_type: string, _data: { [key: string]: any }) {
         enable_table: false,
         enable_formula: false,
         is_ocr: false,
-        language: "en",
+        language: "ch",
       }),
     });
 
@@ -173,22 +182,14 @@ async function onPrefsEvent(_type: string, _data: { [key: string]: any }) {
       throw new Error(payload.msg || "MinerU returned an error");
     }
 
-    new ztoolkit.ProgressWindow("ZoteroMindMap")
-      .createLine({
-        type: "success",
-        text: "MinerU 连接成功",
-      })
-      .show();
+    setConnectionStatus("✓ 连接成功", "#16a34a");
   } catch (error) {
-    new ztoolkit.ProgressWindow("ZoteroMindMap")
-      .createLine({
-        type: "error",
-        text:
-          error instanceof Error
-            ? `MinerU 连接失败：${error.message}`
-            : "MinerU 连接失败",
-      })
-      .show();
+    setConnectionStatus(
+      error instanceof Error
+        ? `连接失败：${error.message}`
+        : "连接失败",
+      "#dc2626",
+    );
   }
 
   return;
