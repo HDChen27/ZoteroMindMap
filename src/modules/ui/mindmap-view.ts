@@ -1,7 +1,10 @@
 import type { MindMapTree } from "../domain/types";
 import { renderMindMapShell } from "./mindmap-render";
 import {
-  getSelectedMindMapNode,
+  captureScrollPositions,
+  restoreScrollPositions,
+} from "./mindmap-scroll";
+import {
   selectMindMapNode,
   viewState,
 } from "./view-state";
@@ -13,7 +16,9 @@ function mountMindMapView(dialog: any, tree: MindMapTree) {
   }
 
   const render = () => {
+    const scrollPositions = captureScrollPositions(root);
     root.innerHTML = renderMindMapShell(tree);
+    restoreScrollPositions(root, scrollPositions);
   };
 
   if (!root.dataset.mindmapBound) {
@@ -96,4 +101,3 @@ export async function openMindMapView(tree: MindMapTree) {
     noDialogMode: true,
   });
 }
-
