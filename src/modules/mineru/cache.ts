@@ -5,6 +5,13 @@ export interface MindMapCacheEntry {
   tree?: MindMapTree;
 }
 
+export interface MindMapCacheKey {
+  zoteroItemID: number;
+  attachmentItemID?: number;
+}
+
+type MindMapCacheKeyInput = number | MindMapCacheKey;
+
 interface CacheDeps {
   baseDir?: string;
   io?: Partial<CacheIO>;
@@ -19,9 +26,9 @@ interface CacheIO {
 }
 
 export interface MindMapCache {
-  read(itemID: number): Promise<MindMapCacheEntry | null>;
-  write(itemID: number, entry: MindMapCacheEntry): Promise<void>;
-  clear(itemID: number): Promise<void>;
+  read(key: MindMapCacheKeyInput): Promise<MindMapCacheEntry | null>;
+  write(key: MindMapCacheKeyInput, entry: MindMapCacheEntry): Promise<void>;
+  clear(key: MindMapCacheKeyInput): Promise<void>;
 }
 
 function joinPath(...parts: string[]) {
@@ -48,8 +55,31 @@ export function getMindMapCacheDir(baseDir?: string) {
   return joinPath(getBaseDir(baseDir), "cache");
 }
 
-export function getMindMapCachePath(itemID: number, baseDir?: string) {
-  return joinPath(getMindMapCacheDir(baseDir), `${itemID}.json`);
+function normalizeCacheKey(key: MindMapCacheKeyInput): MindMapCacheKey {
+  if (typeof key === "number") {
+    return {
+      zoteroItemID: key,
+    };
+  }
+
+  return key;
+}
+
+function getMindMapCacheFileName(key: MindMapCacheKey) {
+  const attachmentSuffix = key.attachmentItemID != null
+    ? `-${key.attachmentItemID}`
+    : "";
+  return `${key.zoteroItemID}${attachmentSuffix}.json`;
+}
+
+export function getMindMapCachePath(
+  key: MindMapCacheKeyInput,
+  baseDir?: string,
+) {
+  return joinPath(
+    getMindMapCacheDir(baseDir),
+    getMindMapCacheFileName(normalizeCacheKey(key)),
+  );
 }
 
 function getDefaultIO(): Partial<CacheIO> {
@@ -86,8 +116,8 @@ export function createMindMapCache(deps: CacheDeps = {}): MindMapCache {
   const io = resolveIO(deps.io);
 
   return {
-    async read(itemID: number) {
-      const path = getMindMapCachePath(itemID, deps.baseDir);
+    async read(key: MindMapCacheKeyInput) {
+      const path = getMindMapCachePath(key, deps.baseDir);
       if (!(await io.exists(path))) {
         return null;
       }
@@ -99,15 +129,15 @@ export function createMindMapCache(deps: CacheDeps = {}): MindMapCache {
       }
     },
 
-    async write(itemID: number, entry: MindMapCacheEntry) {
+    async write(key: MindMapCacheKeyInput, entry: MindMapCacheEntry) {
       const dir = getMindMapCacheDir(deps.baseDir);
       await io.ensureDir(dir);
-      const path = getMindMapCachePath(itemID, deps.baseDir);
+      const path = getMindMapCachePath(key, deps.baseDir);
       await io.writeJSON(path, entry);
     },
 
-    async clear(itemID: number) {
-      const path = getMindMapCachePath(itemID, deps.baseDir);
+    async clear(key: MindMapCacheKeyInput) {
+      const path = getMindMapCachePath(key, deps.baseDir);
       await io.remove(path);
     },
   };
@@ -122,17 +152,37 @@ function getDefaultCache() {
   return defaultCache;
 }
 
-export async function readMindMapCache(itemID: number) {
-  return getDefaultCache().read(itemID);
+export async function readMindMapCache(
+  key: MindMapCacheKeyInput,
+  attachmentItemID?: number,
+) {
+  return getDefaultCache().read(
+    typeof key === "number" && attachmentItemID != null
+      ? { zoteroItemID: key, attachmentItemID }
+      : key,
+  );
 }
 
 export async function writeMindMapCache(
-  itemID: number,
+  key: MindMapCacheKeyInput,
   entry: MindMapCacheEntry,
+  attachmentItemID?: number,
 ) {
-  return getDefaultCache().write(itemID, entry);
+  return getDefaultCache().write(
+    typeof key === "number" && attachmentItemID != null
+      ? { zoteroItemID: key, attachmentItemID }
+      : key,
+    entry,
+  );
 }
 
-export async function clearMindMapCache(itemID: number) {
-  return getDefaultCache().clear(itemID);
+export async function clearMindMapCache(
+  key: MindMapCacheKeyInput,
+  attachmentItemID?: number,
+) {
+  return getDefaultCache().clear(
+    typeof key === "number" && attachmentItemID != null
+      ? { zoteroItemID: key, attachmentItemID }
+      : key,
+  );
 }

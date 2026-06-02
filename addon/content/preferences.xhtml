@@ -136,18 +136,57 @@
     .zmm-mgr-shell {
       border: 1px solid #d1d5db;
       border-radius: 8px;
-      height: 460px;
+      height: 520px;
       display: flex;
       overflow: hidden;
       background: #fff;
     }
 
     .zmm-mgr-sidebar {
-      width: 210px;
+      width: 268px;
       border-right: 1px solid #e5e7eb;
       overflow: auto;
       flex-shrink: 0;
-      padding: 6px 0;
+      padding: 10px;
+      box-sizing: border-box;
+      background: #fafafa;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .zmm-mgr-side-card {
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      background: #ffffff;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 0;
+    }
+
+    .zmm-mgr-side-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #111827;
+    }
+
+    .zmm-mgr-tag-search {
+      width: 100%;
+      min-height: 30px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      box-sizing: border-box;
+      padding: 0 10px;
+      font-size: 12px;
+      background: #ffffff;
+    }
+
+    .zmm-mgr-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
     }
 
     .zmm-mgr-main {
@@ -159,7 +198,7 @@
 
     .zmm-mgr-headers {
       display: grid;
-      grid-template-columns: 12px minmax(180px, 1fr) 140px 52px;
+      grid-template-columns: 12px minmax(240px, 1fr) 132px 56px;
       gap: 10px;
       align-items: center;
       padding: 6px 10px;
@@ -245,7 +284,23 @@
         ></html:button>
       </html:div>
       <html:div class="zmm-mgr-shell" style="margin-top:10px;">
-        <html:div class="zmm-mgr-sidebar" id="zmm-mineru-mgr-sidebar"></html:div>
+        <html:div class="zmm-mgr-sidebar">
+          <html:div class="zmm-mgr-side-card">
+            <html:div class="zmm-mgr-side-title">文献库</html:div>
+            <html:div id="zmm-mineru-mgr-collections"></html:div>
+          </html:div>
+          <html:div class="zmm-mgr-side-card" style="flex:1;">
+            <html:div class="zmm-mgr-side-title">标签</html:div>
+            <html:div id="zmm-mineru-mgr-tag-stats"></html:div>
+            <html:div class="zmm-mgr-tags" id="zmm-mineru-mgr-tags"></html:div>
+            <html:input
+              class="zmm-mgr-tag-search"
+              type="text"
+              id="zmm-mineru-mgr-tag-query"
+              placeholder="筛选标签"
+            ></html:input>
+          </html:div>
+        </html:div>
         <html:div class="zmm-mgr-main">
           <html:div class="zmm-mgr-headers">
             <html:span>●</html:span>
