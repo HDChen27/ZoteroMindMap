@@ -3,6 +3,7 @@ import { clearAllMindMapCache, repairAllMindMapCache } from "../mineru/cache-adm
 import { getMindMapCachePath, readMindMapCache, writeMindMapCache } from "../mineru/cache";
 import { createMinerUClient } from "../mineru/client";
 import { buildMindMapForResolvedAttachment } from "../mineru/orchestrator";
+import { appendManagerLog, formatManagerLogs } from "./mineru-debug-log";
 import { listManagerRows } from "./mineru-manager-data";
 import {
   getVisibleRows,
@@ -13,6 +14,7 @@ import {
   getManagerElements,
   renderManagerList,
   renderManagerSidebar,
+  renderManagerDebugLog,
   setManagerButtonsDisabled,
   setManagerProgress,
   setManagerStatus,
@@ -23,6 +25,7 @@ interface ManagerState extends ManagerViewState {
   running: boolean;
   done: number;
   total: number;
+  debugLogs: string[];
 }
 
 const stateMap = new WeakMap<Window, ManagerState>();
@@ -38,6 +41,7 @@ function getState(window: Window): ManagerState {
       running: false,
       done: 0,
       total: 0,
+      debugLogs: [],
     };
     stateMap.set(window, state);
   }
@@ -55,6 +59,14 @@ function render(window: Window) {
   const rerender = () => render(window);
   renderManagerSidebar(window, state, rerender);
   renderManagerList(window, state);
+  renderManagerDebugLog(window, state.debugLogs);
+}
+
+function addManagerLog(window: Window, message: string) {
+  const state = getState(window);
+  state.debugLogs = appendManagerLog(state.debugLogs, message);
+  renderManagerDebugLog(window, state.debugLogs);
+  ztoolkit.log("ZoteroMindMap MinerU", message);
 }
 
 async function refresh(window: Window) {
@@ -93,7 +105,7 @@ async function refresh(window: Window) {
   );
 }
 
-async function parseOne(row: ManagerRow) {
+async function parseOne(window: Window, row: ManagerRow) {
   const apiKey = getMinerUAPIKey().trim();
   if (!isMinerUEnabled()) {
     throw new Error("MinerU 已禁用");
@@ -106,6 +118,10 @@ async function parseOne(row: ManagerRow) {
   }
 
   const client = createMinerUClient();
+  addManagerLog(
+    window,
+    `开始解析：item=${row.itemID} attachment=${row.attachmentItemID} title=${row.title}`,
+  );
   await buildMindMapForResolvedAttachment(
     {
       zoteroItemID: row.itemID,
@@ -119,6 +135,13 @@ async function parseOne(row: ManagerRow) {
       writeItemCache: writeMindMapCache,
       parsePDFWithMinerU: (pdfPath: string, onProgress) =>
         client.parsePDF(pdfPath, apiKey, onProgress),
+      onProgress: (event) => {
+        addManagerLog(
+          window,
+          `item=${row.itemID} attachment=${row.attachmentItemID} ${event.message}`,
+        );
+        setManagerStatus(window, event.message);
+      },
     },
     {
       mirrorToItemCache: row.isPrimary,
@@ -155,13 +178,18 @@ async function startAll(window: Window) {
       renderManagerList(window, state);
       setManagerStatus(window, `正在解析：${row.title} · ${row.attachmentTitle}`);
       try {
-        await parseOne(row);
+        await parseOne(window, row);
         row.hasCache = true;
         row.status = "ready";
         row.errorMessage = undefined;
+        addManagerLog(window, `解析完成：item=${row.itemID} attachment=${row.attachmentItemID}`);
       } catch (error) {
         row.status = "failed";
         row.errorMessage = formatError(error);
+        addManagerLog(
+          window,
+          `解析失败：item=${row.itemID} attachment=${row.attachmentItemID} ${row.errorMessage}`,
+        );
         ztoolkit.log(
           "ZoteroMindMap manager parse failed",
           row.itemID,
@@ -228,7 +256,15 @@ async function clear(window: Window) {
 }
 
 export async function initMinerUManageFiles(window: Window) {
-  const { collections, list, startBtn, repairBtn, clearBtn } =
+  const {
+    collections,
+    list,
+    startBtn,
+    repairBtn,
+    clearBtn,
+    copyLogBtn,
+    clearLogBtn,
+  } =
     getManagerElements(window);
   if (!collections || !list || !startBtn || !repairBtn || !clearBtn) {
     return;
@@ -248,6 +284,20 @@ export async function initMinerUManageFiles(window: Window) {
   });
   clearBtn.addEventListener("click", () => {
     void clear(window);
+  });
+  copyLogBtn?.addEventListener("click", () => {
+    const state = getState(window);
+    const text = formatManagerLogs(state.debugLogs);
+    const { debugLog } = getManagerElements(window);
+    debugLog?.select();
+    void window.navigator?.clipboard?.writeText?.(text);
+    setManagerStatus(window, "已复制调试日志");
+  });
+  clearLogBtn?.addEventListener("click", () => {
+    const state = getState(window);
+    state.debugLogs = [];
+    renderManagerDebugLog(window, state.debugLogs);
+    setManagerStatus(window, "已清空调试日志");
   });
 
   try {

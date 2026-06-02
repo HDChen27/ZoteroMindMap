@@ -222,6 +222,22 @@
       min-height: 0;
       overflow: auto;
     }
+
+    .zmm-debug-log {
+      width: 100%;
+      min-height: 120px;
+      margin-top: 8px;
+      box-sizing: border-box;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      padding: 8px;
+      font-size: 11px;
+      line-height: 1.45;
+      color: #334155;
+      background: #f8fafc;
+      resize: vertical;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
   </html:style>
 
   <html:div class="zmm-pref-root">
@@ -324,6 +340,24 @@
           <html:div class="zmm-mgr-list" id="zmm-mineru-mgr-list"></html:div>
         </html:div>
       </html:div>
+      <html:div class="zmm-pref-actions">
+        <html:button
+          class="zmm-pref-btn secondary"
+          type="button"
+          id="zmm-mineru-mgr-copy-log"
+        >复制调试日志</html:button>
+        <html:button
+          class="zmm-pref-btn secondary"
+          type="button"
+          id="zmm-mineru-mgr-clear-log"
+        >清空日志</html:button>
+      </html:div>
+      <html:textarea
+        id="zmm-mineru-mgr-debug-log"
+        class="zmm-debug-log"
+        readonly="readonly"
+        placeholder="解析时会在这里输出 MinerU 调试日志。"
+      ></html:textarea>
     </html:div>
   </html:div>
 </groupbox>

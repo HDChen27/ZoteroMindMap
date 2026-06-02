@@ -31,6 +31,15 @@ export function getManagerElements(window: Window) {
     startBtn: doc.getElementById("zmm-mineru-mgr-start") as HTMLButtonElement | null,
     repairBtn: doc.getElementById("zmm-mineru-mgr-repair") as HTMLButtonElement | null,
     clearBtn: doc.getElementById("zmm-mineru-mgr-clear") as HTMLButtonElement | null,
+    copyLogBtn: doc.getElementById(
+      "zmm-mineru-mgr-copy-log",
+    ) as HTMLButtonElement | null,
+    clearLogBtn: doc.getElementById(
+      "zmm-mineru-mgr-clear-log",
+    ) as HTMLButtonElement | null,
+    debugLog: doc.getElementById(
+      "zmm-mineru-mgr-debug-log",
+    ) as HTMLTextAreaElement | null,
     progressFill: doc.getElementById("zmm-mineru-mgr-progress-fill") as HTMLElement | null,
     progressLabel: doc.getElementById("zmm-mineru-mgr-progress-label") as HTMLElement | null,
     status: doc.getElementById("zmm-mineru-mgr-status") as HTMLElement | null,
@@ -92,6 +101,16 @@ export function setManagerButtonsDisabled(window: Window, disabled: boolean) {
   if (startBtn) startBtn.disabled = disabled;
   if (repairBtn) repairBtn.disabled = disabled;
   if (clearBtn) clearBtn.disabled = disabled;
+}
+
+export function renderManagerDebugLog(window: Window, logs: string[]) {
+  const { debugLog } = getManagerElements(window);
+  if (!debugLog) return;
+  const text = logs.join("\n");
+  if (debugLog.value !== text) {
+    debugLog.value = text;
+    debugLog.scrollTop = debugLog.scrollHeight;
+  }
 }
 
 export function renderManagerSidebar(

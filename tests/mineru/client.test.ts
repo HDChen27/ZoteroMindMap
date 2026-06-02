@@ -448,4 +448,121 @@ describe("createMinerUClient", () => {
     expect(progress).toContain("MinerU v4 等待上传确认");
     expect(progress).toContain("MinerU v4 正在转换文档");
   });
+
+  it("reports MinerU v4 boundary diagnostics through progress messages", async () => {
+    const zipBytes = await createMinerUZip("# Parsed with diagnostics");
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          code: 0,
+          data: {
+            batch_id: "batch-debug",
+            file_urls: ["https://upload.example.com/v4.pdf"],
+          },
+        }),
+      })
+      .mockResolvedValueOnce({ status: 204, ok: true })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          code: 0,
+          data: {
+            extract_result: [
+              {
+                state: "done",
+                full_zip_url: "https://cdn.example.com/result.zip",
+              },
+            ],
+          },
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        arrayBuffer: async () => zipBytes.buffer,
+      });
+    const progress: string[] = [];
+    const client = createMinerUClient({
+      fetch: fetchMock as typeof fetch,
+      getFileSize: async () => LARGE_PDF_SIZE,
+      readBinaryFile: async () => new Uint8Array([1, 2, 3]),
+      sleep: async () => undefined,
+    });
+
+    await client.parsePDF("large.pdf", "secret-key", (event) => {
+      progress.push(event.message);
+    });
+
+    expect(progress).toContain("MinerU v4 创建任务成功：batch_id=batch-debug");
+    expect(progress).toContain("MinerU v4 上传成功：fetch HTTP 204");
+    expect(progress).toContain(`MinerU v4 ZIP 下载成功：fetch ${zipBytes.length} bytes`);
+  });
+
+  it("keeps polling when MinerU v4 status is temporarily unavailable", async () => {
+    const zipBytes = await createMinerUZip("# Parsed after status retry");
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          code: 0,
+          data: {
+            batch_id: "batch-retry",
+            file_urls: ["https://upload.example.com/v4.pdf"],
+          },
+        }),
+      })
+      .mockResolvedValueOnce({ status: 204, ok: true })
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 404,
+        clone: () => ({
+          text: async () => "not ready",
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          code: 0,
+          data: {},
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          code: 0,
+          data: {
+            extract_result: [
+              {
+                state: "done",
+                full_zip_url: "https://cdn.example.com/result.zip",
+              },
+            ],
+          },
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        arrayBuffer: async () => zipBytes.buffer,
+      });
+    const progress: string[] = [];
+    const client = createMinerUClient({
+      fetch: fetchMock as typeof fetch,
+      getFileSize: async () => LARGE_PDF_SIZE,
+      readBinaryFile: async () => new Uint8Array([1, 2, 3]),
+      sleep: async () => undefined,
+    });
+
+    const result = await client.parsePDF("large.pdf", "secret-key", (event) => {
+      progress.push(event.message);
+    });
+
+    expect(result).toEqual({
+      markdownText: "# Parsed after status retry",
+      taskId: "batch-retry",
+    });
+    expect(progress).toContain("MinerU v4 轮询暂不可用：HTTP 404 not ready");
+    expect(progress).toContain("MinerU v4 等待状态返回 extract_result");
+  });
 });
