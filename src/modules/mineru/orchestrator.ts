@@ -3,6 +3,17 @@ import { markdownToPaperIR } from "../parser/markdown-to-ir";
 import type { MindMapCacheEntry } from "./cache";
 import type { MindMapTree } from "../domain/types";
 
+const sessionTreeCache = new Map<number, MindMapTree>();
+
+export function clearMindMapSessionTree(itemID?: number) {
+  if (itemID == null) {
+    sessionTreeCache.clear();
+    return;
+  }
+
+  sessionTreeCache.delete(itemID);
+}
+
 export async function buildMindMapForItem(
   zoteroItemID: number,
   deps: {
@@ -16,16 +27,22 @@ export async function buildMindMapForItem(
     parsePDFWithMinerU: (pdfPath: string) => Promise<{ markdownText: string }>;
   },
 ): Promise<MindMapTree> {
-  const item = await deps.resolveItemPDF(zoteroItemID);
-  const cached = await deps.readCache(item.zoteroItemID);
+  const sessionTree = sessionTreeCache.get(zoteroItemID);
+  if (sessionTree) {
+    return sessionTree;
+  }
+
+  const cached = await deps.readCache(zoteroItemID);
   if (cached?.tree) {
     cached.tree.source = {
       ...cached.tree.source,
       contentSource: cached.tree.source.contentSource || "cached-tree",
     };
+    sessionTreeCache.set(zoteroItemID, cached.tree);
     return cached.tree;
   }
 
+  const item = await deps.resolveItemPDF(zoteroItemID);
   const markdown =
     cached?.markdownText ??
     (await deps.parsePDFWithMinerU(item.pdfPath)).markdownText;
@@ -54,6 +71,7 @@ export async function buildMindMapForItem(
     markdownText: markdown,
     tree,
   });
+  sessionTreeCache.set(item.zoteroItemID, tree);
 
   return tree;
 }

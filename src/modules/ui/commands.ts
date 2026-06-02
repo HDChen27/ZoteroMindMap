@@ -5,7 +5,10 @@ import {
   writeMindMapCache,
 } from "../mineru/cache";
 import { createMinerUClient } from "../mineru/client";
-import { buildMindMapForItem } from "../mineru/orchestrator";
+import {
+  buildMindMapForItem,
+  clearMindMapSessionTree,
+} from "../mineru/orchestrator";
 import { buildMetadataMindMapTree } from "../zotero/metadata-mindmap";
 import { resolveItemPDF } from "../zotero/item-resolver";
 import { openMindMapView } from "./mindmap-view";
@@ -51,6 +54,7 @@ export async function openMindMapForItem(zoteroItemID: number) {
 }
 
 export async function regenerateMindMapForItem(zoteroItemID: number) {
+  clearMindMapSessionTree(zoteroItemID);
   await clearMindMapCache(zoteroItemID);
   showMindMapMessage(`Regenerating item ${zoteroItemID}...`, "default");
   await openMindMapForItem(zoteroItemID);
