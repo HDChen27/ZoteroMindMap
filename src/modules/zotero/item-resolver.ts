@@ -5,12 +5,45 @@ export interface ResolvedPDFAttachment {
   attachmentTitle: string;
 }
 
+export function isPdfAttachmentLike(attachment: Zotero.Item) {
+  const contentType = String(attachment?.attachmentContentType || "")
+    .trim()
+    .toLowerCase();
+  const filename = String(attachment?.attachmentFilename || "")
+    .trim()
+    .toLowerCase();
+  return (
+    attachment?.isPDFAttachment?.() ||
+    contentType === "application/pdf" ||
+    filename.endsWith(".pdf")
+  );
+}
+
 function getAttachmentTitle(attachment: Zotero.Item, attachmentID: number) {
   return (
     attachment.getDisplayTitle?.() ||
     attachment.getField?.("title") ||
     `PDF ${attachmentID}`
   );
+}
+
+export async function getAttachmentFilePath(attachment: Zotero.Item) {
+  const asyncPath = await attachment?.getFilePathAsync?.();
+  if (typeof asyncPath === "string" && asyncPath.trim()) {
+    return asyncPath.trim();
+  }
+
+  const syncPath = attachment?.getFilePath?.();
+  if (typeof syncPath === "string" && syncPath.trim()) {
+    return syncPath.trim();
+  }
+
+  const rawPath = attachment?.attachmentPath;
+  if (typeof rawPath === "string" && rawPath.trim()) {
+    return rawPath.trim();
+  }
+
+  return null;
 }
 
 export async function resolveItemPDFs(
@@ -24,7 +57,7 @@ export async function resolveItemPDFs(
   const attachments = item.getAttachments();
   const pdfAttachments = attachments.filter((attachmentID) => {
     const attachment = Zotero.Items.get(attachmentID);
-    return attachment?.isPDFAttachment?.();
+    return attachment ? isPdfAttachmentLike(attachment) : false;
   });
   if (!pdfAttachments.length) {
     throw new Error("Selected item has no PDF attachment");
@@ -34,7 +67,10 @@ export async function resolveItemPDFs(
 
   for (const attachmentItemID of pdfAttachments) {
     const attachment = Zotero.Items.get(attachmentItemID);
-    const pdfPath = attachment?.getFilePath?.();
+    if (!attachment) {
+      continue;
+    }
+    const pdfPath = await getAttachmentFilePath(attachment);
     if (!pdfPath) {
       continue;
     }

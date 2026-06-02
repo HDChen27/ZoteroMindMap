@@ -118,4 +118,62 @@ describe("item-resolver", () => {
       },
     ]);
   });
+
+  it("falls back to async and raw attachment paths when resolving PDFs", async () => {
+    const itemMap = new Map<number, any>([
+      [
+        1,
+        {
+          getAttachments: () => [10, 11],
+        },
+      ],
+      [
+        10,
+        {
+          isPDFAttachment: () => true,
+          attachmentContentType: "application/pdf",
+          attachmentFilename: "full-text.pdf",
+          getFilePathAsync: async () => null,
+          getFilePath: () => null,
+          attachmentPath: "E:/full-text.pdf",
+          getDisplayTitle: () => "Full Text PDF",
+        },
+      ],
+      [
+        11,
+        {
+          isPDFAttachment: () => false,
+          attachmentContentType: "application/pdf",
+          attachmentFilename: "supplement.pdf",
+          getFilePathAsync: async () => "E:/supplement.pdf",
+          getDisplayTitle: () => "Supplementary Information",
+        },
+      ],
+    ]);
+
+    vi.stubGlobal("Zotero", {
+      Items: {
+        get: (id: number) => itemMap.get(id),
+      },
+    });
+
+    const { resolveItemPDFs } = await import(
+      "../../src/modules/zotero/item-resolver"
+    );
+
+    await expect(resolveItemPDFs(1)).resolves.toEqual([
+      {
+        zoteroItemID: 1,
+        attachmentItemID: 10,
+        pdfPath: "E:/full-text.pdf",
+        attachmentTitle: "Full Text PDF",
+      },
+      {
+        zoteroItemID: 1,
+        attachmentItemID: 11,
+        pdfPath: "E:/supplement.pdf",
+        attachmentTitle: "Supplementary Information",
+      },
+    ]);
+  });
 });

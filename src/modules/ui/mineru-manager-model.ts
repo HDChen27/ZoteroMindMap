@@ -33,6 +33,14 @@ export interface CollectionTreeNode {
   children: CollectionTreeNode[];
 }
 
+export interface ManagerRowGroup {
+  itemID: number;
+  title: string;
+  author: string;
+  year: string;
+  rows: ManagerRow[];
+}
+
 export function getVisibleRows(rows: ManagerRow[], filters: ManagerFilters) {
   return rows.filter((row) => {
     if (
@@ -116,6 +124,32 @@ export function collectTagCounts(rows: ManagerRow[]) {
       }
       return left.name.localeCompare(right.name, "zh-CN");
     });
+}
+
+export function groupManagerRows(rows: ManagerRow[]) {
+  const groupMap = new Map<number, ManagerRowGroup>();
+
+  for (const row of rows) {
+    let group = groupMap.get(row.itemID);
+    if (!group) {
+      group = {
+        itemID: row.itemID,
+        title: row.title,
+        author: row.author,
+        year: row.year,
+        rows: [],
+      };
+      groupMap.set(row.itemID, group);
+    }
+    group.rows.push(row);
+  }
+
+  return Array.from(groupMap.values()).map((group) => ({
+    ...group,
+    rows: [...group.rows].sort((left, right) =>
+      left.attachmentTitle.localeCompare(right.attachmentTitle, "zh-CN"),
+    ),
+  }));
 }
 
 export function formatRowTitle(row: Pick<ManagerRow, "title" | "attachmentTitle">) {

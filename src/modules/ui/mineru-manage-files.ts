@@ -34,6 +34,7 @@ function getState(window: Window): ManagerState {
       rows: [],
       filters: {} as ManagerFilters,
       tagQuery: "",
+      expandedItemIDs: new Set<number>(),
       running: false,
       done: 0,
       total: 0,

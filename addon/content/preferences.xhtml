@@ -64,6 +64,7 @@
       gap: 8px;
       margin-top: 10px;
       flex-wrap: wrap;
+      align-items: center;
     }
 
     .zmm-pref-btn {
@@ -88,6 +89,14 @@
       border-color: #ef4444;
       background: #fef2f2;
       color: #dc2626;
+    }
+
+    .zmm-pref-conn-status {
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.4;
+      min-height: 18px;
+      color: #6b7280;
     }
 
     .zmm-pref-progress-line {
@@ -143,26 +152,26 @@
     }
 
     .zmm-mgr-sidebar {
-      width: 268px;
+      width: 242px;
       border-right: 1px solid #e5e7eb;
       overflow: auto;
       flex-shrink: 0;
-      padding: 10px;
+      padding: 8px;
       box-sizing: border-box;
       background: #fafafa;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
     }
 
     .zmm-mgr-side-card {
       border: 1px solid #e5e7eb;
       border-radius: 10px;
       background: #ffffff;
-      padding: 10px;
+      padding: 8px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 6px;
       min-height: 0;
     }
 
@@ -186,7 +195,7 @@
     .zmm-mgr-tags {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 6px;
     }
 
     .zmm-mgr-main {
@@ -198,10 +207,10 @@
 
     .zmm-mgr-headers {
       display: grid;
-      grid-template-columns: 12px minmax(240px, 1fr) 132px 56px;
-      gap: 10px;
+      grid-template-columns: 12px minmax(0, 1fr) 64px 52px;
+      gap: 8px;
       align-items: center;
-      padding: 6px 10px;
+      padding: 5px 8px;
       border-bottom: 1px solid #e5e7eb;
       font-size: 11px;
       color: #6b7280;
@@ -246,6 +255,10 @@
           onclick="Zotero.__addonInstance__.hooks.onPrefsEvent('test-connection', { window })"
           data-l10n-id="pref-mineru-test-connection"
         ></html:button>
+        <html:span
+          id="zmm-mineru-test-status"
+          class="zmm-pref-conn-status"
+        ></html:span>
       </html:div>
     </html:div>
 
