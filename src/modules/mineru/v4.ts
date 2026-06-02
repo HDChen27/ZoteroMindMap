@@ -62,7 +62,12 @@ async function downloadBinary(deps: MinerUV4Deps, url: string) {
     const response = await deps.fetch(url);
     fetchStatus = response.status;
     if (response.ok) {
-      return new Uint8Array(await response.arrayBuffer());
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      return {
+        bytes,
+        status: response.status,
+        transport: "fetch" as const,
+      };
     }
     fetchSummary = await responseSummary(response);
   } catch {
@@ -80,7 +85,12 @@ async function downloadBinary(deps: MinerUV4Deps, url: string) {
     errorDelayMax: 0,
   });
   if (response.status >= 200 && response.status < 300 && response.response) {
-    return new Uint8Array(response.response);
+    const bytes = new Uint8Array(response.response);
+    return {
+      bytes,
+      status: response.status,
+      transport: "zotero-http" as const,
+    };
   }
 
   const fetchPart = fetchStatus
@@ -148,13 +158,23 @@ export async function parsePDFWithMinerUV4(
   if (!batchId || !fileURL) {
     throw new Error("MinerU v4 response is missing batch_id or upload URL");
   }
+  onProgress?.({
+    stage: "create-task",
+    message: `MinerU v4 创建任务成功：batch_id=${batchId}`,
+    progress: 0.32,
+  });
 
   onProgress?.({
     stage: "upload-pdf",
     message: "正在上传 PDF 到 MinerU v4",
     progress: 0.45,
   });
-  await uploadPDF(deps, fileURL, binary);
+  const uploadResult = await uploadPDF(deps, fileURL, binary);
+  onProgress?.({
+    stage: "upload-pdf",
+    message: `MinerU v4 上传成功：${uploadResult.transport} HTTP ${uploadResult.status}`,
+    progress: 0.48,
+  });
 
   for (let attempt = 0; attempt < MAX_V4_POLL_ATTEMPTS; attempt += 1) {
     onProgress?.({
@@ -168,9 +188,13 @@ export async function parsePDFWithMinerUV4(
     );
     if (!statusResponse.ok) {
       const body = await responseSummary(statusResponse);
-      throw new Error(
-        `Failed to poll MinerU v4 task status: HTTP ${statusResponse.status}${body ? ` ${body}` : ""}`,
-      );
+      onProgress?.({
+        stage: "poll-status",
+        message: `MinerU v4 轮询暂不可用：HTTP ${statusResponse.status}${body ? ` ${body}` : ""}`,
+        progress: 0.5 + (attempt / MAX_V4_POLL_ATTEMPTS) * 0.35,
+      });
+      await deps.sleep(3000);
+      continue;
     }
 
     const statusPayload =
@@ -180,6 +204,15 @@ export async function parsePDFWithMinerUV4(
     }
 
     const extractResult = statusPayload.data.extract_result?.[0];
+    if (!extractResult) {
+      onProgress?.({
+        stage: "poll-status",
+        message: "MinerU v4 等待状态返回 extract_result",
+        progress: 0.5 + (attempt / MAX_V4_POLL_ATTEMPTS) * 0.35,
+      });
+      await deps.sleep(3000);
+      continue;
+    }
     const state = String(extractResult?.state || "").toLowerCase();
     if (state && state !== "done" && state !== "failed") {
       onProgress?.({
@@ -199,9 +232,13 @@ export async function parsePDFWithMinerUV4(
         message: "正在下载 MinerU v4 ZIP 并提取 Markdown",
         progress: 0.9,
       });
-      const markdownText = await extractMarkdownFromMinerUZip(
-        await downloadBinary(deps, zipURL),
-      );
+      const download = await downloadBinary(deps, zipURL);
+      onProgress?.({
+        stage: "download-markdown",
+        message: `MinerU v4 ZIP 下载成功：${download.transport} ${download.bytes.length} bytes`,
+        progress: 0.94,
+      });
+      const markdownText = await extractMarkdownFromMinerUZip(download.bytes);
       onProgress?.({
         stage: "done",
         message: "MinerU v4 解析完成",
