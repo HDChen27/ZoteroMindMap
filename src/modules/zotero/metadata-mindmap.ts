@@ -1,4 +1,8 @@
 import type { MindMapTree } from "../domain/types";
+import {
+  extractMindMapHighlights,
+  summarizeMindMapText,
+} from "../parser/mindmap-highlights";
 
 function creatorName(creator: {
   name?: string;
@@ -36,6 +40,11 @@ export function buildMetadataMindMapTree(
     creators.length && `Authors: ${creators.join(", ")}`,
   ].filter(Boolean) as string[];
 
+  const abstractHighlights = abstractNote
+    ? extractMindMapHighlights(abstractNote, 3)
+    : [];
+  const metadataHighlights = metadataLines.slice(0, 3);
+
   return {
     version: "1.0",
     generatedAt: new Date().toISOString(),
@@ -48,25 +57,27 @@ export function buildMetadataMindMapTree(
       id: "paper-root",
       type: "paper",
       title,
-      summary: abstractNote || "Metadata-based fallback mind map",
+      summary:
+        summarizeMindMapText(abstractNote, 200) ||
+        "Metadata-based fallback mind map",
+      highlights: abstractHighlights,
       keywords: tags.slice(0, 8),
       children: [
         {
           id: "section-abstract",
           type: "section",
           title: "Abstract",
-          children: abstractNote
-            ? [
-                {
-                  id: "insight-abstract",
-                  type: "insight",
-                  title: abstractNote.slice(0, 80),
-                  summary: abstractNote,
-                  children: [],
-                  anchor: { zoteroItemID: itemID, attachmentItemID },
-                },
-              ]
-            : [],
+          summary: summarizeMindMapText(abstractNote, 180),
+          highlights: abstractHighlights,
+          children: abstractHighlights.map((highlight, index) => ({
+            id: `insight-abstract-${index}`,
+            type: "insight",
+            title: highlight,
+            summary: highlight,
+            highlights: [highlight],
+            children: [],
+            anchor: { zoteroItemID: itemID, attachmentItemID },
+          })),
           anchor: { zoteroItemID: itemID, attachmentItemID },
           meta: { level: 1, sectionType: "abstract", generatedBy: "rule" },
         },
@@ -74,10 +85,14 @@ export function buildMetadataMindMapTree(
           id: "section-metadata",
           type: "section",
           title: "Metadata",
-          children: metadataLines.map((line, index) => ({
+          summary: metadataHighlights.join(" · "),
+          highlights: metadataHighlights,
+          children: metadataHighlights.map((line, index) => ({
             id: `insight-metadata-${index}`,
             type: "insight",
             title: line,
+            summary: line,
+            highlights: [line],
             children: [],
             anchor: { zoteroItemID: itemID, attachmentItemID },
           })),
