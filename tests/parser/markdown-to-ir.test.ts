@@ -26,4 +26,24 @@ describe("markdownToPaperIR", () => {
     expect(ir.blocks[0].type).toBe("paragraph");
     expect(ir.blocks[1].type).toBe("list");
   });
+
+  it("extracts explicit keywords from markdown paragraphs", async () => {
+    const markdown = [
+      "# Title",
+      "",
+      "Keywords: zinc battery; electrolyte additive; interface engineering",
+      "",
+      "## Abstract",
+      "",
+      "This paper studies zinc batteries.",
+    ].join("\n");
+
+    const ir = await markdownToPaperIR(markdown, { zoteroItemID: 1 });
+
+    expect(ir.frontmatter.keywords).toEqual([
+      "zinc battery",
+      "electrolyte additive",
+      "interface engineering",
+    ]);
+  });
 });
