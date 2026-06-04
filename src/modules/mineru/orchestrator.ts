@@ -49,11 +49,26 @@ function buildFallbackPaperMeta(tree: MindMapTree) {
     title: tree.root.title,
     authors: [],
     keywords: tree.root.keywords || [],
-    tags: tree.root.keywords || [],
+    tags: tree.source.paperMeta?.tags || [],
     year: undefined as string | undefined,
     publicationTitle: undefined as string | undefined,
     abstractNote: tree.root.summary,
   };
+}
+
+function needsSemanticRefresh(tree: MindMapTree) {
+  const summary = tree.root.summary || "";
+  const keywords = tree.source.paperMeta?.keywords || [];
+  const tags = tree.source.paperMeta?.tags || [];
+
+  const hasLegacyMetadataSummary =
+    /(^|[\s·])Journal:|(^|[\s·])Year:|(^|[\s·])Keywords:/u.test(summary);
+  const keywordsMirrorTags =
+    keywords.length > 0 &&
+    keywords.length === tags.length &&
+    keywords.every((keyword, index) => keyword === tags[index]);
+
+  return hasLegacyMetadataSummary || keywordsMirrorTags;
 }
 
 function mergePaperMeta(
@@ -116,7 +131,7 @@ async function buildTreeFromMarkdown(
     authors: ir.frontmatter.authors,
     year: undefined as string | undefined,
     keywords: ir.frontmatter.keywords,
-    tags: ir.frontmatter.keywords,
+    tags: [],
     abstractNote: ir.frontmatter.abstract,
   };
   const zoteroMetadata =
@@ -194,7 +209,7 @@ export async function buildMindMapForResolvedAttachment(
   });
   const cached = await deps.readAttachmentCache(cacheKey);
   if (cached?.tree) {
-    if (isSemanticSummaryTree(cached.tree)) {
+    if (isSemanticSummaryTree(cached.tree) && !needsSemanticRefresh(cached.tree)) {
       const fallbackMeta = buildFallbackPaperMeta(cached.tree);
       cached.tree.source = {
         ...cached.tree.source,
@@ -211,7 +226,9 @@ export async function buildMindMapForResolvedAttachment(
 
     deps.onProgress?.({
       stage: "build-ir",
-      message: "检测到旧版缓存，正在重建结构化摘要",
+      message: isSemanticSummaryTree(cached.tree)
+        ? "检测到旧版语义缓存，正在刷新关键词和摘要布局"
+        : "检测到旧版缓存，正在重建结构化摘要",
       progress: 0.7,
     });
     const rebuilt = await buildTreeFromMarkdown(
@@ -301,7 +318,7 @@ export async function buildMindMapForItem(
   },
 ): Promise<MindMapTree> {
   const sessionTree = sessionTreeCache.get(zoteroItemID);
-  if (sessionTree && isSemanticSummaryTree(sessionTree)) {
+  if (sessionTree && isSemanticSummaryTree(sessionTree) && !needsSemanticRefresh(sessionTree)) {
     deps.onProgress?.({
       stage: "done",
       message: "已复用当前会话中的思维导图",
@@ -320,7 +337,7 @@ export async function buildMindMapForItem(
   });
   const cached = await deps.readCache(zoteroItemID);
   if (cached?.tree) {
-    if (isSemanticSummaryTree(cached.tree)) {
+    if (isSemanticSummaryTree(cached.tree) && !needsSemanticRefresh(cached.tree)) {
       const fallbackMeta = buildFallbackPaperMeta(cached.tree);
       cached.tree.source = {
         ...cached.tree.source,
@@ -338,7 +355,9 @@ export async function buildMindMapForItem(
 
     deps.onProgress?.({
       stage: "build-ir",
-      message: "检测到旧版缓存，正在重建结构化摘要",
+      message: isSemanticSummaryTree(cached.tree)
+        ? "检测到旧版语义缓存，正在刷新关键词和摘要布局"
+        : "检测到旧版缓存，正在重建结构化摘要",
       progress: 0.72,
     });
     const rebuilt = await buildTreeFromMarkdown(

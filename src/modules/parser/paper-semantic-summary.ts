@@ -1,6 +1,7 @@
 import type { MindMapNode, MindMapTree, PaperIR, PaperIRSection } from "../domain/types";
 import { summarizeMindMapText } from "./mindmap-highlights";
 import type { PaperMetadata } from "../zotero/paper-metadata";
+import { resolvePaperKeywords } from "./paper-keywords";
 
 export type PaperSummaryCategoryId = "innovation" | "method" | "conclusion";
 
@@ -264,6 +265,20 @@ function buildCategorySummary(points: PaperSummaryPoint[]): string | undefined {
   return summarizeMindMapText(points.map((point) => point.summary).join(" "), 180);
 }
 
+function buildRootSummary(
+  ir: PaperIR,
+  categories: PaperSummaryCategory[],
+): string | undefined {
+  const summaryText = categories
+    .flatMap((category) => category.highlights || [])
+    .join(" ");
+
+  return (
+    summarizeMindMapText(summaryText, 220) ||
+    summarizeMindMapText(ir.frontmatter.abstract || "", 220)
+  );
+}
+
 export function buildPaperSemanticSummary(
   ir: PaperIR,
 ): PaperSummaryCategory[] {
@@ -287,6 +302,19 @@ export function createSemanticMindMapTree(
   source: { zoteroItemID: number; attachmentItemID?: number },
 ): MindMapTree {
   const categories = buildPaperSemanticSummary(ir);
+  const keywords = resolvePaperKeywords({
+    title: metadata.title || ir.frontmatter.title,
+    explicitKeywords: metadata.keywords.length
+      ? metadata.keywords
+      : ir.frontmatter.keywords,
+    abstractText: metadata.abstractNote || ir.frontmatter.abstract,
+    tags: metadata.tags,
+    max: 8,
+  });
+  const paperMeta = {
+    ...metadata,
+    keywords,
+  };
 
   const categoryNodes: MindMapNode[] = categories.map((category) => ({
     id: `category-${category.id}`,
@@ -321,14 +349,6 @@ export function createSemanticMindMapTree(
     .flatMap((node) => node.highlights || [])
     .slice(0, 5);
 
-  const paperSummary = [
-    metadata.publicationTitle ? `Journal: ${metadata.publicationTitle}` : undefined,
-    metadata.year ? `Year: ${metadata.year}` : undefined,
-    metadata.keywords.length ? `Keywords: ${metadata.keywords.slice(0, 4).join(" · ")}` : undefined,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-
   return {
     version: "1.0",
     generatedAt: new Date().toISOString(),
@@ -336,15 +356,15 @@ export function createSemanticMindMapTree(
       zoteroItemID: source.zoteroItemID,
       attachmentItemID: source.attachmentItemID,
       contentSource: "mineru-markdown",
-      paperMeta: metadata,
+      paperMeta,
     },
     root: {
       id: "paper-root",
-      type: "paper",
-      title: metadata.title,
-      summary: paperSummary || summarizeMindMapText(ir.frontmatter.abstract || "", 200),
+      type: "paper" as const,
+      title: paperMeta.title,
+      summary: buildRootSummary(ir, categories),
       highlights: paperHighlights,
-      keywords: metadata.keywords.slice(0, 8),
+      keywords,
       children: categoryNodes,
       anchor: {
         zoteroItemID: source.zoteroItemID,

@@ -4,6 +4,7 @@ import { visit } from "unist-util-visit";
 
 import { normalizeSectionType } from "../domain/section-normalizer";
 import type { PaperIR } from "../domain/types";
+import { extractKeywordsFromKeywordLine } from "./paper-keywords";
 
 function nodeText(node: any): string {
   if (!node) return "";
@@ -23,6 +24,8 @@ export async function markdownToPaperIR(
   let currentSectionId = "root";
   let sectionCount = 0;
   let blockCount = 0;
+  let abstractText = "";
+  let keywords: string[] = [];
 
   visit(tree, (node: any) => {
     if (node.type === "heading") {
@@ -49,6 +52,12 @@ export async function markdownToPaperIR(
       const text = nodeText(node).trim();
       if (!text) return;
 
+      const keywordLine = extractKeywordsFromKeywordLine(text);
+      if (keywordLine.length) {
+        keywords = keywordLine;
+        return;
+      }
+
       blockCount += 1;
       blocks.push({
         id: `block-${blockCount}`,
@@ -56,6 +65,10 @@ export async function markdownToPaperIR(
         type: "paragraph",
         text,
       });
+      const currentSection = sections.find((section) => section.id === currentSectionId);
+      if (currentSection?.sectionType === "abstract") {
+        abstractText = [abstractText, text].filter(Boolean).join(" ").trim();
+      }
       return;
     }
 
@@ -70,6 +83,10 @@ export async function markdownToPaperIR(
         type: "list",
         text,
       });
+      const currentSection = sections.find((section) => section.id === currentSectionId);
+      if (currentSection?.sectionType === "abstract") {
+        abstractText = [abstractText, text].filter(Boolean).join(" ").trim();
+      }
     }
   });
 
@@ -77,7 +94,8 @@ export async function markdownToPaperIR(
     frontmatter: {
       title,
       authors: [],
-      keywords: [],
+      abstract: abstractText || undefined,
+      keywords,
     },
     sections,
     blocks,

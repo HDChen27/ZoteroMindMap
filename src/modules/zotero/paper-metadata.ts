@@ -45,7 +45,7 @@ export function getPaperMetadata(itemID: number): PaperMetadata {
   const publicationTitle = cleanField(item, "publicationTitle") || undefined;
   const year = cleanField(item, "date").slice(0, 4) || undefined;
   const authors = item.getCreators().map(creatorName).filter(Boolean);
-  const keywords = item
+  const tags = item
     .getTags()
     .map((tag) => tag.tag)
     .filter(Boolean);
@@ -54,8 +54,8 @@ export function getPaperMetadata(itemID: number): PaperMetadata {
     title,
     authors,
     year,
-    keywords,
-    tags: keywords,
+    keywords: [],
+    tags,
     publicationTitle,
     abstractNote,
   };
