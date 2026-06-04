@@ -3,6 +3,7 @@ import {
   extractMindMapHighlights,
   summarizeMindMapText,
 } from "../parser/mindmap-highlights";
+import { resolvePaperKeywords } from "../parser/paper-keywords";
 import { getPaperMetadata } from "./paper-metadata";
 
 export function buildMetadataMindMapTree(
@@ -11,6 +12,13 @@ export function buildMetadataMindMapTree(
 ): MindMapTree {
   const metadata = getPaperMetadata(itemID);
   const doi = String((Zotero.Items.get(itemID)?.getField?.("DOI") || "")).trim();
+  const keywords = resolvePaperKeywords({
+    title: metadata.title,
+    explicitKeywords: metadata.keywords,
+    abstractText: metadata.abstractNote,
+    tags: metadata.tags,
+    max: 6,
+  });
 
   const metadataLines = [
     metadata.publicationTitle && `Journal: ${metadata.publicationTitle}`,
@@ -41,7 +49,7 @@ export function buildMetadataMindMapTree(
         summarizeMindMapText(metadata.abstractNote || "", 200) ||
         "Metadata-based fallback mind map",
       highlights: abstractHighlights,
-      keywords: metadata.tags.slice(0, 8),
+      keywords,
       children: [
         {
           id: "section-abstract",

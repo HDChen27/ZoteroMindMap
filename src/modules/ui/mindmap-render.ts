@@ -261,10 +261,9 @@ export function renderMindMapShell(
         </div>
 
         <div>
-          ${renderMetadataRow("Title", paperMeta?.title)}
-          ${renderMetadataRow("Author", paperMeta?.authors?.join(", "))}
-          ${renderMetadataRow("Year", paperMeta?.year)}
           ${renderMetadataRow("Journal", paperMeta?.publicationTitle)}
+          ${renderMetadataRow("Year", paperMeta?.year)}
+          ${renderMetadataRow("Author", paperMeta?.authors?.join(", "))}
           ${renderMetadataRow("Keywords", keywords.join(" · ") || undefined)}
           ${renderMetadataRow("Tags", tags.join(" · ") || undefined)}
           ${renderMetadataRow("Source", tree.source.contentSource)}

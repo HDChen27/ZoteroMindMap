@@ -69,7 +69,19 @@ describe("renderMindMapShell", () => {
     expect(html).toContain("创新点");
     expect(html).toContain("主要方法");
     expect(html).toContain("主要结论");
+    expect(html).not.toContain(">Title<");
+    expect(html).not.toContain("Journal: Journal A");
+    expect(html).not.toContain("Year: 2026");
+    expect(html).not.toContain("Keywords: zinc");
     expect(html).not.toContain("当前节点");
     expect(html).not.toContain("Node Detail");
+
+    const journalIndex = html.indexOf("Journal A");
+    const yearIndex = html.indexOf("2026");
+    const authorIndex = html.indexOf("Author A");
+
+    expect(journalIndex).toBeGreaterThan(-1);
+    expect(yearIndex).toBeGreaterThan(journalIndex);
+    expect(authorIndex).toBeGreaterThan(yearIndex);
   });
 });

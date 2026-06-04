@@ -60,6 +60,71 @@ describe("buildMindMapForItem", () => {
     expect(deps.parsePDFWithMinerU).not.toHaveBeenCalled();
   });
 
+  it("rebuilds a semantic cached tree when it still carries legacy metadata summary text", async () => {
+    const deps = {
+      resolveItemPDF: vi.fn(),
+      readCache: vi.fn().mockResolvedValue({
+        markdownText:
+          "# Title\n\nKeywords: zinc battery; interface engineering\n\n## Abstract\n\nWe propose a new interface strategy.\n\n## Methods\n\nThe material was prepared hydrothermally.\n\n## Results\n\nPerformance improved.",
+        tree: {
+          version: "1.0" as const,
+          generatedAt: "2026-06-02T00:00:00.000Z",
+          source: {
+            zoteroItemID: 1,
+            contentSource: "cached-tree" as const,
+            paperMeta: {
+              title: "Old Cached Title",
+              authors: [],
+              year: "2026",
+              keywords: ["锌电"],
+              tags: ["锌电"],
+              publicationTitle: "Journal A",
+            },
+          },
+          root: {
+            id: "paper-root",
+            type: "paper" as const,
+            title: "Old Cached Title",
+            summary: "Journal: Journal A · Year: 2026 · Keywords: 锌电",
+            keywords: ["锌电"],
+            children: [
+              {
+                id: "category-innovation",
+                type: "section" as const,
+                title: "创新点",
+                children: [],
+              },
+              {
+                id: "category-method",
+                type: "section" as const,
+                title: "主要方法",
+                children: [],
+              },
+              {
+                id: "category-conclusion",
+                type: "section" as const,
+                title: "主要结论",
+                children: [],
+              },
+            ],
+          },
+        },
+      }),
+      writeCache: vi.fn(),
+      parsePDFWithMinerU: vi.fn(),
+    };
+
+    const result = await buildMindMapForItem(1, deps);
+
+    expect(result.root.title).toBe("Title");
+    expect(result.root.summary).not.toContain("Journal:");
+    expect(result.root.keywords).toEqual([
+      "zinc battery",
+      "interface engineering",
+    ]);
+    expect(deps.writeCache).toHaveBeenCalledTimes(1);
+  });
+
   it("reuses the in-memory tree for repeated opens in the same session", async () => {
     const deps = {
       resolveItemPDF: vi.fn().mockResolvedValue({

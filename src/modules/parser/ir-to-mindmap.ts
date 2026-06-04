@@ -7,7 +7,7 @@ function fallbackMetadata(ir: PaperIR): PaperMetadata {
     title: ir.frontmatter.title,
     authors: ir.frontmatter.authors,
     keywords: ir.frontmatter.keywords,
-    tags: ir.frontmatter.keywords,
+    tags: [],
     abstractNote: ir.frontmatter.abstract,
   };
 }
