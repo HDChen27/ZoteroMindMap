@@ -1,6 +1,19 @@
 import JSZip from "jszip";
 
+function ensureSetImmediate() {
+  const global = globalThis as any;
+  if (typeof global.setImmediate === "function") {
+    return;
+  }
+  global.setImmediate = (
+    callback: (...args: unknown[]) => void,
+    ...args: unknown[]
+  ) =>
+    Number(setTimeout(() => callback(...args), 0));
+}
+
 export async function extractMarkdownFromMinerUZip(bytes: Uint8Array) {
+  ensureSetImmediate();
   const archive = await JSZip.loadAsync(bytes);
   const fullMarkdown = archive.file("full.md");
   if (!fullMarkdown) {
