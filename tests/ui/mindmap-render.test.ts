@@ -1,0 +1,70 @@
+import { describe, expect, it } from "vitest";
+
+import { renderMindMapShell } from "../../src/modules/ui/mindmap-render";
+
+describe("renderMindMapShell", () => {
+  it("renders the metadata sidebar and semantic branches", () => {
+    const html = renderMindMapShell({
+      version: "1.0",
+      generatedAt: "2026-06-04T00:00:00.000Z",
+      source: {
+        zoteroItemID: 1,
+        contentSource: "mineru-markdown",
+        paperMeta: {
+          title: "Paper A",
+          authors: ["Author A"],
+          year: "2026",
+          keywords: ["zinc", "battery"],
+          tags: ["锌电"],
+        },
+      },
+      root: {
+        id: "paper-root",
+        type: "paper",
+        title: "Paper A",
+        summary: "Main summary",
+        highlights: ["Point 1"],
+        keywords: ["zinc"],
+        children: [
+          {
+            id: "category-innovation",
+            type: "section",
+            title: "创新点",
+            summary: "Innovation summary",
+            highlights: ["创新点1"],
+            children: [],
+            meta: { generatedBy: "rule" },
+            anchor: { zoteroItemID: 1 },
+          },
+          {
+            id: "category-method",
+            type: "section",
+            title: "主要方法",
+            summary: "Method summary",
+            highlights: ["方法1"],
+            children: [],
+            meta: { generatedBy: "rule" },
+            anchor: { zoteroItemID: 1 },
+          },
+          {
+            id: "category-conclusion",
+            type: "section",
+            title: "主要结论",
+            summary: "Conclusion summary",
+            highlights: ["结论1"],
+            children: [],
+            meta: { generatedBy: "rule" },
+            anchor: { zoteroItemID: 1 },
+          },
+        ],
+        anchor: { zoteroItemID: 1 },
+        meta: { generatedBy: "rule" },
+      },
+    });
+
+    expect(html).toContain("Author A");
+    expect(html).toContain("创新点");
+    expect(html).toContain("主要方法");
+    expect(html).toContain("主要结论");
+  });
+});

@@ -202,6 +202,7 @@ export function createMindMapWindowController(options: {
       namespace: "html",
       attributes: {
         id: "mindmap-root",
+        "data-scroll-id": "root",
       },
       properties: {
         innerHTML: "",

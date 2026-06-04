@@ -4,6 +4,7 @@ import type { MindMapCacheEntry } from "./cache";
 import type { MindMapTree } from "../domain/types";
 import type { MinerUParseProgress } from "./client";
 import type { ResolvedPDFAttachment } from "../zotero/item-resolver";
+import { getPaperMetadata } from "../zotero/paper-metadata";
 
 const sessionTreeCache = new Map<number, MindMapTree>();
 
@@ -48,10 +49,44 @@ async function buildTreeFromMarkdown(
     message: "正在生成思维导图节点",
     progress: 0.96,
   });
-  const tree = paperIRToMindMapTree(ir, {
-    zoteroItemID: item.zoteroItemID,
-    attachmentItemID: item.attachmentItemID,
-  });
+  const fallbackMetadata = {
+    title: ir.frontmatter.title,
+    authors: ir.frontmatter.authors,
+    year: undefined as string | undefined,
+    keywords: ir.frontmatter.keywords,
+    tags: ir.frontmatter.keywords,
+    abstractNote: ir.frontmatter.abstract,
+  };
+  const zoteroMetadata =
+    typeof Zotero === "undefined"
+      ? null
+      : getPaperMetadata(item.zoteroItemID);
+  const metadata = zoteroMetadata
+    ? {
+        ...fallbackMetadata,
+        ...zoteroMetadata,
+        title: zoteroMetadata.title || fallbackMetadata.title,
+        authors: zoteroMetadata.authors.length
+          ? zoteroMetadata.authors
+          : fallbackMetadata.authors,
+        keywords: zoteroMetadata.keywords.length
+          ? zoteroMetadata.keywords
+          : fallbackMetadata.keywords,
+        tags: zoteroMetadata.tags.length
+          ? zoteroMetadata.tags
+          : fallbackMetadata.tags,
+        abstractNote:
+          zoteroMetadata.abstractNote || fallbackMetadata.abstractNote,
+      }
+    : fallbackMetadata;
+  const tree = paperIRToMindMapTree(
+    ir,
+    {
+      zoteroItemID: item.zoteroItemID,
+      attachmentItemID: item.attachmentItemID,
+    },
+    metadata,
+  );
 
   tree.source = {
     ...tree.source,
@@ -97,8 +132,15 @@ export async function buildMindMapForResolvedAttachment(
   });
   const cached = await deps.readAttachmentCache(cacheKey);
   if (cached?.tree) {
+    const paperMeta = cached.tree.source.paperMeta || {
+      title: cached.tree.root.title,
+      authors: [],
+      keywords: cached.tree.root.keywords || [],
+      tags: cached.tree.root.keywords || [],
+    };
     cached.tree.source = {
       ...cached.tree.source,
+      paperMeta,
       contentSource: cached.tree.source.contentSource || "cached-tree",
     };
     deps.onProgress?.({
@@ -193,8 +235,15 @@ export async function buildMindMapForItem(
   });
   const cached = await deps.readCache(zoteroItemID);
   if (cached?.tree) {
+    const paperMeta = cached.tree.source.paperMeta || {
+      title: cached.tree.root.title,
+      authors: [],
+      keywords: cached.tree.root.keywords || [],
+      tags: cached.tree.root.keywords || [],
+    };
     cached.tree.source = {
       ...cached.tree.source,
+      paperMeta,
       contentSource: cached.tree.source.contentSource || "cached-tree",
     };
     sessionTreeCache.set(zoteroItemID, cached.tree);
