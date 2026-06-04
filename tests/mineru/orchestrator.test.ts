@@ -11,7 +11,7 @@ describe("buildMindMapForItem", () => {
     clearMindMapSessionTree();
   });
 
-  it("returns cached tree without resolving the PDF attachment", async () => {
+  it("returns a semantic cached tree without resolving the PDF attachment", async () => {
     const deps = {
       resolveItemPDF: vi.fn(),
       readCache: vi.fn().mockResolvedValue({
@@ -26,7 +26,26 @@ describe("buildMindMapForItem", () => {
             id: "paper-root",
             type: "paper" as const,
             title: "Cached Title",
-            children: [],
+            children: [
+              {
+                id: "category-innovation",
+                type: "section" as const,
+                title: "创新点",
+                children: [],
+              },
+              {
+                id: "category-method",
+                type: "section" as const,
+                title: "主要方法",
+                children: [],
+              },
+              {
+                id: "category-conclusion",
+                type: "section" as const,
+                title: "主要结论",
+                children: [],
+              },
+            ],
           },
         },
       }),
@@ -82,6 +101,50 @@ describe("buildMindMapForItem", () => {
     expect(result.root.title).toBe("Title");
     expect(deps.parsePDFWithMinerU).not.toHaveBeenCalled();
     expect(result.source.contentSource).toBe("cached-markdown");
+  });
+
+  it("rebuilds a stale cached tree from cached markdown", async () => {
+    const deps = {
+      resolveItemPDF: vi.fn(),
+      readCache: vi.fn().mockResolvedValue({
+        markdownText:
+          "# Title\n\n## Abstract\n\nWe propose a new route.\n\n## Methods\n\nThe material was prepared hydrothermally.\n\n## Results\n\nPerformance improved.",
+        tree: {
+          version: "1.0" as const,
+          generatedAt: "2026-06-02T00:00:00.000Z",
+          source: {
+            zoteroItemID: 1,
+            contentSource: "cached-tree" as const,
+          },
+          root: {
+            id: "paper-root",
+            type: "paper" as const,
+            title: "Old Cached Title",
+            children: [
+              {
+                id: "old-section",
+                type: "section" as const,
+                title: "Results and Discussion",
+                children: [],
+              },
+            ],
+          },
+        },
+      }),
+      writeCache: vi.fn(),
+      parsePDFWithMinerU: vi.fn(),
+    };
+
+    const result = await buildMindMapForItem(1, deps);
+
+    expect(result.root.title).toBe("Title");
+    expect(result.root.children.map((node) => node.title)).toEqual([
+      "创新点",
+      "主要方法",
+      "主要结论",
+    ]);
+    expect(deps.resolveItemPDF).not.toHaveBeenCalled();
+    expect(deps.parsePDFWithMinerU).not.toHaveBeenCalled();
   });
 
   it("marks a fresh MinerU parse as the active source", async () => {
