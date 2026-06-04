@@ -4,6 +4,25 @@ import JSZip from "jszip";
 import { extractMarkdownFromMinerUZip } from "../../src/modules/mineru/zip";
 
 describe("extractMarkdownFromMinerUZip", () => {
+  it("extracts full.md when the host runtime has no setImmediate", async () => {
+    const zip = new JSZip();
+    zip.file("full.md", "# Parsed Markdown");
+    const bytes = await zip.generateAsync({ type: "uint8array" });
+    const originalSetImmediate = (globalThis as any).setImmediate;
+
+    try {
+      delete (globalThis as any).setImmediate;
+
+      await expect(extractMarkdownFromMinerUZip(bytes)).resolves.toBe(
+        "# Parsed Markdown",
+      );
+    } finally {
+      if (originalSetImmediate) {
+        (globalThis as any).setImmediate = originalSetImmediate;
+      }
+    }
+  });
+
   it("includes zip file names when full.md is missing", async () => {
     const zip = new JSZip();
     zip.file("auto/report.md", "# Alternative Markdown");
