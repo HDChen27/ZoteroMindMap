@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { renderMindMapShell } from "../../src/modules/ui/mindmap-render";
 
 describe("renderMindMapShell", () => {
-  it("renders the metadata sidebar and semantic branches", () => {
+  it("renders a two-column semantic summary without the node detail pane", () => {
     const html = renderMindMapShell({
       version: "1.0",
       generatedAt: "2026-06-04T00:00:00.000Z",
@@ -16,6 +16,7 @@ describe("renderMindMapShell", () => {
           year: "2026",
           keywords: ["zinc", "battery"],
           tags: ["锌电"],
+          publicationTitle: "Journal A",
         },
       },
       root: {
@@ -63,8 +64,12 @@ describe("renderMindMapShell", () => {
     });
 
     expect(html).toContain("Author A");
+    expect(html).toContain("Journal A");
+    expect(html).toContain("2026");
     expect(html).toContain("创新点");
     expect(html).toContain("主要方法");
     expect(html).toContain("主要结论");
+    expect(html).not.toContain("当前节点");
+    expect(html).not.toContain("Node Detail");
   });
 });

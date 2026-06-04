@@ -7,6 +7,7 @@ import type { ResolvedPDFAttachment } from "../zotero/item-resolver";
 import { getPaperMetadata } from "../zotero/paper-metadata";
 
 const sessionTreeCache = new Map<number, MindMapTree>();
+const SEMANTIC_SECTION_TITLES = ["创新点", "主要方法", "主要结论"];
 
 export interface MindMapBuildProgress {
   stage:
@@ -30,8 +31,69 @@ export function clearMindMapSessionTree(itemID?: number) {
   sessionTreeCache.delete(itemID);
 }
 
+function isSemanticSummaryTree(tree: MindMapTree) {
+  if (tree.source.contentSource === "metadata") {
+    return true;
+  }
+
+  const titles = tree.root.children.map((node) => node.title);
+  if (titles.length !== SEMANTIC_SECTION_TITLES.length) {
+    return false;
+  }
+
+  return SEMANTIC_SECTION_TITLES.every((title, index) => titles[index] === title);
+}
+
+function buildFallbackPaperMeta(tree: MindMapTree) {
+  return {
+    title: tree.root.title,
+    authors: [],
+    keywords: tree.root.keywords || [],
+    tags: tree.root.keywords || [],
+    year: undefined as string | undefined,
+    publicationTitle: undefined as string | undefined,
+    abstractNote: tree.root.summary,
+  };
+}
+
+function mergePaperMeta(
+  tree: MindMapTree,
+  fallback: ReturnType<typeof buildFallbackPaperMeta>,
+) {
+  const zoteroMeta =
+    typeof Zotero === "undefined" ? null : getPaperMetadata(tree.source.zoteroItemID);
+  if (!zoteroMeta) {
+    return tree.source.paperMeta || fallback;
+  }
+
+  return {
+    ...fallback,
+    ...tree.source.paperMeta,
+    ...zoteroMeta,
+    title: zoteroMeta.title || tree.source.paperMeta?.title || fallback.title,
+    authors: zoteroMeta.authors.length
+      ? zoteroMeta.authors
+      : (tree.source.paperMeta?.authors?.length ? tree.source.paperMeta.authors : fallback.authors),
+    keywords: zoteroMeta.keywords.length
+      ? zoteroMeta.keywords
+      : (tree.source.paperMeta?.keywords?.length ? tree.source.paperMeta.keywords : fallback.keywords),
+    tags: zoteroMeta.tags.length
+      ? zoteroMeta.tags
+      : (tree.source.paperMeta?.tags?.length ? tree.source.paperMeta.tags : fallback.tags),
+    publicationTitle:
+      zoteroMeta.publicationTitle ||
+      tree.source.paperMeta?.publicationTitle ||
+      fallback.publicationTitle,
+    year: zoteroMeta.year || tree.source.paperMeta?.year || fallback.year,
+    abstractNote:
+      zoteroMeta.abstractNote ||
+      tree.source.paperMeta?.abstractNote ||
+      fallback.abstractNote,
+  };
+}
+
 async function buildTreeFromMarkdown(
-  item: Pick<ResolvedPDFAttachment, "zoteroItemID" | "attachmentItemID">,
+  item: { zoteroItemID: number; attachmentItemID?: number },
   markdown: string,
   contentSource: NonNullable<MindMapTree["source"]["contentSource"]>,
   onProgress?: (event: MindMapBuildProgress) => void,
@@ -132,23 +194,43 @@ export async function buildMindMapForResolvedAttachment(
   });
   const cached = await deps.readAttachmentCache(cacheKey);
   if (cached?.tree) {
-    const paperMeta = cached.tree.source.paperMeta || {
-      title: cached.tree.root.title,
-      authors: [],
-      keywords: cached.tree.root.keywords || [],
-      tags: cached.tree.root.keywords || [],
+    if (isSemanticSummaryTree(cached.tree)) {
+      const fallbackMeta = buildFallbackPaperMeta(cached.tree);
+      cached.tree.source = {
+        ...cached.tree.source,
+        paperMeta: mergePaperMeta(cached.tree, fallbackMeta),
+        contentSource: cached.tree.source.contentSource || "cached-tree",
+      };
+      deps.onProgress?.({
+        stage: "done",
+        message: "已直接读取附件缓存中的思维导图",
+        progress: 1,
+      });
+      return cached.tree;
+    }
+
+    deps.onProgress?.({
+      stage: "build-ir",
+      message: "检测到旧版缓存，正在重建结构化摘要",
+      progress: 0.7,
+    });
+    const rebuilt = await buildTreeFromMarkdown(
+      item,
+      cached.markdownText,
+      "cached-markdown",
+      deps.onProgress,
+    );
+    const nextEntry = {
+      ...cached,
+      tree: rebuilt,
     };
-    cached.tree.source = {
-      ...cached.tree.source,
-      paperMeta,
-      contentSource: cached.tree.source.contentSource || "cached-tree",
-    };
+    await deps.writeAttachmentCache(cacheKey, nextEntry);
     deps.onProgress?.({
       stage: "done",
-      message: "已直接读取附件缓存中的思维导图",
+      message: "旧版缓存已重建为结构化摘要",
       progress: 1,
     });
-    return cached.tree;
+    return rebuilt;
   }
 
   deps.onProgress?.({
@@ -219,13 +301,16 @@ export async function buildMindMapForItem(
   },
 ): Promise<MindMapTree> {
   const sessionTree = sessionTreeCache.get(zoteroItemID);
-  if (sessionTree) {
+  if (sessionTree && isSemanticSummaryTree(sessionTree)) {
     deps.onProgress?.({
       stage: "done",
       message: "已复用当前会话中的思维导图",
       progress: 1,
     });
     return sessionTree;
+  }
+  if (sessionTree) {
+    sessionTreeCache.delete(zoteroItemID);
   }
 
   deps.onProgress?.({
@@ -235,24 +320,47 @@ export async function buildMindMapForItem(
   });
   const cached = await deps.readCache(zoteroItemID);
   if (cached?.tree) {
-    const paperMeta = cached.tree.source.paperMeta || {
-      title: cached.tree.root.title,
-      authors: [],
-      keywords: cached.tree.root.keywords || [],
-      tags: cached.tree.root.keywords || [],
-    };
-    cached.tree.source = {
-      ...cached.tree.source,
-      paperMeta,
-      contentSource: cached.tree.source.contentSource || "cached-tree",
-    };
-    sessionTreeCache.set(zoteroItemID, cached.tree);
+    if (isSemanticSummaryTree(cached.tree)) {
+      const fallbackMeta = buildFallbackPaperMeta(cached.tree);
+      cached.tree.source = {
+        ...cached.tree.source,
+        paperMeta: mergePaperMeta(cached.tree, fallbackMeta),
+        contentSource: cached.tree.source.contentSource || "cached-tree",
+      };
+      sessionTreeCache.set(zoteroItemID, cached.tree);
+      deps.onProgress?.({
+        stage: "done",
+        message: "已直接读取缓存中的思维导图",
+        progress: 1,
+      });
+      return cached.tree;
+    }
+
+    deps.onProgress?.({
+      stage: "build-ir",
+      message: "检测到旧版缓存，正在重建结构化摘要",
+      progress: 0.72,
+    });
+    const rebuilt = await buildTreeFromMarkdown(
+      {
+        zoteroItemID,
+        attachmentItemID: cached.tree.source.attachmentItemID,
+      },
+      cached.markdownText,
+      "cached-markdown",
+      deps.onProgress,
+    );
+    await deps.writeCache(zoteroItemID, {
+      ...cached,
+      tree: rebuilt,
+    });
+    sessionTreeCache.set(zoteroItemID, rebuilt);
     deps.onProgress?.({
       stage: "done",
-      message: "已直接读取缓存中的思维导图",
+      message: "旧版缓存已重建为结构化摘要",
       progress: 1,
     });
-    return cached.tree;
+    return rebuilt;
   }
 
   deps.onProgress?.({
