@@ -5,7 +5,13 @@ export interface ScrollPosition {
 
 export function captureScrollPositions(root: HTMLElement): Record<string, ScrollPosition> {
   const positions: Record<string, ScrollPosition> = {};
-  const elements = root.querySelectorAll<HTMLElement>("[data-scroll-id]");
+  const elements: HTMLElement[] = [];
+
+  if (root.dataset.scrollId) {
+    elements.push(root);
+  }
+
+  elements.push(...(Array.from(root.querySelectorAll("[data-scroll-id]")) as HTMLElement[]));
 
   for (const element of elements) {
     const key = element.dataset.scrollId;
@@ -26,7 +32,13 @@ export function restoreScrollPositions(
   root: HTMLElement,
   positions: Record<string, ScrollPosition>,
 ) {
-  const elements = root.querySelectorAll<HTMLElement>("[data-scroll-id]");
+  const elements: HTMLElement[] = [];
+
+  if (root.dataset.scrollId) {
+    elements.push(root);
+  }
+
+  elements.push(...(Array.from(root.querySelectorAll("[data-scroll-id]")) as HTMLElement[]));
 
   for (const element of elements) {
     const key = element.dataset.scrollId;

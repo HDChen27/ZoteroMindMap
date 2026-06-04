@@ -77,5 +77,14 @@ export interface MindMapTree {
     mineruTaskId?: string;
     markdownHash?: string;
     contentSource?: "mineru-markdown" | "cached-markdown" | "cached-tree" | "metadata";
+    paperMeta?: {
+      title: string;
+      authors: string[];
+      year?: string;
+      keywords: string[];
+      tags: string[];
+      publicationTitle?: string;
+      abstractNote?: string;
+    };
   };
 }

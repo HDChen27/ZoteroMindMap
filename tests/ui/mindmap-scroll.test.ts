@@ -18,6 +18,9 @@ describe("mindmap-scroll", () => {
       scrollLeft: 0,
     };
     const root = {
+      dataset: { scrollId: "root" },
+      scrollTop: 120,
+      scrollLeft: 8,
       querySelectorAll: () => [main, detail],
     };
 
@@ -34,6 +37,9 @@ describe("mindmap-scroll", () => {
       scrollLeft: 0,
     };
     const rerenderedRoot = {
+      dataset: { scrollId: "root" },
+      scrollTop: 0,
+      scrollLeft: 0,
       querySelectorAll: () => [nextMain, nextDetail],
     };
 
@@ -42,6 +48,7 @@ describe("mindmap-scroll", () => {
       positions,
     );
 
+    expect((positions as any).root.top).toBe(120);
     expect(nextMain.scrollTop).toBe(240);
     expect(nextMain.scrollLeft).toBe(16);
     expect(nextDetail.scrollTop).toBe(480);

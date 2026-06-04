@@ -3,45 +3,24 @@ import {
   extractMindMapHighlights,
   summarizeMindMapText,
 } from "../parser/mindmap-highlights";
-
-function creatorName(creator: {
-  name?: string;
-  firstName?: string;
-  lastName?: string;
-}): string {
-  return creator.name || [creator.firstName, creator.lastName].filter(Boolean).join(" ");
-}
-
-function cleanField(item: Zotero.Item, field: string): string {
-  return String(item.getField(field) || "").trim();
-}
+import { getPaperMetadata } from "./paper-metadata";
 
 export function buildMetadataMindMapTree(
   itemID: number,
   attachmentItemID?: number,
 ): MindMapTree {
-  const item = Zotero.Items.get(itemID);
-  if (!item) {
-    throw new Error(`Zotero item ${itemID} not found`);
-  }
-
-  const title = cleanField(item, "title") || `Item ${itemID}`;
-  const abstractNote = cleanField(item, "abstractNote");
-  const publicationTitle = cleanField(item, "publicationTitle");
-  const year = cleanField(item, "date").slice(0, 4);
-  const doi = cleanField(item, "DOI");
-  const creators = item.getCreators().map(creatorName).filter(Boolean);
-  const tags = item.getTags().map((tag) => tag.tag).filter(Boolean);
+  const metadata = getPaperMetadata(itemID);
+  const doi = String((Zotero.Items.get(itemID)?.getField?.("DOI") || "")).trim();
 
   const metadataLines = [
-    publicationTitle && `Journal: ${publicationTitle}`,
-    year && `Year: ${year}`,
+    metadata.publicationTitle && `Journal: ${metadata.publicationTitle}`,
+    metadata.year && `Year: ${metadata.year}`,
     doi && `DOI: ${doi}`,
-    creators.length && `Authors: ${creators.join(", ")}`,
+    metadata.authors.length && `Authors: ${metadata.authors.join(", ")}`,
   ].filter(Boolean) as string[];
 
-  const abstractHighlights = abstractNote
-    ? extractMindMapHighlights(abstractNote, 3)
+  const abstractHighlights = metadata.abstractNote
+    ? extractMindMapHighlights(metadata.abstractNote, 3)
     : [];
   const metadataHighlights = metadataLines.slice(0, 3);
 
@@ -52,22 +31,23 @@ export function buildMetadataMindMapTree(
       zoteroItemID: itemID,
       attachmentItemID,
       contentSource: "metadata",
+      paperMeta: metadata,
     },
     root: {
       id: "paper-root",
       type: "paper",
-      title,
+      title: metadata.title,
       summary:
-        summarizeMindMapText(abstractNote, 200) ||
+        summarizeMindMapText(metadata.abstractNote || "", 200) ||
         "Metadata-based fallback mind map",
       highlights: abstractHighlights,
-      keywords: tags.slice(0, 8),
+      keywords: metadata.tags.slice(0, 8),
       children: [
         {
           id: "section-abstract",
           type: "section",
           title: "Abstract",
-          summary: summarizeMindMapText(abstractNote, 180),
+          summary: summarizeMindMapText(metadata.abstractNote || "", 180),
           highlights: abstractHighlights,
           children: abstractHighlights.map((highlight, index) => ({
             id: `insight-abstract-${index}`,

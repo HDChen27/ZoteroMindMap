@@ -1,6 +1,7 @@
 import { markdownToPaperIR } from "../parser/markdown-to-ir";
 import { paperIRToMindMapTree } from "../parser/ir-to-mindmap";
 import type { MindMapTree } from "../domain/types";
+import { getPaperMetadata } from "../zotero/paper-metadata";
 import {
   getMindMapCacheDir,
   getMindMapCachePath,
@@ -143,7 +144,7 @@ function rebuildTree(key: MindMapCacheKey, entry: MindMapCacheEntry) {
         zoteroItemID: key.zoteroItemID,
         attachmentItemID:
           existingSource.attachmentItemID ?? key.attachmentItemID,
-      });
+      }, getPaperMetadata(key.zoteroItemID));
 
       tree.source = {
         ...tree.source,
