@@ -1,19 +1,19 @@
 export function renderSettingsStyles() {
   return `
-    <style>
+    <html:style>
       .zmm-settings-root {
         display:block;
         width:100%;
-        max-width:none;
-        margin:0;
-        padding:4px 12px 14px;
+        max-width:900px;
+        margin:0 auto;
+        padding:8px 0 18px;
         box-sizing:border-box;
       }
 
       .zmm-settings-head {
-        margin:0 0 10px;
+        margin:0 0 18px;
         font-size:18px;
-        font-weight:600;
+        font-weight:400;
         line-height:1.3;
       }
 
@@ -26,27 +26,34 @@ export function renderSettingsStyles() {
       .zmm-settings-tabs {
         display:flex;
         gap:4px;
-        padding:4px;
-        border-radius:12px;
-        background:#e5e7eb;
+        margin:0 0 18px;
+        padding:3px;
+        border-radius:8px;
+        background:color-mix(in srgb, currentColor 12%, Field);
+        position:sticky;
+        top:0;
+        z-index:100;
       }
 
       .zmm-settings-tab {
         flex:1;
-        min-height:36px;
+        min-height:30px;
+        margin:0;
+        padding:6px 0;
         border:none;
-        border-radius:10px;
+        border-radius:6px;
         background:transparent;
-        color:#4b5563;
-        font-size:14px;
-        font-weight:600;
+        color:var(--fill-secondary, #666);
+        font-size:12px;
+        font-weight:500;
         cursor:pointer;
       }
 
       .zmm-settings-tab.is-active {
-        background:#ffffff;
-        color:#111827;
-        box-shadow:0 1px 2px rgba(15,23,42,0.08);
+        background:Field;
+        color:FieldText;
+        font-weight:700;
+        box-shadow:0 1px 4px rgba(0,0,0,0.12);
       }
 
       .zmm-settings-panel {
@@ -63,38 +70,46 @@ export function renderSettingsStyles() {
       .zmm-pref-card {
         display:block;
         width:100%;
-        border:1px solid #e5e7eb;
-        border-radius:10px;
-        padding:12px;
+        border:1px solid var(--stroke-secondary, #c8c8c8);
+        border-radius:8px;
+        padding:0;
         box-sizing:border-box;
-        background:#ffffff;
+        background:Field;
+        overflow:hidden;
+      }
+
+      .zmm-pref-card {
+        padding:12px;
       }
 
       .zmm-settings-provider-title {
-        margin:0 0 12px;
-        font-size:14px;
+        margin:0;
+        padding:8px 12px;
+        border-bottom:1px solid var(--stroke-secondary, #c8c8c8);
+        font-size:13px;
         font-weight:700;
-        color:#111827;
+        color:FieldText;
       }
 
       .zmm-settings-provider-body {
         display:flex;
         flex-direction:column;
-        gap:10px;
+        gap:14px;
+        padding:14px;
       }
 
       .zmm-settings-field {
         display:flex;
         flex-direction:column;
-        gap:6px;
+        gap:4px;
       }
 
       .zmm-settings-label,
       .zmm-pref-label {
         display:block;
-        font-size:14px;
+        font-size:12px;
         font-weight:600;
-        color:#111827;
+        color:var(--fill-primary, inherit);
       }
 
       .zmm-settings-input,
@@ -104,28 +119,32 @@ export function renderSettingsStyles() {
         width:100%;
         box-sizing:border-box;
         border:1px solid #d1d5db;
-        border-radius:8px;
-        background:#ffffff;
+        border-radius:6px;
+        background:Field;
+        color:FieldText;
       }
 
       .zmm-settings-input,
       .zmm-pref-input,
       .zmm-mgr-tag-search {
-        min-height:34px;
-        padding:0 10px;
-        font-size:13px;
+        height:28px;
+        min-height:28px;
+        margin:0;
+        padding:4px 8px;
+        font-size:12px;
+        line-height:18px;
       }
 
       .zmm-settings-static {
-        min-height:34px;
+        min-height:28px;
         display:flex;
         align-items:center;
-        padding:0 10px;
+        padding:0 8px;
         border:1px solid #d1d5db;
-        border-radius:8px;
-        color:#111827;
-        background:#f9fafb;
-        font-size:13px;
+        border-radius:6px;
+        color:FieldText;
+        background:Field;
+        font-size:12px;
         box-sizing:border-box;
       }
 
@@ -142,16 +161,16 @@ export function renderSettingsStyles() {
       .zmm-settings-btn,
       .zmm-pref-btn {
         min-height:30px;
-        border-radius:8px;
+        border-radius:5px;
         cursor:pointer;
-        font-size:13px;
-        font-weight:600;
+        font-size:12px;
+        font-weight:500;
       }
 
       .zmm-settings-icon-btn {
-        width:36px;
+        width:32px;
         border:1px solid #d1d5db;
-        background:#ffffff;
+        background:Field;
         color:#374151;
         flex:0 0 auto;
       }
@@ -159,8 +178,8 @@ export function renderSettingsStyles() {
       .zmm-settings-btn,
       .zmm-pref-btn {
         border:1px solid #2563eb;
-        padding:0 12px;
-        background:#eff6ff;
+        padding:0 10px;
+        background:transparent;
         color:#1d4ed8;
       }
 
@@ -179,7 +198,7 @@ export function renderSettingsStyles() {
       .zmm-settings-status,
       .zmm-pref-conn-status,
       .zmm-pref-sub {
-        font-size:13px;
+        font-size:11.5px;
         line-height:1.4;
       }
 
@@ -196,9 +215,9 @@ export function renderSettingsStyles() {
         display:inline-flex;
         align-items:center;
         gap:8px;
-        font-size:13px;
+        font-size:12px;
         font-weight:600;
-        color:#111827;
+        color:var(--fill-primary, inherit);
       }
 
       .zmm-pref-progress-line {
@@ -356,6 +375,6 @@ export function renderSettingsStyles() {
         background:#eff6ff;
         color:#1d4ed8;
       }
-    </style>
+    </html:style>
   `;
 }

@@ -21,6 +21,7 @@ describe("renderSettingsPage", () => {
 
     expect(html).toContain('data-tab="summary-endpoint"');
     expect(html).toContain('data-tab="mineru"');
+    expect(html).toContain("<html:button");
     expect(html).not.toContain("自定义");
     expect(html).not.toContain(">Agent<");
   });
@@ -49,6 +50,7 @@ describe("renderSettingsPage", () => {
     expect(html).toContain("启用 Hybrid 总结增强");
     expect(html).toContain("失败时回退到规则版");
     expect(html).toContain(">测试<");
+    expect(html).toContain("<html:input");
     expect(html).not.toContain("每个服务商有一个认证模式");
     expect(html).toContain('checked="checked"');
     expect(html).toContain('hidden="hidden"');

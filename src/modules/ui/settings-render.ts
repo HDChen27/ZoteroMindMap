@@ -37,113 +37,113 @@ function toneColor(tone: Tone) {
 
 function renderField(label: string, control: string) {
   return `
-    <div class="zmm-settings-field">
-      <label class="zmm-settings-label">${label}</label>
+    <html:div class="zmm-settings-field">
+      <html:label class="zmm-settings-label">${label}</html:label>
       ${control}
-    </div>
+    </html:div>
   `;
 }
 
 export function renderSettingsPage(state: SettingsPageState) {
   return `
-    <div class="zmm-settings-shell">
-      <div class="zmm-settings-tabs">
-        <button class="zmm-settings-tab is-active" type="button" data-tab="summary-endpoint">API 接入点</button>
-        <button class="zmm-settings-tab" type="button" data-tab="mineru">MinerU</button>
-      </div>
+    <html:div class="zmm-settings-shell">
+      <html:div class="zmm-settings-tabs">
+        <html:button class="zmm-settings-tab is-active" type="button" data-tab="summary-endpoint">API 接入点</html:button>
+        <html:button class="zmm-settings-tab" type="button" data-tab="mineru">MinerU</html:button>
+      </html:div>
 
-      <section class="zmm-settings-panel" data-panel="summary-endpoint">
-        <div class="zmm-settings-provider-card">
-          <div class="zmm-settings-provider-title">DeepSeek</div>
-          <div class="zmm-settings-provider-body">
+      <html:section class="zmm-settings-panel" data-panel="summary-endpoint">
+        <html:div class="zmm-settings-provider-card">
+          <html:div class="zmm-settings-provider-title">DeepSeek</html:div>
+          <html:div class="zmm-settings-provider-body">
             ${renderField(
               "认证模式",
-              '<div class="zmm-settings-static">API 密钥</div>',
+              '<html:div class="zmm-settings-static">API 密钥</html:div>',
             )}
             ${renderField(
               "服务商",
-              '<div class="zmm-settings-static">DeepSeek</div>',
+              '<html:div class="zmm-settings-static">DeepSeek</html:div>',
             )}
             ${renderField(
               "API URL",
-              `<input class="zmm-settings-input" id="zmm-summary-api-url" type="text" value="${escapeHtml(
+              `<html:input class="zmm-settings-input" id="zmm-summary-api-url" type="text" value="${escapeHtml(
                 state.apiUrl,
-              )}" />`,
+              )}"></html:input>`,
             )}
             ${renderField(
               "API 密钥",
               `
-              <div class="zmm-settings-secret-row">
-                <input class="zmm-settings-input" id="zmm-summary-api-key" type="password" value="${escapeHtml(
+              <html:div class="zmm-settings-secret-row">
+                <html:input class="zmm-settings-input" id="zmm-summary-api-key" type="password" value="${escapeHtml(
                   state.apiKey,
-                )}" />
-                <button class="zmm-settings-icon-btn" type="button" id="zmm-summary-toggle-key" aria-label="显示或隐藏 API 密钥">◉</button>
-              </div>`,
+                )}"></html:input>
+                <html:button class="zmm-settings-icon-btn" type="button" id="zmm-summary-toggle-key" aria-label="显示或隐藏 API 密钥">◉</html:button>
+              </html:div>`,
             )}
             ${renderField(
               "模型名称",
-              `<input class="zmm-settings-input" id="zmm-summary-model" type="text" value="${escapeHtml(
+              `<html:input class="zmm-settings-input" id="zmm-summary-model" type="text" value="${escapeHtml(
                 state.model,
-              )}" />`,
+              )}"></html:input>`,
             )}
 
-            <div class="zmm-settings-actions">
-              <button class="zmm-settings-btn" type="button" id="zmm-summary-test">测试</button>
-              <span id="zmm-summary-test-status" class="zmm-settings-status" style="color:${toneColor(
+            <html:div class="zmm-settings-actions">
+              <html:button class="zmm-settings-btn" type="button" id="zmm-summary-test">测试</html:button>
+              <html:span id="zmm-summary-test-status" class="zmm-settings-status" style="color:${toneColor(
                 state.connectionStatusTone,
-              )};">${escapeHtml(state.connectionStatusText)}</span>
-            </div>
+              )};">${escapeHtml(state.connectionStatusText)}</html:span>
+            </html:div>
 
-            <div class="zmm-settings-grid">
-              <label class="zmm-settings-checkbox"><input id="zmm-summary-hybrid-enabled" type="checkbox" ${boolAttr(
+            <html:div class="zmm-settings-grid">
+              <html:label class="zmm-settings-checkbox"><html:input id="zmm-summary-hybrid-enabled" type="checkbox" ${boolAttr(
                 "checked",
                 state.hybridEnabled,
-              )} />启用 Hybrid 总结增强</label>
-              <label class="zmm-settings-checkbox"><input id="zmm-summary-fallback-enabled" type="checkbox" ${boolAttr(
+              )}></html:input>启用 Hybrid 总结增强</html:label>
+              <html:label class="zmm-settings-checkbox"><html:input id="zmm-summary-fallback-enabled" type="checkbox" ${boolAttr(
                 "checked",
                 state.fallbackToRule,
-              )} />失败时回退到规则版</label>
-            </div>
+              )}></html:input>失败时回退到规则版</html:label>
+            </html:div>
 
-            <div class="zmm-settings-grid zmm-settings-grid-fields">
+            <html:div class="zmm-settings-grid zmm-settings-grid-fields">
               ${renderField(
                 "温度",
-                `<input class="zmm-settings-input" id="zmm-summary-temperature" type="text" value="${escapeHtml(
+                `<html:input class="zmm-settings-input" id="zmm-summary-temperature" type="text" value="${escapeHtml(
                   state.temperature,
-                )}" />`,
+                )}"></html:input>`,
               )}
               ${renderField(
                 "最大 Token 数",
-                `<input class="zmm-settings-input" id="zmm-summary-max-output-tokens" type="text" value="${escapeHtml(
+                `<html:input class="zmm-settings-input" id="zmm-summary-max-output-tokens" type="text" value="${escapeHtml(
                   state.maxOutputTokens,
-                )}" />`,
+                )}"></html:input>`,
               )}
               ${renderField(
                 "最大送模字符数",
-                `<input class="zmm-settings-input" id="zmm-summary-max-input-chars" type="text" value="${escapeHtml(
+                `<html:input class="zmm-settings-input" id="zmm-summary-max-input-chars" type="text" value="${escapeHtml(
                   state.maxInputChars,
-                )}" />`,
+                )}"></html:input>`,
               )}
               ${renderField(
                 "每类最多输出几点",
-                `<input class="zmm-settings-input" id="zmm-summary-max-points" type="text" value="${escapeHtml(
+                `<html:input class="zmm-settings-input" id="zmm-summary-max-points" type="text" value="${escapeHtml(
                   state.maxPointsPerCategory,
-                )}" />`,
+                )}"></html:input>`,
               )}
               ${renderField(
                 "每类最多送入证据数",
-                `<input class="zmm-settings-input" id="zmm-summary-max-evidence" type="text" value="${escapeHtml(
+                `<html:input class="zmm-settings-input" id="zmm-summary-max-evidence" type="text" value="${escapeHtml(
                   state.maxEvidencePerCategory,
-                )}" />`,
+                )}"></html:input>`,
               )}
-            </div>
-          </div>
-        </div>
-      </section>
+            </html:div>
+          </html:div>
+        </html:div>
+      </html:section>
 
-      <section class="zmm-settings-panel" data-panel="mineru" hidden="hidden">
-        <div id="zmm-mineru-settings-mount"></div>
-      </section>
-    </div>
+      <html:section class="zmm-settings-panel" data-panel="mineru" hidden="hidden">
+        <html:div id="zmm-mineru-settings-mount"></html:div>
+      </html:section>
+    </html:div>
   `;
 }
