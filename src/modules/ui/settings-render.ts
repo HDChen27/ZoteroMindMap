@@ -54,7 +54,10 @@ export function renderSettingsPage(_state: SettingsPageState) {
               '<html:span class="zmm-control-mount" id="zmm-summary-model-mount"></html:span>',
             )}
 
-            <html:div class="zmm-settings-actions" id="zmm-summary-actions-mount"></html:div>
+            <html:div class="zmm-settings-actions">
+              <html:span id="zmm-summary-test-button-mount"></html:span>
+              <html:span id="zmm-summary-test-status-mount"></html:span>
+            </html:div>
 
             <html:div class="zmm-settings-grid">
               <html:span class="zmm-control-mount" id="zmm-summary-hybrid-mount"></html:span>
