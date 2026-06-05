@@ -15,6 +15,7 @@ import { renderSettingsStyles } from "./settings-styles";
 
 const TAB_BUTTON_SELECTOR = "[data-tab]";
 const PANEL_SELECTOR = "[data-panel]";
+const HTML_NS = "http://www.w3.org/1999/xhtml";
 
 function getRoot(window: Window) {
   return window.document.getElementById("zmm-settings-root");
@@ -205,14 +206,10 @@ function bindMinerUEvents(window: Window) {
   });
 }
 
-export async function initSettingsPage(window: Window) {
-  const root = getRoot(window);
-  if (!root) return;
-
-  const summary = getSummaryPrefs();
-  root.innerHTML = `
-    ${renderSettingsStyles()}
-    <div class="zmm-settings-root">
+export function renderSettingsRootHTML(summary: ReturnType<typeof getSummaryPrefs>) {
+  return `
+    <div xmlns="${HTML_NS}" class="zmm-settings-root">
+      ${renderSettingsStyles()}
       <h2 class="zmm-settings-head">ZoteroMindMap</h2>
       ${renderSettingsPage({
         ...summary,
@@ -221,6 +218,14 @@ export async function initSettingsPage(window: Window) {
       })}
     </div>
   `;
+}
+
+export async function initSettingsPage(window: Window) {
+  const root = getRoot(window);
+  if (!root) return;
+
+  const summary = getSummaryPrefs();
+  root.innerHTML = renderSettingsRootHTML(summary);
 
   const mineruMount = window.document.getElementById("zmm-mineru-settings-mount");
   if (mineruMount) {
