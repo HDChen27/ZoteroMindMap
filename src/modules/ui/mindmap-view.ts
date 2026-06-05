@@ -221,7 +221,7 @@ export function createMindMapWindowController(options: {
         maxHeight: "calc(100vh - 32px)",
         minWidth: "320px",
         minHeight: "320px",
-        overflow: "auto",
+        overflow: "hidden",
       },
     })
     .setDialogData(dialogData);
