@@ -166,7 +166,7 @@ function renderStyles(): string {
         height: 100%;
         min-width: 0;
         min-height: 0;
-        overflow: auto;
+        overflow: hidden;
       }
 
       .zmm-shell {
@@ -185,6 +185,7 @@ function renderStyles(): string {
       }
 
       .zmm-panel {
+        box-sizing: border-box;
         min-width: 0;
         min-height: 0;
         height: 100%;

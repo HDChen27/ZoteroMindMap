@@ -121,4 +121,32 @@ describe("renderMindMapShell", () => {
     expect(html).not.toContain('data-action="toggle-sidebar"');
     expect(html).not.toContain("data-sidebar-open");
   });
+
+  it("uses a single inner scroll layer without panel overflow from box sizing", () => {
+    const html = renderMindMapShell({
+      version: "1.0",
+      generatedAt: "2026-06-04T00:00:00.000Z",
+      source: {
+        zoteroItemID: 1,
+        contentSource: "cached-markdown",
+        paperMeta: {
+          title: "Paper A",
+          authors: ["Author A"],
+        },
+      },
+      root: {
+        id: "paper-root",
+        type: "paper",
+        title: "Paper A",
+        children: [],
+        anchor: { zoteroItemID: 1 },
+        meta: { generatedBy: "rule" },
+      },
+    });
+
+    expect(html).toContain("#mindmap-root");
+    expect(html).toContain("overflow: hidden;");
+    expect(html).toContain(".zmm-panel");
+    expect(html).toContain("box-sizing: border-box;");
+  });
 });
