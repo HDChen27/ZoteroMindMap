@@ -71,7 +71,6 @@ describe("renderMindMapShell", () => {
     expect(html).toContain("主要结论");
     expect(html).toContain("锌电");
     expect(html).toContain("综述");
-    expect(html).toContain('data-action="toggle-sidebar"');
     expect(html).not.toContain(">Title<");
     expect(html).not.toContain("Main summary");
     expect(html).not.toContain(">Tags<");
@@ -90,7 +89,7 @@ describe("renderMindMapShell", () => {
     expect(authorIndex).toBeGreaterThan(yearIndex);
   });
 
-  it("renders a collapsible sidebar state", () => {
+  it("renders a stable two-column layout without toolbar or drawer state", () => {
     const html = renderMindMapShell(
       {
         version: "1.0",
@@ -114,12 +113,12 @@ describe("renderMindMapShell", () => {
           anchor: { zoteroItemID: 1 },
           meta: { generatedBy: "rule" },
         },
-      },
-      { sidebarOpen: false },
+      }
     );
 
-    expect(html).toContain('data-sidebar-open="false"');
-    expect(html).toContain('aria-expanded="false"');
-    expect(html).toContain('aria-label="展开左侧信息栏"');
+    expect(html).toContain('class="zmm-shell"');
+    expect(html).not.toContain("zmm-toolbar");
+    expect(html).not.toContain('data-action="toggle-sidebar"');
+    expect(html).not.toContain("data-sidebar-open");
   });
 });

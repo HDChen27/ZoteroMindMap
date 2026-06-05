@@ -5,11 +5,7 @@ import {
   captureScrollPositions,
   restoreScrollPositions,
 } from "./mindmap-scroll";
-import {
-  selectMindMapNode,
-  setMindMapSidebarOpen,
-  viewState,
-} from "./view-state";
+import { selectMindMapNode, viewState } from "./view-state";
 
 const MAX_DEBUG_LOGS = 120;
 
@@ -80,7 +76,6 @@ export function createMindMapWindowController(options: {
       root.innerHTML = renderMindMapShell(state.tree, {
         debugLogs: state.loading.logs,
         showDebug: state.loading.showDebug,
-        sidebarOpen: viewState.sidebarOpen,
       });
       restoreScrollPositions(root, scrollPositions);
       return;
@@ -153,20 +148,10 @@ export function createMindMapWindowController(options: {
     render();
   };
 
-  const handleSidebarToggle = () => {
-    setMindMapSidebarOpen(!viewState.sidebarOpen);
-    render();
-  };
-
-  const closestDataElement = (
-    start: EventTarget | null,
-    attribute: "action" | "nodeId",
-  ) => {
-    const dataAttribute =
-      attribute === "nodeId" ? "data-node-id" : "data-action";
+  const closestNodeElement = (start: EventTarget | null) => {
     let element = start as Element | null;
     while (element && element !== root) {
-      if (element.getAttribute(dataAttribute)) {
+      if (element.getAttribute("data-node-id")) {
         return element;
       }
       element = element.parentElement;
@@ -181,14 +166,7 @@ export function createMindMapWindowController(options: {
 
     root.dataset.mindmapBound = "true";
     root.addEventListener("click", (event: MouseEvent) => {
-      const actionElement = closestDataElement(event.target, "action");
-      if (actionElement?.getAttribute("data-action") === "toggle-sidebar") {
-        event.preventDefault();
-        handleSidebarToggle();
-        return;
-      }
-
-      const nodeElement = closestDataElement(event.target, "nodeId");
+      const nodeElement = closestNodeElement(event.target);
       const nodeId = nodeElement?.getAttribute("data-node-id");
       if (!nodeId) {
         return;
@@ -201,14 +179,7 @@ export function createMindMapWindowController(options: {
         return;
       }
 
-      const actionElement = closestDataElement(event.target, "action");
-      if (actionElement?.getAttribute("data-action") === "toggle-sidebar") {
-        event.preventDefault();
-        handleSidebarToggle();
-        return;
-      }
-
-      const nodeElement = closestDataElement(event.target, "nodeId");
+      const nodeElement = closestNodeElement(event.target);
       const nodeId = nodeElement?.getAttribute("data-node-id");
       if (!nodeId) {
         return;
