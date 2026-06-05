@@ -47,12 +47,14 @@ describe("renderSettingsPage", () => {
     expect(html).toContain("模型名称");
     expect(html).toContain('id="zmm-summary-api-url-mount"');
     expect(html).toContain('id="zmm-summary-api-key-mount"');
-    expect(html).toContain('id="zmm-summary-actions-mount"');
+    expect(html).toContain('id="zmm-summary-test-button-mount"');
+    expect(html).toContain('id="zmm-summary-test-status-mount"');
     expect(html).toContain('id="zmm-summary-hybrid-mount"');
     expect(html).not.toContain("<html:input");
+    expect(html).not.toContain("zmm-summary-toggle-key");
     expect(html).not.toContain("每个服务商有一个认证模式");
     expect(html).toContain('hidden="hidden"');
     expect(html).not.toContain(' type="checkbox" checked />');
-    expect(html).not.toContain(" data-panel=\"mineru\" hidden>");
+    expect(html).not.toContain(' data-panel="mineru" hidden>');
   });
 });

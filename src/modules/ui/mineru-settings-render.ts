@@ -1,23 +1,15 @@
 export function renderMinerUSettingsPanel() {
   return `
     <html:div class="zmm-pref-card">
-      <html:label class="zmm-settings-checkbox">
-        <html:input id="zmm-mineru-enabled" type="checkbox"></html:input>
-        启用 MinerU 解析
-      </html:label>
+      <html:div id="zmm-mineru-enabled-mount"></html:div>
 
       <html:label class="zmm-pref-label" for="zmm-mineru-api-key">API 密钥</html:label>
-      <html:input
-        class="zmm-pref-input"
-        type="password"
-        id="zmm-mineru-api-key"
-        placeholder="sk-..."
-      ></html:input>
+      <html:div id="zmm-mineru-api-key-mount"></html:div>
       <html:p class="zmm-pref-sub">使用自己的密钥，直连 mineru.net。</html:p>
 
       <html:div class="zmm-pref-actions">
-        <html:button class="zmm-pref-btn" type="button" id="zmm-mineru-test-connection">测试连接</html:button>
-        <html:span id="zmm-mineru-test-status" class="zmm-pref-conn-status"></html:span>
+        <html:span id="zmm-mineru-test-button-mount"></html:span>
+        <html:span id="zmm-mineru-test-status-mount"></html:span>
       </html:div>
     </html:div>
 
@@ -36,9 +28,9 @@ export function renderMinerUSettingsPanel() {
       </html:div>
       <html:p class="zmm-pref-sub" id="zmm-mineru-mgr-status">准备就绪</html:p>
       <html:div class="zmm-pref-actions">
-        <html:button class="zmm-pref-btn" type="button" id="zmm-mineru-mgr-start">立即同步缓存</html:button>
-        <html:button class="zmm-pref-btn secondary" type="button" id="zmm-mineru-mgr-repair">修复缓存</html:button>
-        <html:button class="zmm-pref-btn danger" type="button" id="zmm-mineru-mgr-clear">删除所有缓存</html:button>
+        <html:span id="zmm-mineru-mgr-start-mount"></html:span>
+        <html:span id="zmm-mineru-mgr-repair-mount"></html:span>
+        <html:span id="zmm-mineru-mgr-clear-mount"></html:span>
       </html:div>
       <html:div class="zmm-mgr-shell" style="margin-top:10px;">
         <html:div class="zmm-mgr-sidebar">
@@ -50,7 +42,7 @@ export function renderMinerUSettingsPanel() {
             <html:div class="zmm-mgr-side-title">标签</html:div>
             <html:div id="zmm-mineru-mgr-tag-stats"></html:div>
             <html:div class="zmm-mgr-tags" id="zmm-mineru-mgr-tags"></html:div>
-            <html:input class="zmm-mgr-tag-search" type="text" id="zmm-mineru-mgr-tag-query" placeholder="筛选标签"></html:input>
+            <html:div id="zmm-mineru-mgr-tag-query-mount"></html:div>
           </html:div>
         </html:div>
         <html:div class="zmm-mgr-main">
@@ -64,15 +56,10 @@ export function renderMinerUSettingsPanel() {
         </html:div>
       </html:div>
       <html:div class="zmm-pref-actions">
-        <html:button class="zmm-pref-btn secondary" type="button" id="zmm-mineru-mgr-copy-log">复制调试日志</html:button>
-        <html:button class="zmm-pref-btn secondary" type="button" id="zmm-mineru-mgr-clear-log">清空日志</html:button>
+        <html:span id="zmm-mineru-mgr-copy-log-mount"></html:span>
+        <html:span id="zmm-mineru-mgr-clear-log-mount"></html:span>
       </html:div>
-      <html:textarea
-        id="zmm-mineru-mgr-debug-log"
-        class="zmm-debug-log"
-        readonly="readonly"
-        placeholder="解析时会在这里输出 MinerU 调试日志。"
-      ></html:textarea>
+      <html:div id="zmm-mineru-mgr-debug-log-mount"></html:div>
     </html:div>
   `;
 }

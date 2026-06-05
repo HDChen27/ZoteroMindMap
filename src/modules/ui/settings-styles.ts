@@ -104,6 +104,12 @@ export function renderSettingsStyles() {
         gap:4px;
       }
 
+      .zmm-control-mount,
+      [id$="-mount"] {
+        display:block;
+        min-width:0;
+      }
+
       .zmm-settings-label,
       .zmm-pref-label {
         display:block;
