@@ -15,7 +15,7 @@ describe("renderMindMapShell", () => {
           authors: ["Author A"],
           year: "2026",
           keywords: ["zinc", "battery"],
-          tags: ["锌电"],
+          tags: ["锌电", "综述"],
           publicationTitle: "Journal A",
         },
       },
@@ -69,7 +69,10 @@ describe("renderMindMapShell", () => {
     expect(html).toContain("创新点");
     expect(html).toContain("主要方法");
     expect(html).toContain("主要结论");
+    expect(html).toContain("锌电");
+    expect(html).toContain("综述");
     expect(html).not.toContain(">Title<");
+    expect(html).not.toContain("Main summary");
     expect(html).not.toContain("Journal: Journal A");
     expect(html).not.toContain("Year: 2026");
     expect(html).not.toContain("Keywords: zinc");
