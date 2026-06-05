@@ -208,15 +208,15 @@ function bindMinerUEvents(window: Window) {
 
 export function renderSettingsRootHTML(summary: ReturnType<typeof getSummaryPrefs>) {
   return `
-    <div xmlns="${HTML_NS}" class="zmm-settings-root">
+    <html:div xmlns:html="${HTML_NS}" class="zmm-settings-root">
       ${renderSettingsStyles()}
-      <h2 class="zmm-settings-head">ZoteroMindMap</h2>
+      <html:h2 class="zmm-settings-head">ZoteroMindMap</html:h2>
       ${renderSettingsPage({
         ...summary,
         connectionStatusText: "",
         connectionStatusTone: "idle",
       })}
-    </div>
+    </html:div>
   `;
 }
 
