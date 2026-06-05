@@ -158,6 +158,22 @@ export function createMindMapWindowController(options: {
     render();
   };
 
+  const closestDataElement = (
+    start: EventTarget | null,
+    attribute: "action" | "nodeId",
+  ) => {
+    const dataAttribute =
+      attribute === "nodeId" ? "data-node-id" : "data-action";
+    let element = start as Element | null;
+    while (element && element !== root) {
+      if (element.getAttribute(dataAttribute)) {
+        return element;
+      }
+      element = element.parentElement;
+    }
+    return null;
+  };
+
   const bindRootEvents = () => {
     if (!root || root.dataset.mindmapBound === "true") {
       return;
@@ -165,39 +181,41 @@ export function createMindMapWindowController(options: {
 
     root.dataset.mindmapBound = "true";
     root.addEventListener("click", (event: MouseEvent) => {
-      const target = event.target as HTMLElement | null;
-      const actionElement = target?.closest("[data-action]") as
-        | HTMLElement
-        | null;
-      if (actionElement?.dataset.action === "toggle-sidebar") {
+      const actionElement = closestDataElement(event.target, "action");
+      if (actionElement?.getAttribute("data-action") === "toggle-sidebar") {
+        event.preventDefault();
         handleSidebarToggle();
         return;
       }
 
-      const nodeElement = target?.closest("[data-node-id]") as
-        | HTMLElement
-        | null;
-      if (!nodeElement?.dataset.nodeId) {
+      const nodeElement = closestDataElement(event.target, "nodeId");
+      const nodeId = nodeElement?.getAttribute("data-node-id");
+      if (!nodeId) {
         return;
       }
 
-      handleNodeSelection(nodeElement.dataset.nodeId);
+      handleNodeSelection(nodeId);
     });
     root.addEventListener("keydown", (event: KeyboardEvent) => {
       if (event.key !== "Enter" && event.key !== " ") {
         return;
       }
 
-      const target = event.target as HTMLElement | null;
-      const nodeElement = target?.closest("[data-node-id]") as
-        | HTMLElement
-        | null;
-      if (!nodeElement?.dataset.nodeId) {
+      const actionElement = closestDataElement(event.target, "action");
+      if (actionElement?.getAttribute("data-action") === "toggle-sidebar") {
+        event.preventDefault();
+        handleSidebarToggle();
+        return;
+      }
+
+      const nodeElement = closestDataElement(event.target, "nodeId");
+      const nodeId = nodeElement?.getAttribute("data-node-id");
+      if (!nodeId) {
         return;
       }
 
       event.preventDefault();
-      handleNodeSelection(nodeElement.dataset.nodeId);
+      handleNodeSelection(nodeId);
     });
   };
 

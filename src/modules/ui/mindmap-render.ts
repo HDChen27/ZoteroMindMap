@@ -160,11 +160,7 @@ function renderTreeCanvas(tree: MindMapTree, selectedNodeId: string): string {
 
 function renderSidebarIcon(): string {
   return `
-    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" style="display:block;">
-      <rect x="2" y="2.5" width="3" height="13" rx="1.5" fill="currentColor" opacity="0.92"></rect>
-      <rect x="7" y="4.25" width="9" height="2.25" rx="1.125" fill="currentColor"></rect>
-      <rect x="7" y="11.5" width="9" height="2.25" rx="1.125" fill="currentColor"></rect>
-    </svg>
+    <span class="zmm-sidebar-icon" aria-hidden="true"><span class="zmm-sidebar-icon-rail"></span><span class="zmm-sidebar-icon-lines"><span></span><span></span></span></span>
   `;
 }
 
@@ -183,13 +179,13 @@ function renderStyles(): string {
         display: grid;
         position: relative;
         grid-template-rows: auto minmax(0, 1fr);
-        gap: 12px;
+        gap: 8px;
         width: 100%;
         height: 100%;
         min-width: 0;
         min-height: 100%;
         box-sizing: border-box;
-        padding: 16px;
+        padding: 10px 16px 16px;
         font: 13px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
         background: radial-gradient(circle at top left, #f1f5ff 0%, #f8fafc 32%, #ffffff 100%);
         color: #0f172a;
@@ -200,10 +196,10 @@ function renderStyles(): string {
         align-items:center;
         gap:12px;
         min-width:0;
-        min-height:56px;
-        padding:10px 12px;
+        min-height:42px;
+        padding:5px 10px;
         border:1px solid #dbe3ee;
-        border-radius:18px;
+        border-radius:14px;
         background:rgba(255,255,255,0.94);
         box-shadow:0 10px 28px rgba(15,23,42,0.05);
         backdrop-filter: blur(6px);
@@ -211,29 +207,54 @@ function renderStyles(): string {
 
       .zmm-toolbar-button {
         flex:0 0 auto;
-        width:36px;
-        height:36px;
+        width:32px;
+        height:32px;
         display:inline-flex;
         align-items:center;
         justify-content:center;
         border:1px solid #cbd5e1;
-        border-radius:10px;
+        border-radius:9px;
         background:#ffffff;
         color:#334155;
         cursor:pointer;
         box-shadow:0 4px 12px rgba(15,23,42,0.06);
       }
 
-      .zmm-toolbar-spacer {
-        flex:1 1 auto;
-        min-width:0;
+      .zmm-sidebar-icon {
+        display:grid;
+        grid-template-columns:4px 1fr;
+        gap:4px;
+        width:18px;
+        height:18px;
+        pointer-events:none;
       }
 
-      .zmm-toolbar-hint {
-        color:#64748b;
-        font-size:12px;
-        white-space:nowrap;
+      .zmm-sidebar-icon-rail {
+        width:4px;
+        height:16px;
+        margin-top:1px;
+        border-radius:999px;
+        background:currentColor;
+        opacity:0.92;
       }
+
+      .zmm-sidebar-icon-lines {
+        display:grid;
+        align-content:center;
+        gap:5px;
+      }
+
+      .zmm-sidebar-icon-lines span {
+        display:block;
+        width:10px;
+        height:2px;
+        border-radius:999px;
+        background:currentColor;
+      }
+
+      .zmm-toolbar-spacer { flex:1 1 auto; min-width:0; }
+
+      .zmm-toolbar-hint { color:#64748b; font-size:12px; white-space:nowrap; }
 
       .zmm-content {
         display:grid;
