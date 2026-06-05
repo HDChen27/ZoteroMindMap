@@ -50,5 +50,9 @@ describe("renderSettingsPage", () => {
     expect(html).toContain("失败时回退到规则版");
     expect(html).toContain(">测试<");
     expect(html).not.toContain("每个服务商有一个认证模式");
+    expect(html).toContain('checked="checked"');
+    expect(html).toContain('hidden="hidden"');
+    expect(html).not.toContain(' type="checkbox" checked />');
+    expect(html).not.toContain(" data-panel=\"mineru\" hidden>");
   });
 });
