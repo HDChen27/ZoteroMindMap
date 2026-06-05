@@ -146,7 +146,11 @@ describe("renderMindMapShell", () => {
 
     expect(html).toContain("#mindmap-root");
     expect(html).toContain("overflow: hidden;");
+    expect(html).toContain(".zmm-shell");
+    expect(html).toContain("align-items: stretch;");
     expect(html).toContain(".zmm-panel");
     expect(html).toContain("box-sizing: border-box;");
+    expect(html).toContain("align-self: stretch;");
+    expect(html).not.toContain(".zmm-panel {\n        box-sizing: border-box;\n        min-width: 0;\n        min-height: 0;\n        height: 100%;");
   });
 });

@@ -176,19 +176,20 @@ function renderStyles(): string {
         width: 100%;
         height: 100%;
         min-width: 0;
-        min-height: 100%;
+        min-height: 0;
         box-sizing: border-box;
         padding: 16px;
         font: 13px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
         background: radial-gradient(circle at top left, #f1f5ff 0%, #f8fafc 32%, #ffffff 100%);
         color: #0f172a;
+        overflow: hidden;
+        align-items: stretch;
       }
 
       .zmm-panel {
         box-sizing: border-box;
         min-width: 0;
         min-height: 0;
-        height: 100%;
         border: 1px solid #dbe3ee;
         border-radius: 20px;
         padding: 16px;
@@ -196,6 +197,7 @@ function renderStyles(): string {
         box-shadow: 0 10px 28px rgba(15, 23, 42, 0.05);
         overflow: auto;
         backdrop-filter: blur(6px);
+        align-self: stretch;
       }
 
       .zmm-sidebar,
