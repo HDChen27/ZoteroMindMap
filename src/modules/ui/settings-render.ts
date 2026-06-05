@@ -15,6 +15,10 @@ export interface SettingsPageState {
   connectionStatusTone: Tone;
 }
 
+function boolAttr(name: string, value: boolean) {
+  return value ? `${name}="${name}"` : "";
+}
+
 function escapeHtml(value: string) {
   return value
     .replaceAll("&", "&amp;")
@@ -91,12 +95,14 @@ export function renderSettingsPage(state: SettingsPageState) {
             </div>
 
             <div class="zmm-settings-grid">
-              <label class="zmm-settings-checkbox"><input id="zmm-summary-hybrid-enabled" type="checkbox" ${
-                state.hybridEnabled ? "checked" : ""
-              } />启用 Hybrid 总结增强</label>
-              <label class="zmm-settings-checkbox"><input id="zmm-summary-fallback-enabled" type="checkbox" ${
-                state.fallbackToRule ? "checked" : ""
-              } />失败时回退到规则版</label>
+              <label class="zmm-settings-checkbox"><input id="zmm-summary-hybrid-enabled" type="checkbox" ${boolAttr(
+                "checked",
+                state.hybridEnabled,
+              )} />启用 Hybrid 总结增强</label>
+              <label class="zmm-settings-checkbox"><input id="zmm-summary-fallback-enabled" type="checkbox" ${boolAttr(
+                "checked",
+                state.fallbackToRule,
+              )} />失败时回退到规则版</label>
             </div>
 
             <div class="zmm-settings-grid zmm-settings-grid-fields">
@@ -135,7 +141,7 @@ export function renderSettingsPage(state: SettingsPageState) {
         </div>
       </section>
 
-      <section class="zmm-settings-panel" data-panel="mineru" hidden>
+      <section class="zmm-settings-panel" data-panel="mineru" hidden="hidden">
         <div id="zmm-mineru-settings-mount"></div>
       </section>
     </div>
