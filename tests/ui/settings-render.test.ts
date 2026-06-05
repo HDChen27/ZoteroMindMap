@@ -19,9 +19,7 @@ describe("renderSettingsPage", () => {
       connectionStatusTone: "idle",
     });
 
-    expect(html).toContain('data-tab="summary-endpoint"');
-    expect(html).toContain('data-tab="mineru"');
-    expect(html).toContain("<html:button");
+    expect(html).toContain('id="zmm-settings-tabs-mount"');
     expect(html).not.toContain("自定义");
     expect(html).not.toContain(">Agent<");
   });
@@ -47,12 +45,12 @@ describe("renderSettingsPage", () => {
     expect(html).toContain("API URL");
     expect(html).toContain("API 密钥");
     expect(html).toContain("模型名称");
-    expect(html).toContain("启用 Hybrid 总结增强");
-    expect(html).toContain("失败时回退到规则版");
-    expect(html).toContain(">测试<");
-    expect(html).toContain("<html:input");
+    expect(html).toContain('id="zmm-summary-api-url-mount"');
+    expect(html).toContain('id="zmm-summary-api-key-mount"');
+    expect(html).toContain('id="zmm-summary-actions-mount"');
+    expect(html).toContain('id="zmm-summary-hybrid-mount"');
+    expect(html).not.toContain("<html:input");
     expect(html).not.toContain("每个服务商有一个认证模式");
-    expect(html).toContain('checked="checked"');
     expect(html).toContain('hidden="hidden"');
     expect(html).not.toContain(' type="checkbox" checked />');
     expect(html).not.toContain(" data-panel=\"mineru\" hidden>");
