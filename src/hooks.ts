@@ -1,7 +1,7 @@
 import { registerMindMapContextMenu } from "./modules/ui/context-menu";
 import { registerMindMapItemPaneSection } from "./modules/ui/item-pane";
 import { getMinerUAPIKey } from "./modules/prefs";
-import { initMinerUManageFiles } from "./modules/ui/mineru-manage-files";
+import { initSettingsPage } from "./modules/ui/settings-page";
 import { initLocale } from "./utils/locale";
 
 let initialized = false;
@@ -125,12 +125,12 @@ async function onPrefsEvent(_type: string, _data: { [key: string]: any }) {
   if (_type === "load") {
     const win = _data.window as Window | undefined;
     if (win) {
-      void initMinerUManageFiles(win);
+      void initSettingsPage(win);
     }
     return;
   }
 
-  if (_type !== "test-connection") {
+  if (_type !== "test-mineru-connection") {
     return;
   }
 
