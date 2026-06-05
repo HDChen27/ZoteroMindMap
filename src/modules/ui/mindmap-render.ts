@@ -146,11 +146,6 @@ function renderTreeCanvas(tree: MindMapTree, selectedNodeId: string): string {
             <div style="margin-top:8px;font-size:28px;font-weight:800;line-height:1.25;color:#0f172a;word-break:break-word;">
               ${escapeHtml(root.title)}
             </div>
-            ${
-              root.summary
-                ? `<div style="margin-top:10px;color:#334155;font-size:14px;line-height:1.8;">${escapeHtml(truncateText(root.summary, 320))}</div>`
-                : ""
-            }
           </div>
           <div style="flex:0 0 auto;">${renderChip("规则版", "green")}</div>
         </div>
@@ -269,9 +264,13 @@ export function renderMindMapShell(
           ${renderMetadataRow("Source", tree.source.contentSource)}
         </div>
 
-        <div style="display:flex;flex-wrap:wrap;gap:8px;">
-          ${keywords.slice(0, 6).map((keyword) => renderChip(keyword, "teal")).join("")}
-        </div>
+        ${
+          tags.length
+            ? `<div style="display:flex;flex-wrap:wrap;gap:8px;">
+          ${tags.slice(0, 8).map((tag) => renderChip(tag, "teal")).join("")}
+        </div>`
+            : ""
+        }
 
         <div>
           <div style="font-size:12px;font-weight:700;color:#334155;margin-bottom:8px;">说明</div>
