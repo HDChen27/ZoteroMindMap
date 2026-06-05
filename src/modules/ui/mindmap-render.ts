@@ -171,7 +171,8 @@ function renderStyles(): string {
 
       .zmm-shell {
         display: grid;
-        grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
+        position: relative;
+        grid-template-columns: minmax(0, var(--zmm-sidebar-width, 320px)) minmax(0, 1fr);
         gap: 16px;
         width: 100%;
         height: 100%;
@@ -182,6 +183,7 @@ function renderStyles(): string {
         font: 13px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
         background: radial-gradient(circle at top left, #f1f5ff 0%, #f8fafc 32%, #ffffff 100%);
         color: #0f172a;
+        transition: grid-template-columns 220ms ease, gap 220ms ease;
       }
 
       .zmm-panel {
@@ -195,6 +197,27 @@ function renderStyles(): string {
         box-shadow: 0 10px 28px rgba(15, 23, 42, 0.05);
         overflow: auto;
         backdrop-filter: blur(6px);
+      }
+
+      .zmm-sidebar-drawer {
+        transform: translateX(0);
+        opacity: 1;
+        transition: transform 220ms ease, opacity 220ms ease, padding 220ms ease, border-width 220ms ease;
+      }
+
+      .zmm-shell[data-sidebar-open="false"] {
+        --zmm-sidebar-width: 0px;
+        gap: 0;
+      }
+
+      .zmm-shell[data-sidebar-open="false"] .zmm-sidebar-drawer {
+        transform: translateX(-24px);
+        opacity: 0;
+        pointer-events: none;
+        padding-left: 0;
+        padding-right: 0;
+        border-width: 0;
+        overflow: hidden;
       }
 
       .zmm-sidebar,
@@ -211,14 +234,31 @@ function renderStyles(): string {
 
       @media (max-width: 1080px) {
         .zmm-shell {
-          grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+          grid-template-columns: minmax(0, var(--zmm-sidebar-width, 280px)) minmax(0, 1fr);
         }
       }
 
       @media (max-width: 960px) {
         .zmm-shell {
-          grid-template-columns: minmax(0, 1fr);
           padding: 12px;
+        }
+
+        .zmm-shell[data-sidebar-open="true"] {
+          grid-template-columns: minmax(0, 1fr);
+        }
+
+        .zmm-sidebar-drawer {
+          position: absolute;
+          left: 12px;
+          top: 64px;
+          bottom: 12px;
+          width: min(320px, calc(100vw - 24px));
+          z-index: 5;
+        }
+
+        .zmm-main {
+          position: relative;
+          z-index: 1;
         }
       }
 
@@ -236,17 +276,19 @@ export function renderMindMapShell(
   options: {
     debugLogs?: string[];
     showDebug?: boolean;
+    sidebarOpen?: boolean;
   } = {},
 ): string {
   const selectedNode = getSelectedMindMapNode() || tree.root;
   const paperMeta = tree.source.paperMeta;
   const keywords = paperMeta?.keywords?.length ? paperMeta.keywords : tree.root.keywords || [];
   const tags = paperMeta?.tags?.length ? paperMeta.tags : [];
+  const sidebarOpen = options.sidebarOpen ?? true;
 
   return `
     ${renderStyles()}
-    <div class="zmm-shell" data-scroll-id="shell">
-      <aside class="zmm-panel zmm-sidebar" data-scroll-id="sidebar">
+    <div class="zmm-shell" data-scroll-id="shell" data-sidebar-open="${sidebarOpen ? "true" : "false"}">
+      <aside class="zmm-panel zmm-sidebar zmm-sidebar-drawer" data-scroll-id="sidebar">
         <div>
           <div style="font-size:12px;font-weight:700;color:#64748b;letter-spacing:0.08em;text-transform:uppercase;">Paper</div>
           <div class="zmm-block" style="margin-top:8px;font-size:20px;font-weight:800;line-height:1.35;color:#0f172a;">
@@ -260,7 +302,6 @@ export function renderMindMapShell(
           ${renderMetadataRow("Year", paperMeta?.year)}
           ${renderMetadataRow("Author", paperMeta?.authors?.join(", "))}
           ${renderMetadataRow("Keywords", keywords.join(" · ") || undefined)}
-          ${renderMetadataRow("Tags", tags.join(" · ") || undefined)}
           ${renderMetadataRow("Source", tree.source.contentSource)}
         </div>
 
@@ -282,9 +323,20 @@ export function renderMindMapShell(
 
       <main class="zmm-panel zmm-main" data-scroll-id="main">
         <div style="display:flex;justify-content:space-between;gap:16px;align-items:flex-start;">
-          <div>
+          <div style="display:flex;align-items:flex-start;gap:12px;min-width:0;">
+            <button
+              type="button"
+              data-action="toggle-sidebar"
+              aria-label="${sidebarOpen ? "收起左侧信息栏" : "展开左侧信息栏"}"
+              aria-expanded="${sidebarOpen ? "true" : "false"}"
+              style="flex:0 0 auto;width:36px;height:36px;border:1px solid #cbd5e1;border-radius:10px;background:#ffffff;color:#334155;cursor:pointer;box-shadow:0 4px 12px rgba(15,23,42,0.06);font-size:18px;line-height:1;"
+            >
+              ${sidebarOpen ? "←" : "→"}
+            </button>
+            <div>
             <div style="font-size:12px;font-weight:700;color:#64748b;letter-spacing:0.08em;text-transform:uppercase;">Mind Map</div>
             <div style="margin-top:6px;font-size:18px;font-weight:800;">结构化总结</div>
+            </div>
           </div>
           <div style="color:#64748b;font-size:12px;">规则版会优先保留创新点、方法和结论</div>
         </div>

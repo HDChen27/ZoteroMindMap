@@ -3,15 +3,21 @@ import type { MindMapNode, MindMapTree } from "../domain/types";
 export interface MindMapViewState {
   tree: MindMapTree | null;
   selectedNodeId: string | null;
+  sidebarOpen: boolean;
 }
 
 export const viewState: MindMapViewState = {
   tree: null,
   selectedNodeId: null,
+  sidebarOpen: true,
 };
 
 export function selectMindMapNode(nodeId: string | null) {
   viewState.selectedNodeId = nodeId;
+}
+
+export function setMindMapSidebarOpen(open: boolean) {
+  viewState.sidebarOpen = open;
 }
 
 export function getSelectedMindMapNode(): MindMapNode | null {

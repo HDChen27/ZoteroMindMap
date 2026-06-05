@@ -71,8 +71,10 @@ describe("renderMindMapShell", () => {
     expect(html).toContain("主要结论");
     expect(html).toContain("锌电");
     expect(html).toContain("综述");
+    expect(html).toContain('data-action="toggle-sidebar"');
     expect(html).not.toContain(">Title<");
     expect(html).not.toContain("Main summary");
+    expect(html).not.toContain(">Tags<");
     expect(html).not.toContain("Journal: Journal A");
     expect(html).not.toContain("Year: 2026");
     expect(html).not.toContain("Keywords: zinc");
@@ -86,5 +88,38 @@ describe("renderMindMapShell", () => {
     expect(journalIndex).toBeGreaterThan(-1);
     expect(yearIndex).toBeGreaterThan(journalIndex);
     expect(authorIndex).toBeGreaterThan(yearIndex);
+  });
+
+  it("renders a collapsible sidebar state", () => {
+    const html = renderMindMapShell(
+      {
+        version: "1.0",
+        generatedAt: "2026-06-04T00:00:00.000Z",
+        source: {
+          zoteroItemID: 1,
+          contentSource: "cached-markdown",
+          paperMeta: {
+            title: "Paper A",
+            authors: ["Author A"],
+            keywords: ["zinc"],
+            tags: ["锌电"],
+          },
+        },
+        root: {
+          id: "paper-root",
+          type: "paper",
+          title: "Paper A",
+          keywords: ["zinc"],
+          children: [],
+          anchor: { zoteroItemID: 1 },
+          meta: { generatedBy: "rule" },
+        },
+      },
+      { sidebarOpen: false },
+    );
+
+    expect(html).toContain('data-sidebar-open="false"');
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).toContain('aria-label="展开左侧信息栏"');
   });
 });

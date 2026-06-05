@@ -5,7 +5,11 @@ import {
   captureScrollPositions,
   restoreScrollPositions,
 } from "./mindmap-scroll";
-import { selectMindMapNode, viewState } from "./view-state";
+import {
+  selectMindMapNode,
+  setMindMapSidebarOpen,
+  viewState,
+} from "./view-state";
 
 const MAX_DEBUG_LOGS = 120;
 
@@ -76,6 +80,7 @@ export function createMindMapWindowController(options: {
       root.innerHTML = renderMindMapShell(state.tree, {
         debugLogs: state.loading.logs,
         showDebug: state.loading.showDebug,
+        sidebarOpen: viewState.sidebarOpen,
       });
       restoreScrollPositions(root, scrollPositions);
       return;
@@ -148,6 +153,11 @@ export function createMindMapWindowController(options: {
     render();
   };
 
+  const handleSidebarToggle = () => {
+    setMindMapSidebarOpen(!viewState.sidebarOpen);
+    render();
+  };
+
   const bindRootEvents = () => {
     if (!root || root.dataset.mindmapBound === "true") {
       return;
@@ -156,6 +166,14 @@ export function createMindMapWindowController(options: {
     root.dataset.mindmapBound = "true";
     root.addEventListener("click", (event: MouseEvent) => {
       const target = event.target as HTMLElement | null;
+      const actionElement = target?.closest("[data-action]") as
+        | HTMLElement
+        | null;
+      if (actionElement?.dataset.action === "toggle-sidebar") {
+        handleSidebarToggle();
+        return;
+      }
+
       const nodeElement = target?.closest("[data-node-id]") as
         | HTMLElement
         | null;
