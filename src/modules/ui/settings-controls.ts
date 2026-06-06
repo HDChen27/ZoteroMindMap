@@ -191,10 +191,10 @@ export function mountSummaryControls(
 
   mountCheckbox(
     window,
-    "zmm-summary-hybrid-mount",
-    "zmm-summary-hybrid-enabled",
-    "启用 Hybrid 总结增强",
-    summary.hybridEnabled,
+    "zmm-summary-llm-mount",
+    "zmm-summary-llm-enabled",
+    "启用 LLM 总结生成",
+    summary.llmEnabled,
   );
   mountCheckbox(
     window,

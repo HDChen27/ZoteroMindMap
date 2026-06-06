@@ -5,7 +5,7 @@ export interface SettingsPageState {
   apiUrl: string;
   model: string;
   language: "zh-CN" | "en";
-  hybridEnabled: boolean;
+  llmEnabled: boolean;
   fallbackToRule: boolean;
   temperature: string;
   maxOutputTokens: string;
@@ -65,7 +65,7 @@ export function renderSettingsPage(_state: SettingsPageState) {
             </html:div>
 
             <html:div class="zmm-settings-grid">
-              <html:span class="zmm-control-mount" id="zmm-summary-hybrid-mount"></html:span>
+              <html:span class="zmm-control-mount" id="zmm-summary-llm-mount"></html:span>
               <html:span class="zmm-control-mount" id="zmm-summary-fallback-mount"></html:span>
             </html:div>
 

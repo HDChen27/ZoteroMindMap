@@ -74,6 +74,10 @@ export interface MindMapTree {
     zoteroItemID: number;
     attachmentItemID?: number;
     summaryLanguage?: "zh-CN" | "en";
+    summaryMode?: "rule" | "llm" | "hybrid";
+    summaryModel?: string;
+    summaryPromptVersion?: string;
+    documentType?: "research" | "review";
     pdfFileName?: string;
     mineruTaskId?: string;
     markdownHash?: string;

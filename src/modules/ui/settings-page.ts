@@ -79,8 +79,8 @@ async function bindSummaryEvents(window: Window) {
     "zmm-summary-language",
   ) as HTMLSelectElement | null;
   const testButton = doc.getElementById("zmm-summary-test");
-  const hybrid = doc.getElementById(
-    "zmm-summary-hybrid-enabled",
+  const llmEnabled = doc.getElementById(
+    "zmm-summary-llm-enabled",
   ) as HTMLInputElement | null;
   const fallback = doc.getElementById(
     "zmm-summary-fallback-enabled",
@@ -113,8 +113,8 @@ async function bindSummaryEvents(window: Window) {
   language?.addEventListener("change", () => {
     setSummaryStringPref("summaryLanguage", language.value);
   });
-  hybrid?.addEventListener("change", () => {
-    setSummaryBooleanPref("summaryHybridEnabled", hybrid.checked);
+  llmEnabled?.addEventListener("change", () => {
+    setSummaryBooleanPref("summaryLLMEnabled", llmEnabled.checked);
   });
   fallback?.addEventListener("change", () => {
     setSummaryBooleanPref("summaryFallbackToRule", fallback.checked);
