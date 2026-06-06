@@ -184,6 +184,36 @@ export function createMindMapWindowController(options: {
     return null;
   };
 
+  const closestActionElement = (start: EventTarget | null) => {
+    let element = start as Element | null;
+    while (element && element !== root) {
+      if (element.getAttribute("data-action")) {
+        return element;
+      }
+      element = element.parentElement;
+    }
+    return null;
+  };
+
+  const fitCurrentTree = () => {
+    if (state.mode !== "tree" || !state.tree || !root) {
+      return;
+    }
+
+    const stage = root.querySelector(".zmm-canvas-stage") as HTMLElement | null;
+    if (!stage) {
+      return;
+    }
+    const layout = treeToCanvasLayout(state.tree);
+    setMindMapViewport(
+      fitViewportToBounds(layout.bounds, {
+        width: stage.clientWidth || 1200,
+        height: stage.clientHeight || 720,
+      }),
+    );
+    rerenderTree();
+  };
+
   const bindRootEvents = () => {
     if (!root || root.dataset.mindmapBound === "true") {
       return;
@@ -191,6 +221,14 @@ export function createMindMapWindowController(options: {
 
     root.dataset.mindmapBound = "true";
     root.addEventListener("click", (event: MouseEvent) => {
+      const actionElement = closestActionElement(event.target);
+      const action = actionElement?.getAttribute("data-action");
+      if (action === "fit") {
+        event.preventDefault();
+        fitCurrentTree();
+        return;
+      }
+
       const nodeElement = closestNodeElement(event.target);
       const nodeId = nodeElement?.getAttribute("data-node-id");
       if (!nodeId) {
@@ -286,18 +324,7 @@ export function createMindMapWindowController(options: {
         return;
       }
       if (event.key.toLowerCase() === "f" && root) {
-        const stage = root.querySelector(".zmm-canvas-stage") as HTMLElement | null;
-        if (!stage) {
-          return;
-        }
-        const layout = treeToCanvasLayout(state.tree);
-        setMindMapViewport(
-          fitViewportToBounds(layout.bounds, {
-            width: stage.clientWidth || 1200,
-            height: stage.clientHeight || 720,
-          }),
-        );
-        rerenderTree();
+        fitCurrentTree();
       }
     });
   };

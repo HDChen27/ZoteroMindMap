@@ -1,5 +1,7 @@
 import type { CanvasLayout, CanvasNode, CanvasTone, CanvasViewport } from "./canvas-types";
 import { renderCanvasDetail, type CanvasDetailData } from "./canvas-detail";
+import { renderCanvasMinimap } from "./canvas-minimap";
+import { renderCanvasToolbar } from "./canvas-toolbar";
 
 function escapeHtml(value: string): string {
   return value
@@ -81,6 +83,7 @@ export function renderCanvas(
 
   return `
     <div class="zmm-canvas-shell">
+      ${renderCanvasToolbar()}
       <div class="zmm-canvas-stage">
         <div class="zmm-canvas-viewport" style="transform: translate(${viewport.x}px, ${viewport.y}px) scale(${viewport.scale});">
           <svg class="zmm-canvas-edges" viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMinYMin meet">
@@ -91,6 +94,7 @@ export function renderCanvas(
           </div>
         </div>
       </div>
+      ${renderCanvasMinimap(layout, viewport)}
       ${detail ? renderCanvasDetail(detail) : ""}
     </div>
   `;
@@ -110,11 +114,66 @@ export function renderCanvasStyles(): string {
       overflow: hidden;
     }
 
+    .zmm-canvas-toolbar {
+      position: absolute;
+      top: 22px;
+      left: 50%;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      border: 1px solid rgba(219, 227, 238, 0.92);
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow: 0 14px 34px rgba(15, 23, 42, 0.08);
+      backdrop-filter: blur(10px);
+      transform: translateX(-50%);
+    }
+
+    .zmm-canvas-tool {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      min-width: 56px;
+      padding: 8px 10px;
+      border: 1px solid transparent;
+      border-radius: 12px;
+      background: transparent;
+      color: #334155;
+      cursor: pointer;
+    }
+
+    .zmm-canvas-tool[data-active="true"] {
+      border-color: #dbe3ee;
+      background: #eff6ff;
+      color: #1d4ed8;
+    }
+
+    .zmm-canvas-tool:disabled,
+    .zmm-canvas-tool[data-disabled="true"] {
+      opacity: 0.45;
+      cursor: default;
+    }
+
+    .zmm-canvas-tool-icon {
+      font-size: 17px;
+      line-height: 1;
+    }
+
+    .zmm-canvas-tool-label {
+      font-size: 12px;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
     .zmm-canvas-stage {
       position: relative;
       min-height: 720px;
       overflow: auto;
       margin-right: 0;
+      padding-top: 94px;
     }
 
     .zmm-canvas-viewport {
@@ -194,6 +253,72 @@ export function renderCanvasStyles(): string {
       justify-content: flex-start;
       text-align: left;
       border-radius: 16px;
+    }
+
+    .zmm-canvas-minimap {
+      position: absolute;
+      bottom: 20px;
+      left: 20px;
+      z-index: 3;
+      width: 176px;
+      padding: 10px;
+      border: 1px solid rgba(219, 227, 238, 0.92);
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.94);
+      box-shadow: 0 14px 34px rgba(15, 23, 42, 0.08);
+      backdrop-filter: blur(10px);
+    }
+
+    .zmm-canvas-minimap-map {
+      display: block;
+      width: 156px;
+      height: 116px;
+    }
+
+    .zmm-canvas-minimap-bg {
+      fill: rgba(248, 250, 252, 0.96);
+      stroke: #dbe3ee;
+    }
+
+    .zmm-canvas-minimap-node {
+      stroke-width: 1;
+      fill-opacity: 0.18;
+    }
+
+    .zmm-canvas-tone-blue.zmm-canvas-minimap-node { fill: #7da8ff; stroke: #7da8ff; }
+    .zmm-canvas-tone-green.zmm-canvas-minimap-node { fill: #7ac08f; stroke: #7ac08f; }
+    .zmm-canvas-tone-amber.zmm-canvas-minimap-node { fill: #e8b04b; stroke: #e8b04b; }
+    .zmm-canvas-tone-violet.zmm-canvas-minimap-node { fill: #a78bfa; stroke: #a78bfa; }
+    .zmm-canvas-tone-slate.zmm-canvas-minimap-node { fill: #94a3b8; stroke: #94a3b8; }
+
+    .zmm-canvas-minimap-viewport {
+      fill: rgba(59, 130, 246, 0.12);
+      stroke: #2563eb;
+      stroke-width: 1.4;
+    }
+
+    .zmm-canvas-minimap-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 8px;
+      padding: 0 4px;
+    }
+
+    .zmm-canvas-minimap-zoom {
+      color: #0f172a;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .zmm-canvas-minimap-fit {
+      padding: 4px 10px;
+      border: 1px solid #dbe3ee;
+      border-radius: 999px;
+      background: #fff;
+      color: #334155;
+      font-size: 12px;
+      cursor: pointer;
     }
 
     .zmm-canvas-detail {
