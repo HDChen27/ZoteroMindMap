@@ -1,6 +1,7 @@
 import type { CanvasLayout, CanvasNode, CanvasToolMode, CanvasTone, CanvasViewport } from "./canvas-types";
 import { renderCanvasDetail, type CanvasDetailData } from "./canvas-detail";
 import { renderCanvasMinimap } from "./canvas-minimap";
+import { renderCanvasStatusBar } from "./canvas-statusbar";
 import { renderCanvasToolbar } from "./canvas-toolbar";
 
 function escapeHtml(value: string): string {
@@ -96,6 +97,7 @@ export function renderCanvas(
         </div>
       </div>
       ${renderCanvasMinimap(layout, viewport)}
+      ${renderCanvasStatusBar(toolMode)}
       ${detail ? renderCanvasDetail(detail) : ""}
     </div>
   `;
@@ -322,6 +324,30 @@ export function renderCanvasStyles(): string {
       cursor: pointer;
     }
 
+    .zmm-canvas-statusbar {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px;
+      border: 1px solid rgba(219, 227, 238, 0.92);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.94);
+      box-shadow: 0 14px 34px rgba(15, 23, 42, 0.08);
+      backdrop-filter: blur(10px);
+      transform: translateX(-50%);
+    }
+
+    .zmm-canvas-status-item {
+      color: #475569;
+      font-size: 12px;
+      line-height: 1.4;
+      white-space: nowrap;
+    }
+
     .zmm-canvas-detail {
       position: absolute;
       top: 20px;
@@ -392,6 +418,38 @@ export function renderCanvasStyles(): string {
     .zmm-canvas-detail-list {
       margin: 0;
       padding-left: 18px;
+    }
+
+    .zmm-canvas-detail-gallery {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .zmm-canvas-detail-gallery-item,
+    .zmm-canvas-detail-gallery-empty {
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      background: #f8fafc;
+      padding: 8px;
+    }
+
+    .zmm-canvas-detail-gallery-thumb {
+      height: 56px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #dbeafe 0%, #eef2ff 100%);
+      border: 1px solid #dbe3ee;
+    }
+
+    .zmm-canvas-detail-gallery-caption,
+    .zmm-canvas-detail-gallery-empty {
+      color: #64748b;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .zmm-canvas-detail-gallery-caption {
+      margin-top: 6px;
     }
   `;
 }

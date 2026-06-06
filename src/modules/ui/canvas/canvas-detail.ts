@@ -27,6 +27,7 @@ export interface CanvasDetailData {
   path?: string[];
   levelLabel?: string;
   relatedPaperCount?: number;
+  imageCount?: number;
 }
 
 export function renderCanvasDetail(detail: CanvasDetailData): string {
@@ -68,6 +69,28 @@ export function renderCanvasDetail(detail: CanvasDetailData): string {
           ? `<div class="zmm-canvas-detail-block"><div class="zmm-canvas-detail-label">关键词</div>${renderDetailList(detail.keywords)}</div>`
           : ""
       }
+      <div class="zmm-canvas-detail-block">
+        <div class="zmm-canvas-detail-label">关联图像/数据</div>
+        <div class="zmm-canvas-detail-gallery">
+          ${
+            detail.imageCount
+              ? new Array(Math.min(detail.imageCount, 3))
+                  .fill("")
+                  .map(
+                    (_, index) => `
+                      <div class="zmm-canvas-detail-gallery-item">
+                        <div class="zmm-canvas-detail-gallery-thumb"></div>
+                        <div class="zmm-canvas-detail-gallery-caption">图像 ${index + 1}</div>
+                      </div>
+                    `,
+                  )
+                  .join("")
+              : `
+                <div class="zmm-canvas-detail-gallery-empty">暂无关联图像</div>
+              `
+          }
+        </div>
+      </div>
       <div class="zmm-canvas-detail-block">
         <div class="zmm-canvas-detail-label">备注</div>
         <div class="zmm-canvas-detail-text" style="color:#94a3b8;">点击输入备注内容...</div>
