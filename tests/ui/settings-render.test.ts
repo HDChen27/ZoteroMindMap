@@ -20,8 +20,7 @@ describe("renderSettingsPage", () => {
     });
 
     expect(html).toContain('id="zmm-settings-tabs-mount"');
-    expect(html).toContain('data-tab="summary-endpoint"');
-    expect(html).toContain('data-tab="mineru"');
+    expect(html).not.toContain("<html:button");
     expect(html).not.toContain("自定义");
     expect(html).not.toContain(">Agent<");
   });

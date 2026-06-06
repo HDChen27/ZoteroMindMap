@@ -1,6 +1,10 @@
 import { getMinerUAPIKey, getSummaryPrefs, isMinerUEnabled } from "../prefs";
 
 const HTML_NS = "http://www.w3.org/1999/xhtml";
+const TAB_TRACK_STYLE =
+  "display:flex;gap:4px;margin-bottom:18px;padding:3px;background:color-mix(in srgb, currentColor 12%, Field);border-radius:8px;position:sticky;top:0;z-index:100;width:100%;box-sizing:border-box;";
+const TAB_BUTTON_STYLE =
+  "flex:1;padding:6px 0;font-size:12px;font-weight:500;border:none;border-radius:6px;background:transparent;color:var(--fill-secondary, #666);cursor:pointer;display:flex;align-items:center;justify-content:center;box-sizing:border-box;";
 
 function createHtml<K extends keyof HTMLElementTagNameMap>(
   window: Window,
@@ -14,6 +18,7 @@ function createHtml<K extends keyof HTMLElementTagNameMap>(
     checked?: boolean;
     placeholder?: string;
     readOnly?: boolean;
+    style?: string;
   } = {},
 ) {
   const node = window.document.createElementNS(
@@ -24,6 +29,7 @@ function createHtml<K extends keyof HTMLElementTagNameMap>(
   if (options.className) node.className = options.className;
   if (options.text != null) node.textContent = options.text;
   if (options.type) node.setAttribute("type", options.type);
+  if (options.style) node.setAttribute("style", options.style);
   if (options.placeholder)
     node.setAttribute("placeholder", options.placeholder);
   if (options.readOnly) node.setAttribute("readonly", "readonly");
@@ -93,6 +99,26 @@ export function mountSummaryControls(
   window: Window,
   summary: ReturnType<typeof getSummaryPrefs>,
 ) {
+  const tabTrack = window.document.getElementById("zmm-settings-tabs-mount");
+  const apiTab = createHtml(window, "button", {
+    className: "zmm-settings-tab",
+    text: "API 接入点",
+    type: "button",
+    style: TAB_BUTTON_STYLE,
+  });
+  const mineruTab = createHtml(window, "button", {
+    className: "zmm-settings-tab",
+    text: "MinerU",
+    type: "button",
+    style: TAB_BUTTON_STYLE,
+  });
+  apiTab.dataset.tab = "summary-endpoint";
+  mineruTab.dataset.tab = "mineru";
+  if (tabTrack) {
+    tabTrack.setAttribute("style", TAB_TRACK_STYLE);
+    replaceChildren(tabTrack, apiTab, mineruTab);
+  }
+
   mountInput(
     window,
     "zmm-summary-api-url-mount",
