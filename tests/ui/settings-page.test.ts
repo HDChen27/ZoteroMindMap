@@ -23,6 +23,7 @@ describe("renderSettingsRootHTML", () => {
     expect(html).toContain("<html:style>");
     expect(html).not.toContain("<html:h2");
     expect(html).toContain('class="zmm-settings-tabs"');
+    expect(html).toContain('class="zmm-settings-tabs-inner"');
     expect(html).toContain('id="zmm-summary-api-url-mount"');
   });
 });
