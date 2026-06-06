@@ -236,7 +236,8 @@ describe("renderMindMapShell", () => {
     expect(html).not.toContain("不应显示的重复句子");
     expect(html).not.toContain("这段详情不应出现在卡片里");
     expect(html).not.toContain("第二段详情也不应出现在卡片里");
-    expect(html).toContain("grid-template-columns:minmax(0,1fr)");
+    expect(html).toContain('class="zmm-canvas-shell"');
+    expect(html).toContain('class="zmm-canvas-node zmm-canvas-node-point');
     expect(html).not.toContain("repeat(2,minmax(0,1fr))");
   });
 });
