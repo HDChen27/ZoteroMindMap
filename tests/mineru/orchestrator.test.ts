@@ -510,6 +510,115 @@ describe("buildMindMapForItem", () => {
     expect(deps.writeCache).toHaveBeenCalledTimes(1);
   });
 
+  it("rebuilds an llm cached tree when the prompt version changed", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  documentType: "research",
+                  paperSummary: "文章提出新的界面策略。",
+                  sections: {
+                    innovation: [
+                      {
+                        title: "新的创新点",
+                        summary: "模型直接输出新的创新点。",
+                      },
+                    ],
+                    method: [
+                      {
+                        title: "水热法",
+                        summary: "通过水热制备并完成后处理。",
+                      },
+                    ],
+                    conclusion: [
+                      {
+                        title: "性能提升",
+                        summary: "循环稳定性获得提升。",
+                      },
+                    ],
+                  },
+                }),
+              },
+            },
+          ],
+        }),
+      }),
+    );
+
+    const deps = {
+      resolveItemPDF: vi.fn(),
+      readCache: vi.fn().mockResolvedValue({
+        markdownText:
+          "# Title\n\n## Abstract\n\nWe propose a new route.\n\n## Methods\n\nThe material was prepared hydrothermally.\n\n## Results\n\nPerformance improved.",
+        tree: {
+          version: "1.0" as const,
+          generatedAt: "2026-06-02T00:00:00.000Z",
+          source: {
+            zoteroItemID: 1,
+            contentSource: "cached-tree" as const,
+            summaryMode: "llm" as const,
+            summaryPromptVersion: "llm-v2",
+          },
+          root: {
+            id: "paper-root",
+            type: "paper" as const,
+            title: "Title",
+            children: [
+              {
+                id: "category-innovation",
+                type: "section" as const,
+                title: "创新点",
+                children: [],
+                meta: { generatedBy: "llm" as const },
+              },
+              {
+                id: "category-method",
+                type: "section" as const,
+                title: "实验方法",
+                children: [],
+                meta: { generatedBy: "llm" as const },
+              },
+              {
+                id: "category-conclusion",
+                type: "section" as const,
+                title: "主要结论",
+                children: [],
+                meta: { generatedBy: "llm" as const },
+              },
+            ],
+            meta: { generatedBy: "llm" as const },
+          },
+        },
+      }),
+      writeCache: vi.fn(),
+      parsePDFWithMinerU: vi.fn(),
+      getSummaryPrefs: () => ({
+        apiKey: "sk",
+        apiUrl: "https://api.deepseek.com",
+        model: "deepseek-chat",
+        language: "zh-CN" as const,
+        llmEnabled: true,
+        fallbackToRule: true,
+        temperature: "0.7",
+        maxOutputTokens: "2048",
+        maxInputChars: "12000",
+        maxPointsPerCategory: "4",
+        maxEvidencePerCategory: "5",
+      }),
+    };
+
+    const result = await buildMindMapForItem(1, deps);
+
+    expect(result.source.summaryPromptVersion).toBe("llm-v3");
+    expect(result.root.children[0].children[0].title).toBe("新的创新点");
+    expect(deps.writeCache).toHaveBeenCalledTimes(1);
+  });
+
   it("reports progress across cache, parse, and build stages", async () => {
     const progress: string[] = [];
     const deps = {

@@ -179,4 +179,64 @@ describe("renderMindMapShell", () => {
     expect(html).toContain("align-self: stretch;");
     expect(html).not.toContain(".zmm-panel {\n        box-sizing: border-box;\n        min-width: 0;\n        min-height: 0;\n        height: 100%;");
   });
+
+  it("renders category points as a single-column title-only list", () => {
+    const html = renderMindMapShell({
+      version: "1.0",
+      generatedAt: "2026-06-06T00:00:00.000Z",
+      source: {
+        zoteroItemID: 1,
+        contentSource: "cached-markdown",
+        paperMeta: {
+          title: "Paper A",
+          authors: ["Author A"],
+        },
+      },
+      root: {
+        id: "paper-root",
+        type: "paper",
+        title: "Paper A",
+        children: [
+          {
+            id: "category-problems",
+            type: "section",
+            title: "当前问题",
+            summary: "不应显示的分类摘要",
+            highlights: ["不应显示的重复句子"],
+            children: [
+              {
+                id: "insight-1",
+                type: "insight",
+                title: "缺乏高电位、高容量、结构稳定的Zn2+嵌入/脱出阴极材料",
+                summary: "这段详情不应出现在卡片里",
+                children: [],
+                anchor: { zoteroItemID: 1 },
+              },
+              {
+                id: "insight-2",
+                type: "insight",
+                title: "反应机制复杂且存在争议，尚未完全理解",
+                summary: "第二段详情也不应出现在卡片里",
+                children: [],
+                anchor: { zoteroItemID: 1 },
+              },
+            ],
+            anchor: { zoteroItemID: 1 },
+          },
+        ],
+        anchor: { zoteroItemID: 1 },
+        meta: { generatedBy: "llm" },
+      },
+    });
+
+    expect(html).toContain("当前问题");
+    expect(html).toContain("缺乏高电位、高容量、结构稳定的Zn2+嵌入/脱出阴极材料");
+    expect(html).toContain("反应机制复杂且存在争议，尚未完全理解");
+    expect(html).not.toContain("不应显示的分类摘要");
+    expect(html).not.toContain("不应显示的重复句子");
+    expect(html).not.toContain("这段详情不应出现在卡片里");
+    expect(html).not.toContain("第二段详情也不应出现在卡片里");
+    expect(html).toContain("grid-template-columns:minmax(0,1fr)");
+    expect(html).not.toContain("repeat(2,minmax(0,1fr))");
+  });
 });

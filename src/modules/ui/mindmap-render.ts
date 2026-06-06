@@ -73,11 +73,6 @@ function renderInsightCard(node: MindMapNode, selectedNodeId: string): string {
       <div style="font-size:14px;font-weight:700;line-height:1.5;color:#0f172a;word-break:break-word;">
         ${escapeHtml(node.title)}
       </div>
-      ${
-        node.summary
-          ? `<div style="margin-top:8px;color:#475569;font-size:12px;line-height:1.7;">${escapeHtml(truncateText(node.summary, 180))}</div>`
-          : ""
-      }
     </div>
   `;
 }
@@ -103,18 +98,12 @@ function renderCategoryCard(node: MindMapNode, selectedNodeId: string): string {
           <div style="font-size:22px;font-weight:800;line-height:1.25;color:#0f172a;word-break:break-word;">
             ${escapeHtml(node.title)}
           </div>
-          ${
-            node.summary
-              ? `<div style="margin-top:8px;color:#475569;font-size:13px;line-height:1.8;">${escapeHtml(truncateText(node.summary, 240))}</div>`
-              : ""
-          }
         </div>
         <div style="flex:0 0 auto;">${renderChip(`${node.children.length} 个要点`, "blue")}</div>
       </div>
-      ${node.highlights?.length ? renderBulletList(node.highlights, 3) : ""}
       ${
         node.children.length
-          ? `<div style="margin-top:14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;">${node.children
+          ? `<div style="margin-top:14px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;">${node.children
               .map((child) => renderInsightCard(child, selectedNodeId))
               .join("")}</div>`
           : ""

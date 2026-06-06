@@ -22,7 +22,7 @@ interface LLMSummaryPayload {
 
 type SectionValue = unknown;
 
-const PROMPT_VERSION = "llm-v2";
+export const LLM_SUMMARY_PROMPT_VERSION = "llm-v3";
 
 const RESEARCH_TITLES: Record<SummaryLanguage, Record<ResearchSectionId, string>> = {
   "zh-CN": {
@@ -385,7 +385,7 @@ export async function buildLLMMindMapTree(
       summaryLanguage: prefs.language,
       summaryMode: "llm",
       summaryModel: prefs.model.trim(),
-      summaryPromptVersion: PROMPT_VERSION,
+      summaryPromptVersion: LLM_SUMMARY_PROMPT_VERSION,
       documentType: payload.documentType,
       contentSource: "mineru-markdown",
       paperMeta: metadata,
