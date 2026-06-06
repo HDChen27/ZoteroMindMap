@@ -12,6 +12,10 @@ export function getSummaryModelsURL(apiUrl: string) {
   return `${trimTrailingSlash(apiUrl)}/models`;
 }
 
+export function getSummaryChatCompletionsURL(apiUrl: string) {
+  return `${trimTrailingSlash(apiUrl)}/chat/completions`;
+}
+
 export async function testSummaryEndpointConnection(
   config: SummaryEndpointConfig,
 ) {

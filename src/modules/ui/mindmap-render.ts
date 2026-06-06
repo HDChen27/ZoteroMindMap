@@ -125,6 +125,7 @@ function renderCategoryCard(node: MindMapNode, selectedNodeId: string): string {
 
 function renderTreeCanvas(tree: MindMapTree, selectedNodeId: string): string {
   const root = tree.root;
+  const sourceLabel = root.meta?.generatedBy === "hybrid" ? "Hybrid" : "规则版";
   return `
     <div style="display:grid;gap:18px;">
       <header
@@ -147,7 +148,7 @@ function renderTreeCanvas(tree: MindMapTree, selectedNodeId: string): string {
               ${escapeHtml(root.title)}
             </div>
           </div>
-          <div style="flex:0 0 auto;">${renderChip("规则版", "green")}</div>
+          <div style="flex:0 0 auto;">${renderChip(sourceLabel, "green")}</div>
         </div>
       </header>
 
@@ -245,6 +246,11 @@ export function renderMindMapShell(
   const paperMeta = tree.source.paperMeta;
   const keywords = paperMeta?.keywords?.length ? paperMeta.keywords : tree.root.keywords || [];
   const tags = paperMeta?.tags?.length ? paperMeta.tags : [];
+  const sourceLabel = tree.root.meta?.generatedBy === "hybrid" ? "Hybrid" : "规则版";
+  const sourceHint =
+    sourceLabel === "Hybrid"
+      ? "当前展示 Hybrid 增强版结构化摘要；如模型调用失败会自动回退规则版。"
+      : "当前先展示无 LLM 的规则版结构化摘要。旧缓存会自动重建成新格式。";
 
   return `
     ${renderStyles()}
@@ -277,7 +283,7 @@ export function renderMindMapShell(
           <div>
             <div style="font-size:12px;font-weight:700;color:#334155;margin-bottom:8px;">说明</div>
             <div style="color:#475569;font-size:12px;line-height:1.75;">
-              当前先展示无 LLM 的规则版结构化摘要。旧缓存会自动重建成新格式。
+              ${escapeHtml(sourceHint)}
             </div>
           </div>
       </aside>
