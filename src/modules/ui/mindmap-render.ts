@@ -2,7 +2,7 @@ import type { MindMapNode, MindMapTree } from "../domain/types";
 import { renderCanvas, renderCanvasStyles } from "./canvas/canvas-render";
 import { treeToCanvasLayout } from "./canvas/tree-to-canvas";
 import { renderDebugLogPanel } from "./mindmap-debug-render";
-import { getMindMapViewport, getSelectedMindMapNode } from "./view-state";
+import { getMindMapToolMode, getMindMapViewport, getSelectedMindMapNode } from "./view-state";
 
 function escapeHtml(value: string): string {
   return value
@@ -56,6 +56,13 @@ function getNodeTypeLabel(type: MindMapNode["type"]): string {
   if (type === "section") return "分类节点";
   if (type === "insight") return "要点节点";
   if (type === "paper") return "论文根节点";
+  return "节点";
+}
+
+function getNodeLevelLabel(type: MindMapNode["type"]): string {
+  if (type === "paper") return "一级节点";
+  if (type === "section") return "二级节点";
+  if (type === "insight") return "三级节点";
   return "节点";
 }
 
@@ -198,6 +205,7 @@ export function renderMindMapShell(
   const selectedNode = getSelectedMindMapNode() || tree.root;
   const canvasLayout = treeToCanvasLayout(tree);
   const viewport = getMindMapViewport();
+  const toolMode = getMindMapToolMode();
   const paperMeta = tree.source.paperMeta;
   const keywords = paperMeta?.keywords?.length ? paperMeta.keywords : tree.root.keywords || [];
   const tags = paperMeta?.tags?.length ? paperMeta.tags : [];
@@ -216,6 +224,8 @@ export function renderMindMapShell(
           summary: selectedNode.summary,
           keywords: selectedNode.keywords,
           path: buildNodePath(tree, selectedNode.id),
+          levelLabel: getNodeLevelLabel(selectedNode.type),
+          relatedPaperCount: 1,
         }
       : undefined;
 
@@ -264,7 +274,7 @@ export function renderMindMapShell(
           </div>
           <div id="mindmap-tree" style="display:grid;gap:18px;">
             ${renderTreeHeader(tree)}
-            ${renderCanvas(canvasLayout, viewport, selectedNode.id, detail)}
+            ${renderCanvas(canvasLayout, viewport, selectedNode.id, detail, toolMode)}
           </div>
           ${options.showDebug ? renderDebugLogPanel(options.debugLogs || []) : ""}
       </main>

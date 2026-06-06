@@ -1,3 +1,5 @@
+import type { CanvasToolMode } from "./canvas-types";
+
 interface ToolbarTool {
   action: string;
   label: string;
@@ -17,8 +19,8 @@ const TOOLS: ToolbarTool[] = [
   { action: "export", label: "导出", icon: "⇪", disabled: true },
 ];
 
-function renderTool(tool: ToolbarTool): string {
-  const active = tool.action === "select";
+function renderTool(tool: ToolbarTool, toolMode: CanvasToolMode): string {
+  const active = tool.action === toolMode;
   const disabled = tool.disabled ? "true" : "false";
   const activeAttr = active ? "true" : "false";
 
@@ -39,10 +41,10 @@ function renderTool(tool: ToolbarTool): string {
   `;
 }
 
-export function renderCanvasToolbar(): string {
+export function renderCanvasToolbar(toolMode: CanvasToolMode): string {
   return `
-    <div class="zmm-canvas-toolbar" aria-label="画布工具栏">
-      ${TOOLS.map((tool) => renderTool(tool)).join("")}
+    <div class="zmm-canvas-toolbar" aria-label="画布工具栏" data-tool-mode="${toolMode}">
+      ${TOOLS.map((tool) => renderTool(tool, toolMode)).join("")}
     </div>
   `;
 }

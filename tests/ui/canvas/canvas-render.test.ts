@@ -93,11 +93,36 @@ describe("canvas-render", () => {
       summary: "Point detail",
       keywords: ["zinc"],
       path: ["Paper A", "创新点"],
+      levelLabel: "三级节点",
+      relatedPaperCount: 1,
     });
     const rootHtml = renderCanvas(layout, { x: 0, y: 0, scale: 1 }, "root");
 
     expect(pointHtml).toContain('class="zmm-canvas-detail"');
     expect(pointHtml).toContain("Point detail");
+    expect(pointHtml).toContain("三级节点");
+    expect(pointHtml).toContain("1 篇");
+    expect(pointHtml).toContain("备注");
     expect(rootHtml).not.toContain('class="zmm-canvas-detail"');
+  });
+
+  it("renders toolbar mode state with select active by default", () => {
+    const layout = treeToCanvasLayout(buildTree());
+    const html = renderCanvas(layout, { x: 0, y: 0, scale: 1 }, "point-1");
+
+    expect(html).toContain('data-action="select"');
+    expect(html).toContain('data-action="move"');
+    expect(html).toContain('data-tool-mode="select"');
+    expect(html).toContain('data-active="true"');
+    expect(html).toContain('data-disabled="true"');
+  });
+
+  it("renders toolbar with move mode when requested", () => {
+    const layout = treeToCanvasLayout(buildTree());
+    const html = renderCanvas(layout, { x: 0, y: 0, scale: 1 }, "point-1", undefined, "move");
+
+    expect(html).toContain('data-tool-mode="move"');
+    expect(html).toContain('data-action="move"');
+    expect(html).toContain('data-active="true"');
   });
 });
