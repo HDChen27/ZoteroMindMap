@@ -1,4 +1,5 @@
 import type { CanvasLayout, CanvasNode, CanvasTone, CanvasViewport } from "./canvas-types";
+import { renderCanvasDetail, type CanvasDetailData } from "./canvas-detail";
 
 function escapeHtml(value: string): string {
   return value
@@ -69,7 +70,12 @@ function renderNode(node: CanvasNode, selectedNodeId: string): string {
   `;
 }
 
-export function renderCanvas(layout: CanvasLayout, viewport: CanvasViewport, selectedNodeId: string): string {
+export function renderCanvas(
+  layout: CanvasLayout,
+  viewport: CanvasViewport,
+  selectedNodeId: string,
+  detail?: CanvasDetailData,
+): string {
   const width = Math.max(layout.bounds.width + 320, 1280);
   const height = Math.max(layout.bounds.height + 320, 720);
 
@@ -85,6 +91,7 @@ export function renderCanvas(layout: CanvasLayout, viewport: CanvasViewport, sel
           </div>
         </div>
       </div>
+      ${detail ? renderCanvasDetail(detail) : ""}
     </div>
   `;
 }
@@ -107,6 +114,7 @@ export function renderCanvasStyles(): string {
       position: relative;
       min-height: 720px;
       overflow: auto;
+      margin-right: 0;
     }
 
     .zmm-canvas-viewport {
@@ -186,6 +194,78 @@ export function renderCanvasStyles(): string {
       justify-content: flex-start;
       text-align: left;
       border-radius: 16px;
+    }
+
+    .zmm-canvas-detail {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      width: 280px;
+      max-height: calc(100% - 40px);
+      overflow: auto;
+      border: 1px solid #dbe3ee;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.98);
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.08);
+      padding: 18px;
+      backdrop-filter: blur(10px);
+    }
+
+    .zmm-canvas-detail-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    .zmm-canvas-detail-title {
+      font-size: 18px;
+      font-weight: 800;
+      line-height: 1.4;
+      color: #0f172a;
+      word-break: break-word;
+    }
+
+    .zmm-canvas-detail-chip {
+      flex: 0 0 auto;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      font-size: 12px;
+      line-height: 1.2;
+    }
+
+    .zmm-canvas-detail-path {
+      margin-top: 10px;
+      color: #64748b;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    .zmm-canvas-detail-block {
+      margin-top: 18px;
+    }
+
+    .zmm-canvas-detail-label {
+      margin-bottom: 8px;
+      color: #334155;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .zmm-canvas-detail-text,
+    .zmm-canvas-detail-list {
+      color: #0f172a;
+      font-size: 13px;
+      line-height: 1.75;
+    }
+
+    .zmm-canvas-detail-list {
+      margin: 0;
+      padding-left: 18px;
     }
   `;
 }

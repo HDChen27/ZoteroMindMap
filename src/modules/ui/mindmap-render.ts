@@ -2,7 +2,7 @@ import type { MindMapNode, MindMapTree } from "../domain/types";
 import { renderCanvas, renderCanvasStyles } from "./canvas/canvas-render";
 import { treeToCanvasLayout } from "./canvas/tree-to-canvas";
 import { renderDebugLogPanel } from "./mindmap-debug-render";
-import { getSelectedMindMapNode } from "./view-state";
+import { getMindMapViewport, getSelectedMindMapNode } from "./view-state";
 
 function escapeHtml(value: string): string {
   return value
@@ -50,6 +50,34 @@ function getSourceLabel(generatedBy?: "rule" | "llm" | "hybrid") {
     return "Hybrid";
   }
   return "规则版";
+}
+
+function getNodeTypeLabel(type: MindMapNode["type"]): string {
+  if (type === "section") return "分类节点";
+  if (type === "insight") return "要点节点";
+  if (type === "paper") return "论文根节点";
+  return "节点";
+}
+
+function buildNodePath(tree: MindMapTree, nodeId: string): string[] {
+  const path: string[] = [];
+
+  function walk(node: MindMapNode): boolean {
+    path.push(node.title);
+    if (node.id === nodeId) {
+      return true;
+    }
+    for (const child of node.children) {
+      if (walk(child)) {
+        return true;
+      }
+    }
+    path.pop();
+    return false;
+  }
+
+  walk(tree.root);
+  return path;
 }
 
 function renderTreeHeader(tree: MindMapTree): string {
@@ -169,6 +197,7 @@ export function renderMindMapShell(
 ): string {
   const selectedNode = getSelectedMindMapNode() || tree.root;
   const canvasLayout = treeToCanvasLayout(tree);
+  const viewport = getMindMapViewport();
   const paperMeta = tree.source.paperMeta;
   const keywords = paperMeta?.keywords?.length ? paperMeta.keywords : tree.root.keywords || [];
   const tags = paperMeta?.tags?.length ? paperMeta.tags : [];
@@ -179,6 +208,16 @@ export function renderMindMapShell(
       : sourceLabel === "Hybrid"
       ? "当前展示 Hybrid 增强版结构化摘要；如模型调用失败会自动回退规则版。"
       : "当前先展示无 LLM 的规则版结构化摘要。旧缓存会自动重建成新格式。";
+  const detail =
+    selectedNode.type !== "paper"
+      ? {
+          title: selectedNode.title,
+          type: getNodeTypeLabel(selectedNode.type),
+          summary: selectedNode.summary,
+          keywords: selectedNode.keywords,
+          path: buildNodePath(tree, selectedNode.id),
+        }
+      : undefined;
 
   return `
     ${renderStyles()}
@@ -225,7 +264,7 @@ export function renderMindMapShell(
           </div>
           <div id="mindmap-tree" style="display:grid;gap:18px;">
             ${renderTreeHeader(tree)}
-            ${renderCanvas(canvasLayout, { x: 0, y: 0, scale: 1 }, selectedNode.id)}
+            ${renderCanvas(canvasLayout, viewport, selectedNode.id, detail)}
           </div>
           ${options.showDebug ? renderDebugLogPanel(options.debugLogs || []) : ""}
       </main>

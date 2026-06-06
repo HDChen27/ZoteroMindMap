@@ -78,4 +78,20 @@ describe("canvas-render", () => {
     expect(css).toContain(".zmm-canvas-node");
     expect(css).toContain(".zmm-canvas-path");
   });
+
+  it("renders a detail drawer hook only for selected non-root nodes", () => {
+    const layout = treeToCanvasLayout(buildTree());
+    const pointHtml = renderCanvas(layout, { x: 0, y: 0, scale: 1 }, "point-1", {
+      title: "Point 1",
+      type: "insight",
+      summary: "Point detail",
+      keywords: ["zinc"],
+      path: ["Paper A", "创新点"],
+    });
+    const rootHtml = renderCanvas(layout, { x: 0, y: 0, scale: 1 }, "root");
+
+    expect(pointHtml).toContain('class="zmm-canvas-detail"');
+    expect(pointHtml).toContain("Point detail");
+    expect(rootHtml).not.toContain('class="zmm-canvas-detail"');
+  });
 });
