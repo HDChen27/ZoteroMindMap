@@ -1,7 +1,7 @@
 {
   "name": "zotero-mindmap",
   "type": "module",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "description": "Turn paper PDFs into navigable mind maps inside Zotero",
   "config": {
     "addonName": "ZoteroMindMap",
@@ -12,13 +12,13 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/chenhaodong/zotero-mindmap.git"
+    "url": "git+https://github.com/HDChen27/ZoteroMindMap.git"
   },
   "author": "Chen Haodong",
   "bugs": {
-    "url": "https://github.com/chenhaodong/zotero-mindmap/issues"
+    "url": "https://github.com/HDChen27/ZoteroMindMap/issues"
   },
-  "homepage": "https://github.com/chenhaodong/zotero-mindmap#readme",
+  "homepage": "https://github.com/HDChen27/ZoteroMindMap#readme",
   "license": "AGPL-3.0-or-later",
   "scripts": {
     "start": "zotero-plugin serve",
