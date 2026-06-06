@@ -1,11 +1,22 @@
 import type { MindMapTree } from "../domain/types";
+import {
+  fitViewportToBounds,
+  panViewportBy,
+  resetViewport,
+  zoomViewportBy,
+} from "./canvas/canvas-controls";
+import { treeToCanvasLayout } from "./canvas/tree-to-canvas";
 import { renderMindMapLoadingShell } from "./mindmap-loading-render";
 import { renderMindMapShell } from "./mindmap-render";
 import {
   captureScrollPositions,
   restoreScrollPositions,
 } from "./mindmap-scroll";
-import { selectMindMapNode, viewState } from "./view-state";
+import {
+  selectMindMapNode,
+  setMindMapViewport,
+  viewState,
+} from "./view-state";
 
 const MAX_DEBUG_LOGS = 120;
 
@@ -65,6 +76,12 @@ export function createMindMapWindowController(options: {
 
   let dialog: any;
   let root: HTMLElement | null = null;
+  let dragState:
+    | {
+        startX: number;
+        startY: number;
+      }
+    | null = null;
 
   const render = () => {
     if (!root) {
@@ -120,6 +137,7 @@ export function createMindMapWindowController(options: {
       };
       viewState.tree = tree;
       selectMindMapNode(tree.root.id);
+      setMindMapViewport(resetViewport());
       render();
     },
 
@@ -144,6 +162,13 @@ export function createMindMapWindowController(options: {
     selectMindMapNode(nodeId);
     if (state.loading.showDebug) {
       appendLog(`选中节点：${nodeId}`);
+    }
+    render();
+  };
+
+  const rerenderTree = () => {
+    if (state.mode !== "tree" || !state.tree) {
+      return;
     }
     render();
   };
@@ -187,6 +212,93 @@ export function createMindMapWindowController(options: {
 
       event.preventDefault();
       handleNodeSelection(nodeId);
+    });
+    root.addEventListener("wheel", (event: WheelEvent) => {
+      if (state.mode !== "tree" || !state.tree) {
+        return;
+      }
+      const shell = (event.target as Element | null)?.closest(".zmm-canvas-shell");
+      if (!shell) {
+        return;
+      }
+
+      event.preventDefault();
+      const next =
+        event.deltaY < 0
+          ? zoomViewportBy(viewState.viewport, 0.08)
+          : zoomViewportBy(viewState.viewport, -0.08);
+      setMindMapViewport(next);
+      rerenderTree();
+    });
+    root.addEventListener("pointerdown", (event: PointerEvent) => {
+      if (state.mode !== "tree" || !state.tree) {
+        return;
+      }
+      const shell = (event.target as Element | null)?.closest(".zmm-canvas-shell");
+      const node = (event.target as Element | null)?.closest("[data-node-id]");
+      if (!shell || node) {
+        return;
+      }
+
+      dragState = {
+        startX: event.clientX,
+        startY: event.clientY,
+      };
+    });
+    root.addEventListener("pointermove", (event: PointerEvent) => {
+      if (!dragState || state.mode !== "tree" || !state.tree) {
+        return;
+      }
+
+      const deltaX = event.clientX - dragState.startX;
+      const deltaY = event.clientY - dragState.startY;
+      dragState = {
+        startX: event.clientX,
+        startY: event.clientY,
+      };
+      setMindMapViewport(panViewportBy(viewState.viewport, deltaX, deltaY));
+      rerenderTree();
+    });
+    root.addEventListener("pointerup", () => {
+      dragState = null;
+    });
+    root.addEventListener("pointerleave", () => {
+      dragState = null;
+    });
+    root.addEventListener("keydown", (event: KeyboardEvent) => {
+      if (state.mode !== "tree" || !state.tree) {
+        return;
+      }
+
+      if (event.key === "+" || event.key === "=") {
+        setMindMapViewport(zoomViewportBy(viewState.viewport, 0.1));
+        rerenderTree();
+        return;
+      }
+      if (event.key === "-") {
+        setMindMapViewport(zoomViewportBy(viewState.viewport, -0.1));
+        rerenderTree();
+        return;
+      }
+      if (event.key === "0") {
+        setMindMapViewport(resetViewport());
+        rerenderTree();
+        return;
+      }
+      if (event.key.toLowerCase() === "f" && root) {
+        const stage = root.querySelector(".zmm-canvas-stage") as HTMLElement | null;
+        if (!stage) {
+          return;
+        }
+        const layout = treeToCanvasLayout(state.tree);
+        setMindMapViewport(
+          fitViewportToBounds(layout.bounds, {
+            width: stage.clientWidth || 1200,
+            height: stage.clientHeight || 720,
+          }),
+        );
+        rerenderTree();
+      }
     });
   };
 
