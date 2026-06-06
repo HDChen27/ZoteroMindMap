@@ -562,7 +562,7 @@ describe("buildMindMapForItem", () => {
             zoteroItemID: 1,
             contentSource: "cached-tree" as const,
             summaryMode: "llm" as const,
-            summaryPromptVersion: "llm-v2",
+            summaryPromptVersion: "llm-v3",
           },
           root: {
             id: "paper-root",
@@ -614,7 +614,7 @@ describe("buildMindMapForItem", () => {
 
     const result = await buildMindMapForItem(1, deps);
 
-    expect(result.source.summaryPromptVersion).toBe("llm-v3");
+    expect(result.source.summaryPromptVersion).toBe("llm-v4");
     expect(result.root.children[0].children[0].title).toBe("新的创新点");
     expect(deps.writeCache).toHaveBeenCalledTimes(1);
   });
