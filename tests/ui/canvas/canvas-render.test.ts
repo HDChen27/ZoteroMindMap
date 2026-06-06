@@ -56,6 +56,7 @@ describe("canvas-render", () => {
     expect(html).toContain('class="zmm-canvas-edges"');
     expect(html).toContain('class="zmm-canvas-nodes"');
     expect(html).toContain('class="zmm-canvas-minimap"');
+    expect(html).toContain('class="zmm-canvas-statusbar"');
     expect(html).toContain('data-node-id="root"');
     expect(html).toContain('data-node-id="cat-innovation"');
     expect(html).toContain('data-node-id="point-1"');
@@ -102,6 +103,8 @@ describe("canvas-render", () => {
     expect(pointHtml).toContain("Point detail");
     expect(pointHtml).toContain("三级节点");
     expect(pointHtml).toContain("1 篇");
+    expect(pointHtml).toContain("关联图像/数据");
+    expect(pointHtml).toContain("暂无关联图像");
     expect(pointHtml).toContain("备注");
     expect(rootHtml).not.toContain('class="zmm-canvas-detail"');
   });

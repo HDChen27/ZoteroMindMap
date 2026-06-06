@@ -226,6 +226,7 @@ export function renderMindMapShell(
           path: buildNodePath(tree, selectedNode.id),
           levelLabel: getNodeLevelLabel(selectedNode.type),
           relatedPaperCount: 1,
+          imageCount: 0,
         }
       : undefined;
 
