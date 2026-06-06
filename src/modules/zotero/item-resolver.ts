@@ -5,6 +5,11 @@ export interface ResolvedPDFAttachment {
   attachmentTitle: string;
 }
 
+function getParentItemID(item: Zotero.Item) {
+  const parentID = Number(item?.parentID);
+  return Number.isFinite(parentID) && parentID > 0 ? parentID : null;
+}
+
 export function isPdfAttachmentLike(attachment: Zotero.Item) {
   const contentType = String(attachment?.attachmentContentType || "")
     .trim()
@@ -59,10 +64,11 @@ export async function resolveItemPDFs(
     if (!pdfPath) {
       throw new Error("Selected PDF attachment has no readable file path");
     }
+    const parentItemID = getParentItemID(item);
 
     return [
       {
-        zoteroItemID: itemID,
+        zoteroItemID: parentItemID ?? itemID,
         attachmentItemID: itemID,
         pdfPath,
         attachmentTitle: getAttachmentTitle(item, itemID),

@@ -211,4 +211,43 @@ describe("item-resolver", () => {
       },
     ]);
   });
+
+  it("resolves a child PDF attachment back to its parent item metadata context", async () => {
+    const itemMap = new Map<number, any>([
+      [
+        20,
+        {
+          isPDFAttachment: () => true,
+          isAttachment: () => true,
+          parentID: 7,
+          attachmentContentType: "application/pdf",
+          attachmentFilename: "child.pdf",
+          getFilePathAsync: async () => "E:/child.pdf",
+          getDisplayTitle: () => "Child PDF",
+        },
+      ],
+      [
+        7,
+        {
+          getDisplayTitle: () => "Parent Paper",
+        },
+      ],
+    ]);
+
+    vi.stubGlobal("Zotero", {
+      Items: {
+        get: (id: number) => itemMap.get(id),
+      },
+    });
+
+    const { resolveItemPDF } = await import(
+      "../../src/modules/zotero/item-resolver"
+    );
+
+    await expect(resolveItemPDF(20)).resolves.toEqual({
+      zoteroItemID: 7,
+      attachmentItemID: 20,
+      pdfPath: "E:/child.pdf",
+    });
+  });
 });

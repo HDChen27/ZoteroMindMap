@@ -370,6 +370,7 @@ export function createSemanticMindMapTree(
     source: {
       zoteroItemID: source.zoteroItemID,
       attachmentItemID: source.attachmentItemID,
+      summaryLanguage: language,
       contentSource: "mineru-markdown",
       paperMeta,
     },
