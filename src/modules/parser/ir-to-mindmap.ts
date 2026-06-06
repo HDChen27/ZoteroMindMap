@@ -1,4 +1,5 @@
 import type { MindMapTree, PaperIR } from "../domain/types";
+import type { SummaryLanguage } from "../prefs";
 import type { PaperMetadata } from "../zotero/paper-metadata";
 import { createSemanticMindMapTree } from "./paper-semantic-summary";
 
@@ -16,6 +17,12 @@ export function paperIRToMindMapTree(
   ir: PaperIR,
   source: { zoteroItemID: number; attachmentItemID?: number },
   metadata?: PaperMetadata,
+  language: SummaryLanguage = "zh-CN",
 ): MindMapTree {
-  return createSemanticMindMapTree(ir, metadata || fallbackMetadata(ir), source);
+  return createSemanticMindMapTree(
+    ir,
+    metadata || fallbackMetadata(ir),
+    source,
+    language,
+  );
 }

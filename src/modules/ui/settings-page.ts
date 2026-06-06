@@ -75,6 +75,9 @@ async function bindSummaryEvents(window: Window) {
   const model = doc.getElementById(
     "zmm-summary-model",
   ) as HTMLInputElement | null;
+  const language = doc.getElementById(
+    "zmm-summary-language",
+  ) as HTMLSelectElement | null;
   const testButton = doc.getElementById("zmm-summary-test");
   const hybrid = doc.getElementById(
     "zmm-summary-hybrid-enabled",
@@ -106,6 +109,9 @@ async function bindSummaryEvents(window: Window) {
   });
   model?.addEventListener("change", () => {
     setSummaryStringPref("summaryModel", model.value.trim());
+  });
+  language?.addEventListener("change", () => {
+    setSummaryStringPref("summaryLanguage", language.value);
   });
   hybrid?.addEventListener("change", () => {
     setSummaryBooleanPref("summaryHybridEnabled", hybrid.checked);

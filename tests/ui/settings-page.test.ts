@@ -8,6 +8,7 @@ describe("renderSettingsRootHTML", () => {
       apiKey: "",
       apiUrl: "https://api.deepseek.com",
       model: "",
+      language: "zh-CN",
       hybridEnabled: false,
       fallbackToRule: true,
       temperature: "0.7",

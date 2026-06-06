@@ -59,4 +59,45 @@ describe("paperIRToMindMapTree", () => {
     expect(tree.root.children[1].children[0].summary).toContain("prepared");
     expect(tree.root.children[2].highlights?.length).toBeGreaterThan(0);
   });
+
+  it("uses english category titles when english generation is selected", () => {
+    const tree = paperIRToMindMapTree(
+      {
+        frontmatter: {
+          title: "Paper",
+          authors: ["A"],
+          abstract: "We propose a new strategy to improve performance.",
+          keywords: ["zinc"],
+        },
+        sections: [
+          { id: "s1", title: "Abstract", level: 1, sectionType: "abstract" },
+          { id: "s2", title: "Methods", level: 2, sectionType: "method" },
+          { id: "s3", title: "Results", level: 2, sectionType: "results" },
+        ],
+        blocks: [
+          {
+            id: "b1",
+            sectionId: "s1",
+            type: "paragraph",
+            text: "We propose a new strategy and first report a stable interface.",
+          },
+        ],
+      },
+      { zoteroItemID: 1, attachmentItemID: 2 },
+      {
+        title: "Paper",
+        authors: ["A"],
+        keywords: ["zinc"],
+        tags: ["zinc"],
+        abstractNote: "We propose a new strategy to improve performance.",
+      },
+      "en",
+    );
+
+    expect(tree.root.children.map((node) => node.title)).toEqual([
+      "Key Innovations",
+      "Methods",
+      "Main Conclusions",
+    ]);
+  });
 });

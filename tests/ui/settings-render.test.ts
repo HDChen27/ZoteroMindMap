@@ -8,6 +8,7 @@ describe("renderSettingsPage", () => {
       apiKey: "",
       apiUrl: "https://api.deepseek.com",
       model: "",
+      language: "zh-CN",
       hybridEnabled: false,
       fallbackToRule: true,
       temperature: "0.7",
@@ -30,6 +31,7 @@ describe("renderSettingsPage", () => {
       apiKey: "",
       apiUrl: "https://api.deepseek.com",
       model: "",
+      language: "zh-CN",
       hybridEnabled: true,
       fallbackToRule: true,
       temperature: "0.7",
@@ -46,8 +48,10 @@ describe("renderSettingsPage", () => {
     expect(html).toContain("API URL");
     expect(html).toContain("API 密钥");
     expect(html).toContain("模型名称");
+    expect(html).toContain("生成语言");
     expect(html).toContain('id="zmm-summary-api-url-mount"');
     expect(html).toContain('id="zmm-summary-api-key-mount"');
+    expect(html).toContain('id="zmm-summary-language-mount"');
     expect(html).toContain('id="zmm-summary-test-button-mount"');
     expect(html).toContain('id="zmm-summary-test-status-mount"');
     expect(html).toContain('id="zmm-summary-hybrid-mount"');

@@ -313,6 +313,7 @@ describe("buildMindMapForItem", () => {
         apiKey: "sk",
         apiUrl: "https://api.deepseek.com",
         model: "deepseek-chat",
+        language: "zh-CN",
         hybridEnabled: true,
         fallbackToRule: true,
         temperature: "0.7",
