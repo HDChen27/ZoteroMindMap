@@ -1,4 +1,5 @@
 import type { MindMapNode, MindMapTree, PaperIR, PaperIRSection } from "../domain/types";
+import type { SummaryLanguage } from "../prefs";
 import { summarizeMindMapText } from "./mindmap-highlights";
 import type { PaperMetadata } from "../zotero/paper-metadata";
 import { resolvePaperKeywords } from "./paper-keywords";
@@ -21,11 +22,22 @@ export interface PaperSummaryPoint {
   blockId?: string;
 }
 
-const CATEGORY_TITLES: Record<PaperSummaryCategoryId, string> = {
-  innovation: "创新点",
-  method: "主要方法",
-  conclusion: "主要结论",
+const CATEGORY_TITLES: Record<SummaryLanguage, Record<PaperSummaryCategoryId, string>> = {
+  "zh-CN": {
+    innovation: "创新点",
+    method: "主要方法",
+    conclusion: "主要结论",
+  },
+  en: {
+    innovation: "Key Innovations",
+    method: "Methods",
+    conclusion: "Main Conclusions",
+  },
 };
+
+function getCategoryTitleMap(language: SummaryLanguage) {
+  return CATEGORY_TITLES[language] || CATEGORY_TITLES["zh-CN"];
+}
 
 const CATEGORY_KEYWORDS: Record<PaperSummaryCategoryId, string[]> = {
   innovation: [
@@ -281,12 +293,14 @@ function buildRootSummary(
 
 export function buildPaperSemanticSummary(
   ir: PaperIR,
+  language: SummaryLanguage = "zh-CN",
 ): PaperSummaryCategory[] {
+  const titles = getCategoryTitleMap(language);
   return (["innovation", "method", "conclusion"] as const).map((categoryId) => {
     const children = buildCandidatePoints(ir, categoryId);
     return {
       id: categoryId,
-      title: CATEGORY_TITLES[categoryId],
+      title: titles[categoryId],
       highlights: children.map((point) => point.summary).slice(0, 3),
       children,
       anchorSectionIds: ir.sections
@@ -300,8 +314,9 @@ export function createSemanticMindMapTree(
   ir: PaperIR,
   metadata: PaperMetadata,
   source: { zoteroItemID: number; attachmentItemID?: number },
+  language: SummaryLanguage = "zh-CN",
 ): MindMapTree {
-  const categories = buildPaperSemanticSummary(ir);
+  const categories = buildPaperSemanticSummary(ir, language);
   const keywords = resolvePaperKeywords({
     title: metadata.title || ir.frontmatter.title,
     explicitKeywords: metadata.keywords.length

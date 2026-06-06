@@ -4,6 +4,7 @@ export interface SettingsPageState {
   apiKey: string;
   apiUrl: string;
   model: string;
+  language: "zh-CN" | "en";
   hybridEnabled: boolean;
   fallbackToRule: boolean;
   temperature: string;
@@ -52,6 +53,10 @@ export function renderSettingsPage(_state: SettingsPageState) {
             ${renderField(
               "模型名称",
               '<html:span class="zmm-control-mount" id="zmm-summary-model-mount"></html:span>',
+            )}
+            ${renderField(
+              "生成语言",
+              '<html:span class="zmm-control-mount" id="zmm-summary-language-mount"></html:span>',
             )}
 
             <html:div class="zmm-settings-actions">

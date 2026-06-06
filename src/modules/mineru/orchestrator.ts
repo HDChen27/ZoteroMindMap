@@ -162,6 +162,7 @@ async function buildTreeFromMarkdown(
           zoteroMetadata.abstractNote || fallbackMetadata.abstractNote,
       }
     : fallbackMetadata;
+  const summaryPrefs = getRuntimeSummaryPrefs(readSummaryPrefs);
   const tree = await maybeBuildHybridMindMapTree(
     paperIRToMindMapTree(
       ir,
@@ -170,9 +171,10 @@ async function buildTreeFromMarkdown(
         attachmentItemID: item.attachmentItemID,
       },
       metadata,
+      summaryPrefs?.language || "zh-CN",
     ),
     ir,
-    getRuntimeSummaryPrefs(readSummaryPrefs),
+    summaryPrefs,
   );
 
   tree.source = {

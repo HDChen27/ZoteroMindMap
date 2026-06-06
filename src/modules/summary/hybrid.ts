@@ -18,10 +18,17 @@ interface HybridResponsePayload {
 }
 
 const CATEGORY_ORDER: CategoryId[] = ["innovation", "method", "conclusion"];
-const CATEGORY_TITLES: Record<CategoryId, string> = {
-  innovation: "创新点",
-  method: "主要方法",
-  conclusion: "主要结论",
+const CATEGORY_TITLES: Record<SummaryPrefsState["language"], Record<CategoryId, string>> = {
+  "zh-CN": {
+    innovation: "创新点",
+    method: "主要方法",
+    conclusion: "主要结论",
+  },
+  en: {
+    innovation: "Key Innovations",
+    method: "Methods",
+    conclusion: "Main Conclusions",
+  },
 };
 
 function normalizeInteger(value: string, fallback: number, min: number, max: number) {
@@ -95,13 +102,18 @@ function buildPrompt(tree: MindMapTree, ir: PaperIR, prefs: SummaryPrefsState) {
   const maxPoints = normalizeInteger(prefs.maxPointsPerCategory, 4, 1, 8);
   const maxEvidence = normalizeInteger(prefs.maxEvidencePerCategory, 5, 1, 8);
   const maxInputChars = normalizeInteger(prefs.maxInputChars, 12000, 2000, 24000);
+  const languageInstruction =
+    prefs.language === "en"
+      ? "所有 title 和 summary 都必须使用英文输出。"
+      : "所有 title 和 summary 都必须使用简体中文输出。";
+  const categoryTitles = CATEGORY_TITLES[prefs.language] || CATEGORY_TITLES["zh-CN"];
   const categoryBundle = CATEGORY_ORDER.map((categoryId) => {
     const category = tree.root.children.find(
-      (node) => node.title === CATEGORY_TITLES[categoryId],
+      (node) => node.title === categoryTitles[categoryId],
     );
     return {
       id: categoryId,
-      title: CATEGORY_TITLES[categoryId],
+      title: categoryTitles[categoryId],
       summary: category?.summary || "",
       evidence: (category?.children || []).slice(0, maxEvidence).map((child) => ({
         id: child.id,
@@ -129,6 +141,7 @@ function buildPrompt(tree: MindMapTree, ir: PaperIR, prefs: SummaryPrefsState) {
   return [
     "你是 Zotero 论文导图摘要整理器。",
     "请基于给定的规则抽取候选证据，输出更紧凑、更像人写的结构化要点。",
+    languageInstruction,
     `每个类别最多输出 ${maxPoints} 条。`,
     "禁止编造证据，禁止新增类别，必须只返回 JSON。",
     'JSON 结构固定为 {"innovation":[],"method":[],"conclusion":[] }。',
@@ -210,16 +223,17 @@ export async function maybeBuildHybridMindMapTree(
     const payload = parseJsonContent(getMessageContent(await response.json()));
     const hybridTree = cloneTree(ruleTree);
     hybridTree.root.meta = { ...hybridTree.root.meta, generatedBy: "hybrid" };
+    const categoryTitles = CATEGORY_TITLES[prefs.language] || CATEGORY_TITLES["zh-CN"];
 
     hybridTree.root.children = CATEGORY_ORDER.map((categoryId) => {
       const ruleNode =
         hybridTree.root.children.find(
-          (node) => node.title === CATEGORY_TITLES[categoryId],
+          (node) => node.title === categoryTitles[categoryId],
         ) ||
         ({
           id: `category-${categoryId}`,
           type: "section",
-          title: CATEGORY_TITLES[categoryId],
+          title: categoryTitles[categoryId],
           children: [],
         } as MindMapNode);
       const points = (payload[categoryId] || [])

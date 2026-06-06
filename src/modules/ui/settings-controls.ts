@@ -80,6 +80,30 @@ function mountButton(
   replaceChildren(window.document.getElementById(mountID), button);
 }
 
+function mountSelect(
+  window: Window,
+  mountID: string,
+  id: string,
+  value: string,
+  options: Array<{ value: string; label: string }>,
+) {
+  const select = createHtml(window, "select", {
+    id,
+    className: "zmm-settings-input",
+  });
+  for (const optionDef of options) {
+    const option = createHtml(window, "option", {
+      text: optionDef.label,
+    });
+    option.value = optionDef.value;
+    if (optionDef.value === value) {
+      option.selected = true;
+    }
+    select.append(option);
+  }
+  replaceChildren(window.document.getElementById(mountID), select);
+}
+
 function mountCheckbox(
   window: Window,
   mountID: string,
@@ -137,6 +161,16 @@ export function mountSummaryControls(
     "zmm-summary-model-mount",
     "zmm-summary-model",
     summary.model,
+  );
+  mountSelect(
+    window,
+    "zmm-summary-language-mount",
+    "zmm-summary-language",
+    summary.language,
+    [
+      { value: "zh-CN", label: "中文" },
+      { value: "en", label: "English" },
+    ],
   );
   mountButton(
     window,

@@ -9,6 +9,7 @@ export const PREFS = {
   summaryAPIKey: `${PREFS_PREFIX}.summary.apiKey`,
   summaryAPIUrl: `${PREFS_PREFIX}.summary.baseUrl`,
   summaryModel: `${PREFS_PREFIX}.summary.model`,
+  summaryLanguage: `${PREFS_PREFIX}.summary.language`,
   summaryHybridEnabled: `${PREFS_PREFIX}.summary.hybridEnabled`,
   summaryFallbackToRule: `${PREFS_PREFIX}.summary.fallbackToRule`,
   summaryTemperature: `${PREFS_PREFIX}.summary.temperature`,
@@ -18,10 +19,13 @@ export const PREFS = {
   summaryMaxEvidencePerCategory: `${PREFS_PREFIX}.summary.maxEvidencePerCategory`,
 } as const;
 
+export type SummaryLanguage = "zh-CN" | "en";
+
 export interface SummaryPrefsState {
   apiKey: string;
   apiUrl: string;
   model: string;
+  language: SummaryLanguage;
   hybridEnabled: boolean;
   fallbackToRule: boolean;
   temperature: string;
@@ -35,6 +39,7 @@ const SUMMARY_DEFAULTS: SummaryPrefsState = {
   apiKey: "",
   apiUrl: "https://api.deepseek.com",
   model: "",
+  language: "zh-CN",
   hybridEnabled: false,
   fallbackToRule: true,
   temperature: "0.7",
@@ -84,6 +89,10 @@ export function getSummaryPrefs(): SummaryPrefsState {
     apiKey: getStringPref(PREFS.summaryAPIKey, SUMMARY_DEFAULTS.apiKey),
     apiUrl: getStringPref(PREFS.summaryAPIUrl, SUMMARY_DEFAULTS.apiUrl),
     model: getStringPref(PREFS.summaryModel, SUMMARY_DEFAULTS.model),
+    language: getStringPref(
+      PREFS.summaryLanguage,
+      SUMMARY_DEFAULTS.language,
+    ) as SummaryLanguage,
     hybridEnabled: getBooleanPref(
       PREFS.summaryHybridEnabled,
       SUMMARY_DEFAULTS.hybridEnabled,
@@ -120,6 +129,7 @@ export function setSummaryStringPref(
     | "summaryAPIKey"
     | "summaryAPIUrl"
     | "summaryModel"
+    | "summaryLanguage"
     | "summaryTemperature"
     | "summaryMaxOutputTokens"
     | "summaryMaxInputChars"
