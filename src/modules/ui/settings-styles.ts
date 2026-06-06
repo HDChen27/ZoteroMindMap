@@ -4,23 +4,25 @@ export function renderSettingsStyles() {
       .zmm-settings-root {
         display:block;
         width:100%;
-        max-width:900px;
-        margin:0 auto;
-        padding:8px 0 18px;
+        max-width:none;
+        margin:0;
+        padding:8px 20px 18px;
         box-sizing:border-box;
       }
 
       .zmm-settings-head {
-        margin:0 0 18px;
-        font-size:18px;
-        font-weight:400;
+        margin:0 0 14px;
+        font-size:20px;
+        font-weight:500;
         line-height:1.3;
+        text-align:center;
       }
 
       .zmm-settings-shell {
         display:flex;
         flex-direction:column;
         gap:14px;
+        width:100%;
       }
 
       .zmm-settings-tabs {
@@ -33,6 +35,8 @@ export function renderSettingsStyles() {
         position:sticky;
         top:0;
         z-index:100;
+        width:100%;
+        box-sizing:border-box;
       }
 
       .zmm-settings-tab {
@@ -80,6 +84,24 @@ export function renderSettingsStyles() {
 
       .zmm-pref-card {
         padding:12px;
+      }
+
+      .zmm-pref-section {
+        display:flex;
+        flex-direction:column;
+        gap:12px;
+      }
+
+      .zmm-pref-section + .zmm-pref-section {
+        margin-top:14px;
+        padding-top:14px;
+        border-top:1px solid #e5e7eb;
+      }
+
+      .zmm-pref-divider {
+        height:1px;
+        margin:14px 0;
+        background:#e5e7eb;
       }
 
       .zmm-settings-provider-title {
