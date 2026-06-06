@@ -5,7 +5,7 @@ import {
   type SummaryLanguage,
   type SummaryPrefsState,
 } from "../prefs";
-import { maybeBuildHybridMindMapTree, shouldUseHybridSummary } from "../summary/hybrid";
+import { shouldUseLLMSummary, buildLLMMindMapTree } from "../summary/llm-tree";
 import type { MindMapCacheEntry } from "./cache";
 import type { MindMapTree } from "../domain/types";
 import type { MinerUParseProgress } from "./client";
@@ -17,8 +17,8 @@ import { getPaperMetadata } from "../zotero/paper-metadata";
 
 const sessionTreeCache = new Map<number, MindMapTree>();
 const SEMANTIC_SECTION_TITLES: Record<SummaryLanguage, string[]> = {
-  "zh-CN": ["创新点", "主要方法", "主要结论"],
-  en: ["Key Innovations", "Methods", "Main Conclusions"],
+  "zh-CN": ["创新点", "实验方法", "主要结论"],
+  en: ["Key Innovations", "Experimental Methods", "Main Conclusions"],
 };
 function getRuntimeSummaryPrefs(readPrefs?: () => SummaryPrefsState | null) {
   if (readPrefs) return readPrefs();
@@ -85,6 +85,9 @@ function isSemanticSummaryTree(
   tree: MindMapTree,
   readPrefs?: () => SummaryPrefsState | null,
 ) {
+  if (tree.root.meta?.generatedBy === "llm") {
+    return true;
+  }
   if (tree.source.contentSource === "metadata") {
     return true;
   }
@@ -114,8 +117,12 @@ function needsSemanticRefresh(tree: MindMapTree, readPrefs?: () => SummaryPrefsS
   const summary = tree.root.summary || "";
   const keywords = tree.source.paperMeta?.keywords || [];
   const tags = tree.source.paperMeta?.tags || [];
-  const wantsHybrid = shouldUseHybridSummary(getRuntimeSummaryPrefs(readPrefs));
-  const isHybridTree = tree.root.meta?.generatedBy === "hybrid";
+  const wantsLLM = shouldUseLLMSummary(getRuntimeSummaryPrefs(readPrefs));
+  const generatedBy = tree.root.meta?.generatedBy;
+  const cachedMode =
+    tree.source.summaryMode ||
+    (generatedBy === "llm" ? "llm" : generatedBy === "hybrid" ? "hybrid" : "rule");
+  const requestedMode = wantsLLM ? "llm" : "rule";
 
   const hasLegacyMetadataSummary =
     /(^|[\s·])Journal:|(^|[\s·])Year:|(^|[\s·])Keywords:/u.test(summary);
@@ -128,7 +135,7 @@ function needsSemanticRefresh(tree: MindMapTree, readPrefs?: () => SummaryPrefsS
   return (
     hasLegacyMetadataSummary ||
     keywordsMirrorTags ||
-    wantsHybrid !== isHybridTree ||
+    requestedMode !== cachedMode ||
     languageChanged
   );
 }
@@ -220,19 +227,25 @@ async function buildTreeFromMarkdown(
       }
     : fallbackMetadata;
   const summaryPrefs = getRuntimeSummaryPrefs(readSummaryPrefs);
-  const tree = await maybeBuildHybridMindMapTree(
-    paperIRToMindMapTree(
-      ir,
-      {
-        zoteroItemID: item.zoteroItemID,
-        attachmentItemID: item.attachmentItemID,
-      },
-      metadata,
-      summaryPrefs?.language || "zh-CN",
-    ),
+  const source = {
+    zoteroItemID: item.zoteroItemID,
+    attachmentItemID: item.attachmentItemID,
+  };
+  const ruleTree = paperIRToMindMapTree(
     ir,
-    summaryPrefs,
+    source,
+    metadata,
+    summaryPrefs?.language || "zh-CN",
   );
+  const tree =
+    summaryPrefs && shouldUseLLMSummary(summaryPrefs)
+      ? await buildLLMMindMapTree(ir, source, metadata, summaryPrefs).catch((error) => {
+          if (summaryPrefs.fallbackToRule) {
+            return ruleTree;
+          }
+          throw error;
+        })
+      : ruleTree;
 
   tree.source = {
     ...tree.source,

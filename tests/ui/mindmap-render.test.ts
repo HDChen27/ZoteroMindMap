@@ -40,7 +40,7 @@ describe("renderMindMapShell", () => {
           {
             id: "category-method",
             type: "section",
-            title: "主要方法",
+            title: "实验方法",
             summary: "Method summary",
             highlights: ["方法1"],
             children: [],
@@ -67,7 +67,7 @@ describe("renderMindMapShell", () => {
     expect(html).toContain("Journal A");
     expect(html).toContain("2026");
     expect(html).toContain("创新点");
-    expect(html).toContain("主要方法");
+    expect(html).toContain("实验方法");
     expect(html).toContain("主要结论");
     expect(html).toContain("锌电");
     expect(html).toContain("综述");
@@ -122,7 +122,7 @@ describe("renderMindMapShell", () => {
     expect(html).not.toContain("data-sidebar-open");
   });
 
-  it("shows Hybrid source label when the tree is model-enhanced", () => {
+  it("shows LLM source label when the tree is model-enhanced", () => {
     const html = renderMindMapShell({
       version: "1.0",
       generatedAt: "2026-06-04T00:00:00.000Z",
@@ -140,12 +140,12 @@ describe("renderMindMapShell", () => {
         title: "Paper A",
         children: [],
         anchor: { zoteroItemID: 1 },
-        meta: { generatedBy: "hybrid" },
+        meta: { generatedBy: "llm" },
       },
     });
 
-    expect(html).toContain("Hybrid");
-    expect(html).toContain("当前展示 Hybrid 增强版结构化摘要");
+    expect(html).toContain("LLM");
+    expect(html).toContain("当前展示 LLM 生成的结构化摘要");
   });
 
   it("uses a single inner scroll layer without panel overflow from box sizing", () => {

@@ -51,7 +51,7 @@ describe("paperIRToMindMapTree", () => {
     expect(tree.root.type).toBe("paper");
     expect(tree.root.children.map((node) => node.title)).toEqual([
       "创新点",
-      "主要方法",
+      "实验方法",
       "主要结论",
     ]);
     expect(tree.source.paperMeta?.authors).toEqual(["A"]);
@@ -96,7 +96,7 @@ describe("paperIRToMindMapTree", () => {
 
     expect(tree.root.children.map((node) => node.title)).toEqual([
       "Key Innovations",
-      "Methods",
+      "Experimental Methods",
       "Main Conclusions",
     ]);
   });

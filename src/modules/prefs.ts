@@ -10,7 +10,7 @@ export const PREFS = {
   summaryAPIUrl: `${PREFS_PREFIX}.summary.baseUrl`,
   summaryModel: `${PREFS_PREFIX}.summary.model`,
   summaryLanguage: `${PREFS_PREFIX}.summary.language`,
-  summaryHybridEnabled: `${PREFS_PREFIX}.summary.hybridEnabled`,
+  summaryLLMEnabled: `${PREFS_PREFIX}.summary.hybridEnabled`,
   summaryFallbackToRule: `${PREFS_PREFIX}.summary.fallbackToRule`,
   summaryTemperature: `${PREFS_PREFIX}.summary.temperature`,
   summaryMaxOutputTokens: `${PREFS_PREFIX}.summary.maxOutputTokens`,
@@ -26,7 +26,7 @@ export interface SummaryPrefsState {
   apiUrl: string;
   model: string;
   language: SummaryLanguage;
-  hybridEnabled: boolean;
+  llmEnabled: boolean;
   fallbackToRule: boolean;
   temperature: string;
   maxOutputTokens: string;
@@ -40,7 +40,7 @@ const SUMMARY_DEFAULTS: SummaryPrefsState = {
   apiUrl: "https://api.deepseek.com",
   model: "",
   language: "zh-CN",
-  hybridEnabled: false,
+  llmEnabled: false,
   fallbackToRule: true,
   temperature: "0.7",
   maxOutputTokens: "2048",
@@ -93,9 +93,9 @@ export function getSummaryPrefs(): SummaryPrefsState {
       PREFS.summaryLanguage,
       SUMMARY_DEFAULTS.language,
     ) as SummaryLanguage,
-    hybridEnabled: getBooleanPref(
-      PREFS.summaryHybridEnabled,
-      SUMMARY_DEFAULTS.hybridEnabled,
+    llmEnabled: getBooleanPref(
+      PREFS.summaryLLMEnabled,
+      SUMMARY_DEFAULTS.llmEnabled,
     ),
     fallbackToRule: getBooleanPref(
       PREFS.summaryFallbackToRule,
@@ -141,7 +141,7 @@ export function setSummaryStringPref(
 }
 
 export function setSummaryBooleanPref(
-  key: "summaryHybridEnabled" | "summaryFallbackToRule",
+  key: "summaryLLMEnabled" | "summaryFallbackToRule",
   value: boolean,
 ) {
   return Zotero.Prefs.set(PREFS[key], value, true);

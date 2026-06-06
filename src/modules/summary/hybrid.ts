@@ -21,12 +21,12 @@ const CATEGORY_ORDER: CategoryId[] = ["innovation", "method", "conclusion"];
 const CATEGORY_TITLES: Record<SummaryPrefsState["language"], Record<CategoryId, string>> = {
   "zh-CN": {
     innovation: "创新点",
-    method: "主要方法",
+    method: "实验方法",
     conclusion: "主要结论",
   },
   en: {
     innovation: "Key Innovations",
-    method: "Methods",
+    method: "Experimental Methods",
     conclusion: "Main Conclusions",
   },
 };
@@ -174,7 +174,7 @@ export function shouldUseHybridSummary(
   prefs: SummaryPrefsState | null | undefined,
 ) {
   return Boolean(
-    prefs?.hybridEnabled &&
+    prefs?.llmEnabled &&
       prefs.apiUrl.trim() &&
       prefs.apiKey.trim() &&
       prefs.model.trim(),

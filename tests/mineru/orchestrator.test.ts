@@ -41,7 +41,7 @@ describe("buildMindMapForItem", () => {
               {
                 id: "category-method",
                 type: "section" as const,
-                title: "主要方法",
+                title: "实验方法",
                 children: [],
               },
               {
@@ -102,7 +102,7 @@ describe("buildMindMapForItem", () => {
               {
                 id: "category-method",
                 type: "section" as const,
-                title: "主要方法",
+                title: "实验方法",
                 children: [],
               },
               {
@@ -159,7 +159,7 @@ describe("buildMindMapForItem", () => {
               {
                 id: "category-method",
                 type: "section" as const,
-                title: "主要方法",
+                title: "实验方法",
                 children: [],
                 meta: { generatedBy: "rule" as const },
               },
@@ -182,7 +182,7 @@ describe("buildMindMapForItem", () => {
         apiUrl: "",
         model: "",
         language: "zh-CN" as const,
-        hybridEnabled: false,
+        llmEnabled: false,
         fallbackToRule: true,
         temperature: "0.7",
         maxOutputTokens: "2048",
@@ -253,7 +253,7 @@ describe("buildMindMapForItem", () => {
               {
                 id: "category-method",
                 type: "section" as const,
-                title: "主要方法",
+                title: "实验方法",
                 children: [],
                 meta: { generatedBy: "rule" as const },
               },
@@ -276,7 +276,7 @@ describe("buildMindMapForItem", () => {
         apiUrl: "",
         model: "",
         language: "zh-CN" as const,
-        hybridEnabled: false,
+        llmEnabled: false,
         fallbackToRule: true,
         temperature: "0.7",
         maxOutputTokens: "2048",
@@ -374,7 +374,7 @@ describe("buildMindMapForItem", () => {
     expect(result.root.title).toBe("Title");
     expect(result.root.children.map((node) => node.title)).toEqual([
       "创新点",
-      "主要方法",
+      "实验方法",
       "主要结论",
     ]);
     expect(deps.resolveItemPDF).not.toHaveBeenCalled();
@@ -402,7 +402,7 @@ describe("buildMindMapForItem", () => {
     expect(result.source.contentSource).toBe("mineru-markdown");
   });
 
-  it("rebuilds cached markdown into a hybrid tree when hybrid summary is enabled", async () => {
+  it("rebuilds cached markdown into an llm tree when llm summary is enabled", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue({
@@ -412,15 +412,28 @@ describe("buildMindMapForItem", () => {
             {
               message: {
                 content: JSON.stringify({
-                  innovation: [
-                    {
-                      title: "新的创新点",
-                      summary: "模型将规则证据压缩成更短要点。",
-                      evidenceRefIds: ["point-innovation-0"],
-                    },
-                  ],
-                  method: [],
-                  conclusion: [],
+                  documentType: "research",
+                  paperSummary: "文章提出新的界面策略。",
+                  sections: {
+                    innovation: [
+                      {
+                        title: "新的创新点",
+                        summary: "模型直接输出新的创新点。",
+                      },
+                    ],
+                    method: [
+                      {
+                        title: "水热法",
+                        summary: "通过水热制备并完成后处理。",
+                      },
+                    ],
+                    conclusion: [
+                      {
+                        title: "性能提升",
+                        summary: "循环稳定性获得提升。",
+                      },
+                    ],
+                  },
                 }),
               },
             },
@@ -456,7 +469,7 @@ describe("buildMindMapForItem", () => {
               {
                 id: "category-method",
                 type: "section" as const,
-                title: "主要方法",
+                title: "实验方法",
                 children: [],
                 meta: { generatedBy: "rule" as const },
               },
@@ -479,7 +492,7 @@ describe("buildMindMapForItem", () => {
         apiUrl: "https://api.deepseek.com",
         model: "deepseek-chat",
         language: "zh-CN",
-        hybridEnabled: true,
+        llmEnabled: true,
         fallbackToRule: true,
         temperature: "0.7",
         maxOutputTokens: "2048",
@@ -491,8 +504,9 @@ describe("buildMindMapForItem", () => {
 
     const result = await buildMindMapForItem(1, deps);
 
-    expect(result.root.meta?.generatedBy).toBe("hybrid");
+    expect(result.root.meta?.generatedBy).toBe("llm");
     expect(result.root.children[0].children[0].title).toBe("新的创新点");
+    expect(result.root.children[1].title).toBe("实验方法");
     expect(deps.writeCache).toHaveBeenCalledTimes(1);
   });
 

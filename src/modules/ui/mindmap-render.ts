@@ -123,9 +123,19 @@ function renderCategoryCard(node: MindMapNode, selectedNodeId: string): string {
   `;
 }
 
+function getSourceLabel(generatedBy?: "rule" | "llm" | "hybrid") {
+  if (generatedBy === "llm") {
+    return "LLM";
+  }
+  if (generatedBy === "hybrid") {
+    return "Hybrid";
+  }
+  return "规则版";
+}
+
 function renderTreeCanvas(tree: MindMapTree, selectedNodeId: string): string {
   const root = tree.root;
-  const sourceLabel = root.meta?.generatedBy === "hybrid" ? "Hybrid" : "规则版";
+  const sourceLabel = getSourceLabel(root.meta?.generatedBy);
   return `
     <div style="display:grid;gap:18px;">
       <header
@@ -246,9 +256,11 @@ export function renderMindMapShell(
   const paperMeta = tree.source.paperMeta;
   const keywords = paperMeta?.keywords?.length ? paperMeta.keywords : tree.root.keywords || [];
   const tags = paperMeta?.tags?.length ? paperMeta.tags : [];
-  const sourceLabel = tree.root.meta?.generatedBy === "hybrid" ? "Hybrid" : "规则版";
+  const sourceLabel = getSourceLabel(tree.root.meta?.generatedBy);
   const sourceHint =
-    sourceLabel === "Hybrid"
+    sourceLabel === "LLM"
+      ? "当前展示 LLM 生成的结构化摘要；如模型调用失败会自动回退规则版。"
+      : sourceLabel === "Hybrid"
       ? "当前展示 Hybrid 增强版结构化摘要；如模型调用失败会自动回退规则版。"
       : "当前先展示无 LLM 的规则版结构化摘要。旧缓存会自动重建成新格式。";
 
