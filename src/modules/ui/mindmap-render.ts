@@ -1,4 +1,6 @@
 import type { MindMapNode, MindMapTree } from "../domain/types";
+import { renderCanvas, renderCanvasStyles } from "./canvas/canvas-render";
+import { treeToCanvasLayout } from "./canvas/tree-to-canvas";
 import { renderDebugLogPanel } from "./mindmap-debug-render";
 import { getSelectedMindMapNode } from "./view-state";
 
@@ -40,78 +42,6 @@ function renderMetadataRow(label: string, value?: string): string {
   `;
 }
 
-function renderBulletList(items: string[], limit = 3): string {
-  if (!items.length) {
-    return "";
-  }
-  return `
-    <ul style="margin:10px 0 0 18px;padding:0;color:#334155;font-size:12px;line-height:1.7;">
-      ${items
-        .slice(0, limit)
-        .map((item) => `<li style="margin:2px 0;">${escapeHtml(truncateText(item, 150))}</li>`)
-        .join("")}
-    </ul>
-  `;
-}
-
-function renderInsightCard(node: MindMapNode, selectedNodeId: string): string {
-  const selected = node.id === selectedNodeId;
-  return `
-    <div
-      role="button"
-      tabindex="0"
-      data-node-id="${escapeHtml(node.id)}"
-      style="
-        border:1px solid ${selected ? "#2563eb" : "#dbe3ee"};
-        border-radius:14px;
-        background:${selected ? "#eff6ff" : "#ffffff"};
-        padding:12px 14px;
-        box-shadow:${selected ? "0 0 0 2px rgba(37,99,235,0.12)" : "0 6px 18px rgba(15,23,42,0.04)"};
-        cursor:pointer;
-      "
-    >
-      <div style="font-size:14px;font-weight:700;line-height:1.5;color:#0f172a;word-break:break-word;">
-        ${escapeHtml(node.title)}
-      </div>
-    </div>
-  `;
-}
-
-function renderCategoryCard(node: MindMapNode, selectedNodeId: string): string {
-  const selected = node.id === selectedNodeId;
-  return `
-    <section
-      role="button"
-      tabindex="0"
-      data-node-id="${escapeHtml(node.id)}"
-      style="
-        border:1px solid ${selected ? "#2563eb" : "#dbe3ee"};
-        border-radius:20px;
-        background:${selected ? "#f8fbff" : "#ffffff"};
-        padding:18px 20px;
-        box-shadow:${selected ? "0 0 0 2px rgba(37,99,235,0.12)" : "0 10px 24px rgba(15,23,42,0.05)"};
-        cursor:pointer;
-      "
-    >
-      <div style="display:flex;justify-content:space-between;gap:16px;align-items:flex-start;">
-        <div style="min-width:0;">
-          <div style="font-size:22px;font-weight:800;line-height:1.25;color:#0f172a;word-break:break-word;">
-            ${escapeHtml(node.title)}
-          </div>
-        </div>
-        <div style="flex:0 0 auto;">${renderChip(`${node.children.length} 个要点`, "blue")}</div>
-      </div>
-      ${
-        node.children.length
-          ? `<div style="margin-top:14px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;">${node.children
-              .map((child) => renderInsightCard(child, selectedNodeId))
-              .join("")}</div>`
-          : ""
-      }
-    </section>
-  `;
-}
-
 function getSourceLabel(generatedBy?: "rule" | "llm" | "hybrid") {
   if (generatedBy === "llm") {
     return "LLM";
@@ -122,39 +52,33 @@ function getSourceLabel(generatedBy?: "rule" | "llm" | "hybrid") {
   return "规则版";
 }
 
-function renderTreeCanvas(tree: MindMapTree, selectedNodeId: string): string {
+function renderTreeHeader(tree: MindMapTree): string {
   const root = tree.root;
   const sourceLabel = getSourceLabel(root.meta?.generatedBy);
   return `
-    <div style="display:grid;gap:18px;">
-      <header
-        role="button"
-        tabindex="0"
-        data-node-id="${escapeHtml(root.id)}"
-        style="
-          border:1px solid #c7d2fe;
-          border-radius:22px;
-          background:linear-gradient(180deg,#eef4ff 0%,#ffffff 100%);
-          padding:20px 22px;
-          box-shadow:0 12px 28px rgba(37,99,235,0.08);
-          cursor:pointer;
-        "
-      >
-        <div style="display:flex;justify-content:space-between;gap:14px;align-items:flex-start;">
-          <div style="min-width:0;">
-            <div style="font-size:12px;font-weight:700;color:#64748b;letter-spacing:0.08em;text-transform:uppercase;">Paper Summary</div>
-            <div style="margin-top:8px;font-size:28px;font-weight:800;line-height:1.25;color:#0f172a;word-break:break-word;">
-              ${escapeHtml(root.title)}
-            </div>
+    <header
+      role="button"
+      tabindex="0"
+      data-node-id="${escapeHtml(root.id)}"
+      style="
+        border:1px solid #c7d2fe;
+        border-radius:22px;
+        background:linear-gradient(180deg,#eef4ff 0%,#ffffff 100%);
+        padding:20px 22px;
+        box-shadow:0 12px 28px rgba(37,99,235,0.08);
+        cursor:pointer;
+      "
+    >
+      <div style="display:flex;justify-content:space-between;gap:14px;align-items:flex-start;">
+        <div style="min-width:0;">
+          <div style="font-size:12px;font-weight:700;color:#64748b;letter-spacing:0.08em;text-transform:uppercase;">Paper Summary</div>
+          <div style="margin-top:8px;font-size:28px;font-weight:800;line-height:1.25;color:#0f172a;word-break:break-word;">
+            ${escapeHtml(root.title)}
           </div>
-          <div style="flex:0 0 auto;">${renderChip(sourceLabel, "green")}</div>
         </div>
-      </header>
-
-      <div style="display:grid;gap:14px;">
-        ${root.children.map((node) => renderCategoryCard(node, selectedNodeId)).join("")}
+        <div style="flex:0 0 auto;">${renderChip(sourceLabel, "green")}</div>
       </div>
-    </div>
+    </header>
   `;
 }
 
@@ -212,6 +136,8 @@ function renderStyles(): string {
         word-break: break-word;
       }
 
+      ${renderCanvasStyles()}
+
       @media (max-width: 1080px) {
         .zmm-shell {
           grid-template-columns: minmax(240px, 280px) minmax(0, 1fr);
@@ -242,6 +168,7 @@ export function renderMindMapShell(
   } = {},
 ): string {
   const selectedNode = getSelectedMindMapNode() || tree.root;
+  const canvasLayout = treeToCanvasLayout(tree);
   const paperMeta = tree.source.paperMeta;
   const keywords = paperMeta?.keywords?.length ? paperMeta.keywords : tree.root.keywords || [];
   const tags = paperMeta?.tags?.length ? paperMeta.tags : [];
@@ -296,7 +223,10 @@ export function renderMindMapShell(
               <div style="margin-top:6px;font-size:18px;font-weight:800;">结构化总结</div>
             </div>
           </div>
-          <div id="mindmap-tree" style="display:grid;gap:4px;">${renderTreeCanvas(tree, selectedNode.id)}</div>
+          <div id="mindmap-tree" style="display:grid;gap:18px;">
+            ${renderTreeHeader(tree)}
+            ${renderCanvas(canvasLayout, { x: 0, y: 0, scale: 1 }, selectedNode.id)}
+          </div>
           ${options.showDebug ? renderDebugLogPanel(options.debugLogs || []) : ""}
       </main>
     </div>

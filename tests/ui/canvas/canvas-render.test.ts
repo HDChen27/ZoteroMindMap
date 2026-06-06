@@ -1,0 +1,81 @@
+import { describe, expect, it } from "vitest";
+
+import { renderCanvas, renderCanvasStyles } from "../../../src/modules/ui/canvas/canvas-render";
+import { treeToCanvasLayout } from "../../../src/modules/ui/canvas/tree-to-canvas";
+import type { MindMapTree } from "../../../src/modules/domain/types";
+
+function buildTree(): MindMapTree {
+  return {
+    version: "1.0",
+    generatedAt: "2026-06-06T00:00:00.000Z",
+    source: {
+      zoteroItemID: 1,
+      documentType: "research",
+      paperMeta: {
+        title: "Paper A",
+        authors: ["Author A"],
+        keywords: [],
+        tags: [],
+      },
+    },
+    root: {
+      id: "root",
+      type: "paper",
+      title: "Paper A",
+      children: [
+        {
+          id: "cat-innovation",
+          type: "section",
+          title: "创新点",
+          children: [
+            {
+              id: "point-1",
+              type: "insight",
+              title: "Point 1",
+              summary: "Should not appear",
+              children: [],
+              anchor: { zoteroItemID: 1 },
+            },
+          ],
+          anchor: { zoteroItemID: 1 },
+        },
+      ],
+      anchor: { zoteroItemID: 1 },
+      meta: { generatedBy: "llm" },
+    },
+  };
+}
+
+describe("canvas-render", () => {
+  it("renders one SVG edge layer and one HTML node layer", () => {
+    const layout = treeToCanvasLayout(buildTree());
+    const html = renderCanvas(layout, { x: 0, y: 0, scale: 1 }, "point-1");
+
+    expect(html).toContain('class="zmm-canvas-stage"');
+    expect(html).toContain('class="zmm-canvas-edges"');
+    expect(html).toContain('class="zmm-canvas-nodes"');
+    expect(html).toContain('data-node-id="root"');
+    expect(html).toContain('data-node-id="cat-innovation"');
+    expect(html).toContain('data-node-id="point-1"');
+  });
+
+  it("renders point cards as title-only nodes", () => {
+    const layout = treeToCanvasLayout(buildTree());
+    const html = renderCanvas(layout, { x: 0, y: 0, scale: 1 }, "point-1");
+
+    expect(html).toContain("Point 1");
+    expect(html).not.toContain("Should not appear");
+  });
+
+  it("exposes selected node styles and canvas styling hooks", () => {
+    const layout = treeToCanvasLayout(buildTree());
+    const html = renderCanvas(layout, { x: 24, y: 12, scale: 1.15 }, "point-1");
+    const css = renderCanvasStyles();
+
+    expect(html).toContain('data-selected="true"');
+    expect(html).toContain("translate(24px, 12px) scale(1.15)");
+    expect(css).toContain(".zmm-canvas-shell");
+    expect(css).toContain(".zmm-canvas-node");
+    expect(css).toContain(".zmm-canvas-path");
+  });
+});
