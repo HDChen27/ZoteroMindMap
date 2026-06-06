@@ -229,4 +229,71 @@ describe("llm summary", () => {
       "Outlook",
     ]);
   });
+
+  it("accepts chinese top-level keys and nested points from the llm response", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  documentType: "research",
+                  paperSummary: "文章聚焦界面调控。",
+                  创新点: {
+                    points: [
+                      {
+                        title: "界面调控策略",
+                        summary: "提出新的表面调控策略以抑制副反应。",
+                      },
+                    ],
+                  },
+                  实验方法: [
+                    {
+                      method: "刻蚀法",
+                      flow: "采用化学刻蚀结合晶面暴露完成负极构建。",
+                    },
+                  ],
+                  主要结论: [
+                    "实现了稳定循环并揭示了界面保护机制。",
+                  ],
+                }),
+              },
+            },
+          ],
+        }),
+      }),
+    );
+
+    const tree = await buildLLMMindMapTree(
+      ir,
+      { zoteroItemID: 5, attachmentItemID: 6 },
+      {
+        title: "Paper B",
+        authors: ["Author B"],
+        keywords: ["zinc"],
+        tags: [],
+        abstractNote: "文章聚焦界面调控。",
+      },
+      {
+        apiKey: "sk",
+        apiUrl: "https://api.deepseek.com",
+        model: "deepseek-chat",
+        language: "zh-CN",
+        llmEnabled: true,
+        fallbackToRule: true,
+        temperature: "0.7",
+        maxOutputTokens: "2048",
+        maxInputChars: "12000",
+        maxPointsPerCategory: "4",
+        maxEvidencePerCategory: "5",
+      },
+    );
+
+    expect(tree.root.children[0].children[0].title).toBe("界面调控策略");
+    expect(tree.root.children[1].children[0].title).toBe("刻蚀法");
+    expect(tree.root.children[2].children[0].summary).toContain("稳定循环");
+  });
 });
