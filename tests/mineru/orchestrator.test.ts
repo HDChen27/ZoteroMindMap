@@ -25,6 +25,7 @@ describe("buildMindMapForItem", () => {
           generatedAt: "2026-06-02T00:00:00.000Z",
           source: {
             zoteroItemID: 1,
+            summaryLanguage: "zh-CN" as const,
           },
           root: {
             id: "paper-root",
@@ -126,6 +127,170 @@ describe("buildMindMapForItem", () => {
       "zinc battery",
       "interface engineering",
     ]);
+    expect(deps.writeCache).toHaveBeenCalledTimes(1);
+  });
+
+  it("rebuilds a semantic cached tree when the requested summary language changed", async () => {
+    const deps = {
+      resolveItemPDF: vi.fn(),
+      readCache: vi.fn().mockResolvedValue({
+        markdownText:
+          "# Title\n\n## Abstract\n\nWe propose a new interface strategy.\n\n## Methods\n\nThe material was prepared hydrothermally.\n\n## Results\n\nPerformance improved.",
+        tree: {
+          version: "1.0" as const,
+          generatedAt: "2026-06-02T00:00:00.000Z",
+          source: {
+            zoteroItemID: 1,
+            contentSource: "cached-tree" as const,
+            summaryLanguage: "en" as const,
+          },
+          root: {
+            id: "paper-root",
+            type: "paper" as const,
+            title: "Cached English Title",
+            children: [
+              {
+                id: "category-innovation",
+                type: "section" as const,
+                title: "创新点",
+                children: [],
+                meta: { generatedBy: "rule" as const },
+              },
+              {
+                id: "category-method",
+                type: "section" as const,
+                title: "主要方法",
+                children: [],
+                meta: { generatedBy: "rule" as const },
+              },
+              {
+                id: "category-conclusion",
+                type: "section" as const,
+                title: "主要结论",
+                children: [],
+                meta: { generatedBy: "rule" as const },
+              },
+            ],
+            meta: { generatedBy: "rule" as const },
+          },
+        },
+      }),
+      writeCache: vi.fn(),
+      parsePDFWithMinerU: vi.fn(),
+      getSummaryPrefs: () => ({
+        apiKey: "",
+        apiUrl: "",
+        model: "",
+        language: "zh-CN" as const,
+        hybridEnabled: false,
+        fallbackToRule: true,
+        temperature: "0.7",
+        maxOutputTokens: "2048",
+        maxInputChars: "12000",
+        maxPointsPerCategory: "4",
+        maxEvidencePerCategory: "5",
+      }),
+    };
+
+    const result = await buildMindMapForItem(1, deps);
+
+    expect(result.source.summaryLanguage).toBe("zh-CN");
+    expect(result.root.title).toBe("Title");
+    expect(deps.writeCache).toHaveBeenCalledTimes(1);
+  });
+
+  it("rebuilds an attachment-selected cached tree when old cache stored attachment metadata as paper metadata", async () => {
+    const itemMap = new Map<number, any>([
+      [
+        78,
+        {
+          isPDFAttachment: () => true,
+          parentID: 76,
+        },
+      ],
+      [
+        76,
+        {
+          getField: (field: string) => (field === "title" ? "Parent Paper" : ""),
+          getCreators: () => [],
+          getTags: () => [],
+        },
+      ],
+    ]);
+
+    vi.stubGlobal("Zotero", {
+      Items: {
+        get: (id: number) => itemMap.get(id),
+      },
+    });
+
+    const deps = {
+      resolveItemPDF: vi.fn(),
+      readCache: vi.fn().mockResolvedValue({
+        markdownText:
+          "# Title\n\n## Abstract\n\nWe propose a new interface strategy.\n\n## Methods\n\nThe material was prepared hydrothermally.\n\n## Results\n\nPerformance improved.",
+        tree: {
+          version: "1.0" as const,
+          generatedAt: "2026-06-02T00:00:00.000Z",
+          source: {
+            zoteroItemID: 78,
+            attachmentItemID: 78,
+            contentSource: "cached-tree" as const,
+            summaryLanguage: "zh-CN" as const,
+          },
+          root: {
+            id: "paper-root",
+            type: "paper" as const,
+            title: "ScienceDirect Full Text PDF",
+            children: [
+              {
+                id: "category-innovation",
+                type: "section" as const,
+                title: "创新点",
+                children: [],
+                meta: { generatedBy: "rule" as const },
+              },
+              {
+                id: "category-method",
+                type: "section" as const,
+                title: "主要方法",
+                children: [],
+                meta: { generatedBy: "rule" as const },
+              },
+              {
+                id: "category-conclusion",
+                type: "section" as const,
+                title: "主要结论",
+                children: [],
+                meta: { generatedBy: "rule" as const },
+              },
+            ],
+            meta: { generatedBy: "rule" as const },
+          },
+        },
+      }),
+      writeCache: vi.fn(),
+      parsePDFWithMinerU: vi.fn(),
+      getSummaryPrefs: () => ({
+        apiKey: "",
+        apiUrl: "",
+        model: "",
+        language: "zh-CN" as const,
+        hybridEnabled: false,
+        fallbackToRule: true,
+        temperature: "0.7",
+        maxOutputTokens: "2048",
+        maxInputChars: "12000",
+        maxPointsPerCategory: "4",
+        maxEvidencePerCategory: "5",
+      }),
+    };
+
+    const result = await buildMindMapForItem(78, deps);
+
+    expect(result.source.zoteroItemID).toBe(76);
+    expect(result.source.attachmentItemID).toBe(78);
+    expect(result.root.title).toBe("Parent Paper");
     expect(deps.writeCache).toHaveBeenCalledTimes(1);
   });
 

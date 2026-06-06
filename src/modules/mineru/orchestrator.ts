@@ -1,15 +1,25 @@
 import { paperIRToMindMapTree } from "../parser/ir-to-mindmap";
 import { markdownToPaperIR } from "../parser/markdown-to-ir";
-import { getSummaryPrefs, type SummaryPrefsState } from "../prefs";
+import {
+  getSummaryPrefs,
+  type SummaryLanguage,
+  type SummaryPrefsState,
+} from "../prefs";
 import { maybeBuildHybridMindMapTree, shouldUseHybridSummary } from "../summary/hybrid";
 import type { MindMapCacheEntry } from "./cache";
 import type { MindMapTree } from "../domain/types";
 import type { MinerUParseProgress } from "./client";
-import type { ResolvedPDFAttachment } from "../zotero/item-resolver";
+import {
+  isPdfAttachmentLike,
+  type ResolvedPDFAttachment,
+} from "../zotero/item-resolver";
 import { getPaperMetadata } from "../zotero/paper-metadata";
 
 const sessionTreeCache = new Map<number, MindMapTree>();
-const SEMANTIC_SECTION_TITLES = ["创新点", "主要方法", "主要结论"];
+const SEMANTIC_SECTION_TITLES: Record<SummaryLanguage, string[]> = {
+  "zh-CN": ["创新点", "主要方法", "主要结论"],
+  en: ["Key Innovations", "Methods", "Main Conclusions"],
+};
 function getRuntimeSummaryPrefs(readPrefs?: () => SummaryPrefsState | null) {
   if (readPrefs) return readPrefs();
   return typeof Zotero === "undefined" ? null : getSummaryPrefs();
@@ -36,15 +46,55 @@ export function clearMindMapSessionTree(itemID?: number) {
   sessionTreeCache.delete(itemID);
 }
 
-function isSemanticSummaryTree(tree: MindMapTree) {
+function getRequestedSummaryLanguage(readPrefs?: () => SummaryPrefsState | null) {
+  return getRuntimeSummaryPrefs(readPrefs)?.language || "zh-CN";
+}
+
+function getRequestedSelectionContext(itemID: number) {
+  if (typeof Zotero === "undefined") {
+    return { zoteroItemID: itemID, attachmentItemID: undefined as number | undefined };
+  }
+  const item = Zotero.Items.get(itemID);
+  if (!item || !isPdfAttachmentLike(item)) {
+    return { zoteroItemID: itemID, attachmentItemID: undefined as number | undefined };
+  }
+  const parentID = Number(item.parentID);
+  if (!Number.isFinite(parentID) || parentID <= 0) {
+    return { zoteroItemID: itemID, attachmentItemID: undefined as number | undefined };
+  }
+  return {
+    zoteroItemID: parentID,
+    attachmentItemID: itemID,
+  };
+}
+
+function matchesSelectionContext(
+  tree: MindMapTree,
+  context: { zoteroItemID: number; attachmentItemID?: number },
+) {
+  if (tree.source.zoteroItemID !== context.zoteroItemID) {
+    return false;
+  }
+  if (context.attachmentItemID == null) {
+    return true;
+  }
+  return tree.source.attachmentItemID === context.attachmentItemID;
+}
+
+function isSemanticSummaryTree(
+  tree: MindMapTree,
+  readPrefs?: () => SummaryPrefsState | null,
+) {
   if (tree.source.contentSource === "metadata") {
     return true;
   }
+  const expectedTitles =
+    SEMANTIC_SECTION_TITLES[getRequestedSummaryLanguage(readPrefs)];
   const titles = tree.root.children.map((node) => node.title);
-  if (titles.length !== SEMANTIC_SECTION_TITLES.length) {
+  if (titles.length !== expectedTitles.length) {
     return false;
   }
-  return SEMANTIC_SECTION_TITLES.every((title, index) => titles[index] === title);
+  return expectedTitles.every((title, index) => titles[index] === title);
 }
 
 function buildFallbackPaperMeta(tree: MindMapTree) {
@@ -60,6 +110,7 @@ function buildFallbackPaperMeta(tree: MindMapTree) {
 }
 
 function needsSemanticRefresh(tree: MindMapTree, readPrefs?: () => SummaryPrefsState | null) {
+  const requestedLanguage = getRequestedSummaryLanguage(readPrefs);
   const summary = tree.root.summary || "";
   const keywords = tree.source.paperMeta?.keywords || [];
   const tags = tree.source.paperMeta?.tags || [];
@@ -72,8 +123,14 @@ function needsSemanticRefresh(tree: MindMapTree, readPrefs?: () => SummaryPrefsS
     keywords.length > 0 &&
     keywords.length === tags.length &&
     keywords.every((keyword, index) => keyword === tags[index]);
+  const languageChanged = tree.source.summaryLanguage !== requestedLanguage;
 
-  return hasLegacyMetadataSummary || keywordsMirrorTags || wantsHybrid !== isHybridTree;
+  return (
+    hasLegacyMetadataSummary ||
+    keywordsMirrorTags ||
+    wantsHybrid !== isHybridTree ||
+    languageChanged
+  );
 }
 
 function mergePaperMeta(
@@ -222,7 +279,10 @@ export async function buildMindMapForResolvedAttachment(
   });
   const cached = await deps.readAttachmentCache(cacheKey);
   if (cached?.tree) {
-    if (isSemanticSummaryTree(cached.tree) && !needsSemanticRefresh(cached.tree, deps.getSummaryPrefs)) {
+    if (
+      isSemanticSummaryTree(cached.tree, deps.getSummaryPrefs) &&
+      !needsSemanticRefresh(cached.tree, deps.getSummaryPrefs)
+    ) {
       const fallbackMeta = buildFallbackPaperMeta(cached.tree);
       cached.tree.source = {
         ...cached.tree.source,
@@ -239,7 +299,7 @@ export async function buildMindMapForResolvedAttachment(
 
     deps.onProgress?.({
       stage: "build-ir",
-      message: isSemanticSummaryTree(cached.tree)
+        message: isSemanticSummaryTree(cached.tree, deps.getSummaryPrefs)
         ? "检测到旧版语义缓存，正在刷新关键词和摘要布局"
         : "检测到旧版缓存，正在重建结构化摘要",
       progress: 0.7,
@@ -333,8 +393,14 @@ export async function buildMindMapForItem(
     getSummaryPrefs?: () => SummaryPrefsState | null;
   },
 ): Promise<MindMapTree> {
+  const selectionContext = getRequestedSelectionContext(zoteroItemID);
   const sessionTree = sessionTreeCache.get(zoteroItemID);
-  if (sessionTree && isSemanticSummaryTree(sessionTree) && !needsSemanticRefresh(sessionTree, deps.getSummaryPrefs)) {
+  if (
+    sessionTree &&
+    matchesSelectionContext(sessionTree, selectionContext) &&
+    isSemanticSummaryTree(sessionTree, deps.getSummaryPrefs) &&
+    !needsSemanticRefresh(sessionTree, deps.getSummaryPrefs)
+  ) {
     deps.onProgress?.({
       stage: "done",
       message: "已复用当前会话中的思维导图",
@@ -353,7 +419,11 @@ export async function buildMindMapForItem(
   });
   const cached = await deps.readCache(zoteroItemID);
   if (cached?.tree) {
-    if (isSemanticSummaryTree(cached.tree) && !needsSemanticRefresh(cached.tree, deps.getSummaryPrefs)) {
+    if (
+      matchesSelectionContext(cached.tree, selectionContext) &&
+      isSemanticSummaryTree(cached.tree, deps.getSummaryPrefs) &&
+      !needsSemanticRefresh(cached.tree, deps.getSummaryPrefs)
+    ) {
       const fallbackMeta = buildFallbackPaperMeta(cached.tree);
       cached.tree.source = {
         ...cached.tree.source,
@@ -371,16 +441,18 @@ export async function buildMindMapForItem(
 
     deps.onProgress?.({
       stage: "build-ir",
-      message: isSemanticSummaryTree(cached.tree)
+      message: isSemanticSummaryTree(cached.tree, deps.getSummaryPrefs)
         ? "检测到旧版语义缓存，正在刷新关键词和摘要布局"
         : "检测到旧版缓存，正在重建结构化摘要",
       progress: 0.72,
     });
     const rebuilt = await buildTreeFromMarkdown(
-      {
-        zoteroItemID,
-        attachmentItemID: cached.tree.source.attachmentItemID,
-      },
+      selectionContext.attachmentItemID != null
+        ? selectionContext
+        : {
+            zoteroItemID,
+            attachmentItemID: cached.tree.source.attachmentItemID,
+          },
       cached.markdownText,
       "cached-markdown",
       deps.onProgress,
