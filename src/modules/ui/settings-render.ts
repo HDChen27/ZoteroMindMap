@@ -27,7 +27,9 @@ function renderField(label: string, control: string) {
 export function renderSettingsPage(_state: SettingsPageState) {
   return `
     <html:div class="zmm-settings-shell">
-      <html:div class="zmm-settings-tabs" id="zmm-settings-tabs-mount"></html:div>
+      <html:div class="zmm-settings-tabs">
+        <html:div class="zmm-settings-tabs-inner" id="zmm-settings-tabs-mount"></html:div>
+      </html:div>
 
       <html:section class="zmm-settings-panel" data-panel="summary-endpoint">
         <html:div class="zmm-settings-provider-card">

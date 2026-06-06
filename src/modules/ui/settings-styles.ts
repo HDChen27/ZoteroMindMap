@@ -18,9 +18,6 @@ export function renderSettingsStyles() {
       }
 
       .zmm-settings-tabs {
-        display:grid;
-        grid-template-columns:repeat(2, minmax(0, 1fr));
-        gap:4px;
         margin:0 0 18px;
         padding:3px;
         border-radius:8px;
@@ -32,11 +29,22 @@ export function renderSettingsStyles() {
         box-sizing:border-box;
       }
 
+      .zmm-settings-tabs-inner {
+        display:flex;
+        flex-direction:row;
+        align-items:stretch;
+        justify-content:stretch;
+        gap:4px;
+        width:100%;
+      }
+
       .zmm-settings-tab {
         display:flex;
         align-items:center;
         justify-content:center;
-        width:100%;
+        flex:1 1 0;
+        width:auto;
+        min-width:0;
         min-height:30px;
         margin:0;
         padding:6px 0;
