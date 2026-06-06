@@ -27,8 +27,9 @@ function renderField(label: string, control: string) {
 export function renderSettingsPage(_state: SettingsPageState) {
   return `
     <html:div class="zmm-settings-shell">
-      <html:div class="zmm-settings-tabs">
-        <html:div class="zmm-settings-tabs-inner" id="zmm-settings-tabs-mount"></html:div>
+      <html:div class="zmm-settings-tabs" id="zmm-settings-tabs-mount">
+        <html:button class="zmm-settings-tab" data-tab="summary-endpoint" type="button">API 接入点</html:button>
+        <html:button class="zmm-settings-tab" data-tab="mineru" type="button">MinerU</html:button>
       </html:div>
 
       <html:section class="zmm-settings-panel" data-panel="summary-endpoint">

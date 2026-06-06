@@ -39,11 +39,20 @@ function setSummaryStatus(
   status.setAttribute("style", `color:${color};`);
 }
 
+function setTabVisual(button: Element, active: boolean) {
+  const htmlButton = button as HTMLElement;
+  htmlButton.style.color = active ? "FieldText" : "var(--fill-secondary, #666)";
+  htmlButton.style.background = active ? "Field" : "transparent";
+  htmlButton.style.fontWeight = active ? "700" : "500";
+  htmlButton.style.boxShadow = active ? "0 1px 4px rgba(0,0,0,0.12)" : "none";
+}
+
 function switchTab(window: Window, tab: "summary-endpoint" | "mineru") {
   const doc = window.document;
   for (const button of doc.querySelectorAll(TAB_BUTTON_SELECTOR)) {
     const active = button.getAttribute("data-tab") === tab;
     button.classList.toggle("is-active", active);
+    setTabVisual(button, active);
   }
   for (const panel of doc.querySelectorAll(PANEL_SELECTOR)) {
     const active = panel.getAttribute("data-panel") === tab;
