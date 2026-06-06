@@ -21,7 +21,7 @@ describe("renderSettingsRootHTML", () => {
       'xmlns:html="http://www.w3.org/1999/xhtml" class="zmm-settings-root"',
     );
     expect(html).toContain("<html:style>");
-    expect(html).toContain("<html:h2");
+    expect(html).not.toContain("<html:h2");
     expect(html).toContain('class="zmm-settings-tabs"');
     expect(html).toContain('id="zmm-summary-api-url-mount"');
   });

@@ -216,7 +216,6 @@ export function renderSettingsRootHTML(
   return `
     <html:div xmlns:html="${HTML_NS}" class="zmm-settings-root">
       ${renderSettingsStyles()}
-      <html:h2 class="zmm-settings-head">ZoteroMindMap</html:h2>
       ${renderSettingsPage({
         ...summary,
         connectionStatusText: "",

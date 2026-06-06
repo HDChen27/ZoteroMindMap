@@ -10,14 +10,6 @@ export function renderSettingsStyles() {
         box-sizing:border-box;
       }
 
-      .zmm-settings-head {
-        margin:0 0 14px;
-        font-size:20px;
-        font-weight:500;
-        line-height:1.3;
-        text-align:center;
-      }
-
       .zmm-settings-shell {
         display:flex;
         flex-direction:column;
@@ -26,7 +18,8 @@ export function renderSettingsStyles() {
       }
 
       .zmm-settings-tabs {
-        display:flex;
+        display:grid;
+        grid-template-columns:repeat(2, minmax(0, 1fr));
         gap:4px;
         margin:0 0 18px;
         padding:3px;
@@ -40,7 +33,10 @@ export function renderSettingsStyles() {
       }
 
       .zmm-settings-tab {
-        flex:1;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        width:100%;
         min-height:30px;
         margin:0;
         padding:6px 0;
@@ -51,6 +47,7 @@ export function renderSettingsStyles() {
         font-size:12px;
         font-weight:500;
         cursor:pointer;
+        box-sizing:border-box;
       }
 
       .zmm-settings-tab.is-active {
