@@ -20,7 +20,9 @@ interface LLMSummaryPayload {
   sections?: Partial<Record<SupportedSectionId, LLMSummaryPoint[]>>;
 }
 
-const PROMPT_VERSION = "llm-v1";
+type SectionValue = unknown;
+
+const PROMPT_VERSION = "llm-v2";
 
 const RESEARCH_TITLES: Record<SummaryLanguage, Record<ResearchSectionId, string>> = {
   "zh-CN": {
@@ -99,6 +101,139 @@ function validatePoint(point: unknown): point is LLMSummaryPoint {
   );
 }
 
+function normalizeString(value: unknown) {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function truncateTitle(text: string, limit = 30) {
+  if (text.length <= limit) {
+    return text;
+  }
+  return `${text.slice(0, limit).trim()}...`;
+}
+
+function extractPointArray(value: SectionValue): unknown[] {
+  if (Array.isArray(value)) {
+    return value;
+  }
+  if (value && typeof value === "object") {
+    const record = value as Record<string, unknown>;
+    const nested = record.points || record.items || record.list;
+    if (Array.isArray(nested)) {
+      return nested;
+    }
+  }
+  return [];
+}
+
+function coercePoint(point: unknown, categoryTitle: string): LLMSummaryPoint | null {
+  if (validatePoint(point)) {
+    return {
+      title: point.title.trim(),
+      summary: point.summary.trim(),
+    };
+  }
+
+  if (typeof point === "string" && point.trim()) {
+    const summary = point.trim();
+    return {
+      title:
+        categoryTitle === "实验方法" || categoryTitle === "Experimental Methods"
+          ? "方法要点"
+          : truncateTitle(summary, 24),
+      summary,
+    };
+  }
+
+  if (!point || typeof point !== "object") {
+    return null;
+  }
+
+  const record = point as Record<string, unknown>;
+  const title =
+    normalizeString(record.title) ||
+    normalizeString(record.point) ||
+    normalizeString(record.name) ||
+    normalizeString(record.topic) ||
+    normalizeString(record.method) ||
+    normalizeString(record.label) ||
+    normalizeString(record.keyword);
+  const summary =
+    normalizeString(record.summary) ||
+    normalizeString(record.flow) ||
+    normalizeString(record.content) ||
+    normalizeString(record.detail) ||
+    normalizeString(record.finding) ||
+    normalizeString(record.description);
+
+  if (title && summary) {
+    return { title, summary };
+  }
+  if (title) {
+    return { title, summary: title };
+  }
+  if (summary) {
+    return {
+      title:
+        categoryTitle === "实验方法" || categoryTitle === "Experimental Methods"
+          ? "方法要点"
+          : truncateTitle(summary, 24),
+      summary,
+    };
+  }
+  return null;
+}
+
+function getSectionAliases(id: SupportedSectionId, language: SummaryLanguage) {
+  const zhAliases: Record<SupportedSectionId, string[]> = {
+    innovation: ["创新点"],
+    method: ["实验方法", "主要方法"],
+    conclusion: ["主要结论"],
+    topic: ["主题"],
+    problems: ["当前问题"],
+    outlook: ["展望"],
+  };
+  const enAliases: Record<SupportedSectionId, string[]> = {
+    innovation: ["innovation", "innovations", "keyInnovations"],
+    method: ["method", "methods", "experimentalMethods"],
+    conclusion: ["conclusion", "conclusions", "mainConclusions"],
+    topic: ["topic", "topics"],
+    problems: ["problems", "currentProblems", "issues"],
+    outlook: ["outlook", "prospects", "futureOutlook"],
+  };
+  const localizedTitle =
+    id === "innovation" || id === "method" || id === "conclusion"
+      ? RESEARCH_TITLES[language][id]
+      : REVIEW_TITLES[language][id];
+
+  return Array.from(
+    new Set([id, ...enAliases[id], ...zhAliases[id], localizedTitle].filter(Boolean)),
+  );
+}
+
+function collectSectionPoints(
+  payload: LLMSummaryPayload,
+  id: SupportedSectionId,
+  categoryTitle: string,
+  language: SummaryLanguage,
+) {
+  const payloadRecord = payload as unknown as Record<string, unknown>;
+  const sectionsRecord = payload.sections as Record<string, unknown> | undefined;
+  const values = getSectionAliases(id, language).flatMap((alias) => {
+    const sectionValue = sectionsRecord?.[alias];
+    if (sectionValue !== undefined) {
+      return [sectionValue];
+    }
+    const topLevelValue = payloadRecord[alias];
+    return topLevelValue !== undefined ? [topLevelValue] : [];
+  });
+
+  return values
+    .flatMap((value) => extractPointArray(value))
+    .map((point) => coercePoint(point, categoryTitle))
+    .filter((point): point is LLMSummaryPoint => Boolean(point));
+}
+
 function normalizePayload(payload: LLMSummaryPayload) {
   if (payload.documentType !== "research" && payload.documentType !== "review") {
     throw new Error("模型返回的 documentType 无效");
@@ -139,6 +274,7 @@ function buildCategoryNodes(
       REVIEW_TITLES[language],
       payload,
       source,
+      language,
     );
   }
   return buildTypedCategoryNodes(
@@ -146,6 +282,7 @@ function buildCategoryNodes(
     RESEARCH_TITLES[language],
     payload,
     source,
+    language,
   );
 }
 
@@ -154,9 +291,10 @@ function buildTypedCategoryNodes<T extends SupportedSectionId>(
   titles: Record<T, string>,
   payload: LLMSummaryPayload,
   source: { zoteroItemID: number; attachmentItemID?: number },
+  language: SummaryLanguage,
 ): MindMapNode[] {
   return ids.map((id, categoryIndex) => {
-    const points = (payload.sections?.[id] || []).filter(validatePoint);
+    const points = collectSectionPoints(payload, id, titles[id], language);
     const children: MindMapNode[] = points.map((point, pointIndex) => ({
       id: `llm-${id}-${pointIndex}`,
       type: "insight",
