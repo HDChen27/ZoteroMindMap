@@ -1,6 +1,7 @@
 import { describe, expect, it, vi, afterEach } from "vitest";
 
 import {
+  getSummaryChatCompletionsURL,
   getSummaryModelsURL,
   testSummaryEndpointConnection,
 } from "../../src/modules/summary/endpoint";
@@ -16,6 +17,9 @@ describe("summary endpoint", () => {
     );
     expect(getSummaryModelsURL("https://api.deepseek.com/")).toBe(
       "https://api.deepseek.com/models",
+    );
+    expect(getSummaryChatCompletionsURL("https://api.deepseek.com/")).toBe(
+      "https://api.deepseek.com/chat/completions",
     );
   });
 

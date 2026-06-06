@@ -122,6 +122,32 @@ describe("renderMindMapShell", () => {
     expect(html).not.toContain("data-sidebar-open");
   });
 
+  it("shows Hybrid source label when the tree is model-enhanced", () => {
+    const html = renderMindMapShell({
+      version: "1.0",
+      generatedAt: "2026-06-04T00:00:00.000Z",
+      source: {
+        zoteroItemID: 1,
+        contentSource: "cached-markdown",
+        paperMeta: {
+          title: "Paper A",
+          authors: ["Author A"],
+        },
+      },
+      root: {
+        id: "paper-root",
+        type: "paper",
+        title: "Paper A",
+        children: [],
+        anchor: { zoteroItemID: 1 },
+        meta: { generatedBy: "hybrid" },
+      },
+    });
+
+    expect(html).toContain("Hybrid");
+    expect(html).toContain("当前展示 Hybrid 增强版结构化摘要");
+  });
+
   it("uses a single inner scroll layer without panel overflow from box sizing", () => {
     const html = renderMindMapShell({
       version: "1.0",

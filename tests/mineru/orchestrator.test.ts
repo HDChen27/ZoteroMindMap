@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   buildMindMapForResolvedAttachment,
@@ -9,6 +9,10 @@ import {
 describe("buildMindMapForItem", () => {
   beforeEach(() => {
     clearMindMapSessionTree();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it("returns a semantic cached tree without resolving the PDF attachment", async () => {
@@ -231,6 +235,99 @@ describe("buildMindMapForItem", () => {
     expect(result.root.title).toBe("Fresh Title");
     expect(deps.parsePDFWithMinerU).toHaveBeenCalledTimes(1);
     expect(result.source.contentSource).toBe("mineru-markdown");
+  });
+
+  it("rebuilds cached markdown into a hybrid tree when hybrid summary is enabled", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  innovation: [
+                    {
+                      title: "新的创新点",
+                      summary: "模型将规则证据压缩成更短要点。",
+                      evidenceRefIds: ["point-innovation-0"],
+                    },
+                  ],
+                  method: [],
+                  conclusion: [],
+                }),
+              },
+            },
+          ],
+        }),
+      }),
+    );
+
+    const deps = {
+      resolveItemPDF: vi.fn(),
+      readCache: vi.fn().mockResolvedValue({
+        markdownText:
+          "# Title\n\n## Abstract\n\nWe propose a new route.\n\n## Methods\n\nThe material was prepared hydrothermally.\n\n## Results\n\nPerformance improved.",
+        tree: {
+          version: "1.0" as const,
+          generatedAt: "2026-06-02T00:00:00.000Z",
+          source: {
+            zoteroItemID: 1,
+            contentSource: "cached-tree" as const,
+          },
+          root: {
+            id: "paper-root",
+            type: "paper" as const,
+            title: "Title",
+            children: [
+              {
+                id: "category-innovation",
+                type: "section" as const,
+                title: "创新点",
+                children: [],
+                meta: { generatedBy: "rule" as const },
+              },
+              {
+                id: "category-method",
+                type: "section" as const,
+                title: "主要方法",
+                children: [],
+                meta: { generatedBy: "rule" as const },
+              },
+              {
+                id: "category-conclusion",
+                type: "section" as const,
+                title: "主要结论",
+                children: [],
+                meta: { generatedBy: "rule" as const },
+              },
+            ],
+            meta: { generatedBy: "rule" as const },
+          },
+        },
+      }),
+      writeCache: vi.fn(),
+      parsePDFWithMinerU: vi.fn(),
+      getSummaryPrefs: () => ({
+        apiKey: "sk",
+        apiUrl: "https://api.deepseek.com",
+        model: "deepseek-chat",
+        hybridEnabled: true,
+        fallbackToRule: true,
+        temperature: "0.7",
+        maxOutputTokens: "2048",
+        maxInputChars: "12000",
+        maxPointsPerCategory: "4",
+        maxEvidencePerCategory: "5",
+      }),
+    };
+
+    const result = await buildMindMapForItem(1, deps);
+
+    expect(result.root.meta?.generatedBy).toBe("hybrid");
+    expect(result.root.children[0].children[0].title).toBe("新的创新点");
+    expect(deps.writeCache).toHaveBeenCalledTimes(1);
   });
 
   it("reports progress across cache, parse, and build stages", async () => {

@@ -1,5 +1,7 @@
 import { paperIRToMindMapTree } from "../parser/ir-to-mindmap";
 import { markdownToPaperIR } from "../parser/markdown-to-ir";
+import { getSummaryPrefs, type SummaryPrefsState } from "../prefs";
+import { maybeBuildHybridMindMapTree, shouldUseHybridSummary } from "../summary/hybrid";
 import type { MindMapCacheEntry } from "./cache";
 import type { MindMapTree } from "../domain/types";
 import type { MinerUParseProgress } from "./client";
@@ -8,6 +10,10 @@ import { getPaperMetadata } from "../zotero/paper-metadata";
 
 const sessionTreeCache = new Map<number, MindMapTree>();
 const SEMANTIC_SECTION_TITLES = ["创新点", "主要方法", "主要结论"];
+function getRuntimeSummaryPrefs(readPrefs?: () => SummaryPrefsState | null) {
+  if (readPrefs) return readPrefs();
+  return typeof Zotero === "undefined" ? null : getSummaryPrefs();
+}
 
 export interface MindMapBuildProgress {
   stage:
@@ -27,7 +33,6 @@ export function clearMindMapSessionTree(itemID?: number) {
     sessionTreeCache.clear();
     return;
   }
-
   sessionTreeCache.delete(itemID);
 }
 
@@ -35,12 +40,10 @@ function isSemanticSummaryTree(tree: MindMapTree) {
   if (tree.source.contentSource === "metadata") {
     return true;
   }
-
   const titles = tree.root.children.map((node) => node.title);
   if (titles.length !== SEMANTIC_SECTION_TITLES.length) {
     return false;
   }
-
   return SEMANTIC_SECTION_TITLES.every((title, index) => titles[index] === title);
 }
 
@@ -56,10 +59,12 @@ function buildFallbackPaperMeta(tree: MindMapTree) {
   };
 }
 
-function needsSemanticRefresh(tree: MindMapTree) {
+function needsSemanticRefresh(tree: MindMapTree, readPrefs?: () => SummaryPrefsState | null) {
   const summary = tree.root.summary || "";
   const keywords = tree.source.paperMeta?.keywords || [];
   const tags = tree.source.paperMeta?.tags || [];
+  const wantsHybrid = shouldUseHybridSummary(getRuntimeSummaryPrefs(readPrefs));
+  const isHybridTree = tree.root.meta?.generatedBy === "hybrid";
 
   const hasLegacyMetadataSummary =
     /(^|[\s·])Journal:|(^|[\s·])Year:|(^|[\s·])Keywords:/u.test(summary);
@@ -68,7 +73,7 @@ function needsSemanticRefresh(tree: MindMapTree) {
     keywords.length === tags.length &&
     keywords.every((keyword, index) => keyword === tags[index]);
 
-  return hasLegacyMetadataSummary || keywordsMirrorTags;
+  return hasLegacyMetadataSummary || keywordsMirrorTags || wantsHybrid !== isHybridTree;
 }
 
 function mergePaperMeta(
@@ -112,6 +117,7 @@ async function buildTreeFromMarkdown(
   markdown: string,
   contentSource: NonNullable<MindMapTree["source"]["contentSource"]>,
   onProgress?: (event: MindMapBuildProgress) => void,
+  readSummaryPrefs?: () => SummaryPrefsState | null,
 ) {
   onProgress?.({
     stage: "build-ir",
@@ -156,13 +162,17 @@ async function buildTreeFromMarkdown(
           zoteroMetadata.abstractNote || fallbackMetadata.abstractNote,
       }
     : fallbackMetadata;
-  const tree = paperIRToMindMapTree(
+  const tree = await maybeBuildHybridMindMapTree(
+    paperIRToMindMapTree(
+      ir,
+      {
+        zoteroItemID: item.zoteroItemID,
+        attachmentItemID: item.attachmentItemID,
+      },
+      metadata,
+    ),
     ir,
-    {
-      zoteroItemID: item.zoteroItemID,
-      attachmentItemID: item.attachmentItemID,
-    },
-    metadata,
+    getRuntimeSummaryPrefs(readSummaryPrefs),
   );
 
   tree.source = {
@@ -192,6 +202,7 @@ export async function buildMindMapForResolvedAttachment(
       onProgress?: (event: MinerUParseProgress) => void,
     ) => Promise<{ markdownText: string }>;
     onProgress?: (event: MindMapBuildProgress) => void;
+    getSummaryPrefs?: () => SummaryPrefsState | null;
   },
   options: {
     mirrorToItemCache?: boolean;
@@ -209,7 +220,7 @@ export async function buildMindMapForResolvedAttachment(
   });
   const cached = await deps.readAttachmentCache(cacheKey);
   if (cached?.tree) {
-    if (isSemanticSummaryTree(cached.tree) && !needsSemanticRefresh(cached.tree)) {
+    if (isSemanticSummaryTree(cached.tree) && !needsSemanticRefresh(cached.tree, deps.getSummaryPrefs)) {
       const fallbackMeta = buildFallbackPaperMeta(cached.tree);
       cached.tree.source = {
         ...cached.tree.source,
@@ -236,6 +247,7 @@ export async function buildMindMapForResolvedAttachment(
       cached.markdownText,
       "cached-markdown",
       deps.onProgress,
+      deps.getSummaryPrefs,
     );
     const nextEntry = {
       ...cached,
@@ -276,6 +288,7 @@ export async function buildMindMapForResolvedAttachment(
     markdown,
     contentSource,
     deps.onProgress,
+    deps.getSummaryPrefs,
   );
 
   deps.onProgress?.({
@@ -315,10 +328,11 @@ export async function buildMindMapForItem(
       onProgress?: (event: MinerUParseProgress) => void,
     ) => Promise<{ markdownText: string }>;
     onProgress?: (event: MindMapBuildProgress) => void;
+    getSummaryPrefs?: () => SummaryPrefsState | null;
   },
 ): Promise<MindMapTree> {
   const sessionTree = sessionTreeCache.get(zoteroItemID);
-  if (sessionTree && isSemanticSummaryTree(sessionTree) && !needsSemanticRefresh(sessionTree)) {
+  if (sessionTree && isSemanticSummaryTree(sessionTree) && !needsSemanticRefresh(sessionTree, deps.getSummaryPrefs)) {
     deps.onProgress?.({
       stage: "done",
       message: "已复用当前会话中的思维导图",
@@ -337,7 +351,7 @@ export async function buildMindMapForItem(
   });
   const cached = await deps.readCache(zoteroItemID);
   if (cached?.tree) {
-    if (isSemanticSummaryTree(cached.tree) && !needsSemanticRefresh(cached.tree)) {
+    if (isSemanticSummaryTree(cached.tree) && !needsSemanticRefresh(cached.tree, deps.getSummaryPrefs)) {
       const fallbackMeta = buildFallbackPaperMeta(cached.tree);
       cached.tree.source = {
         ...cached.tree.source,
@@ -368,6 +382,7 @@ export async function buildMindMapForItem(
       cached.markdownText,
       "cached-markdown",
       deps.onProgress,
+      deps.getSummaryPrefs,
     );
     await deps.writeCache(zoteroItemID, {
       ...cached,
@@ -400,6 +415,7 @@ export async function buildMindMapForItem(
       },
       parsePDFWithMinerU: deps.parsePDFWithMinerU,
       onProgress: deps.onProgress,
+      getSummaryPrefs: deps.getSummaryPrefs,
     },
   );
   sessionTreeCache.set(item.zoteroItemID, tree);
