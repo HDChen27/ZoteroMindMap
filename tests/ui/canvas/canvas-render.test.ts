@@ -51,9 +51,11 @@ describe("canvas-render", () => {
     const layout = treeToCanvasLayout(buildTree());
     const html = renderCanvas(layout, { x: 0, y: 0, scale: 1 }, "point-1");
 
+    expect(html).toContain('class="zmm-canvas-toolbar"');
     expect(html).toContain('class="zmm-canvas-stage"');
     expect(html).toContain('class="zmm-canvas-edges"');
     expect(html).toContain('class="zmm-canvas-nodes"');
+    expect(html).toContain('class="zmm-canvas-minimap"');
     expect(html).toContain('data-node-id="root"');
     expect(html).toContain('data-node-id="cat-innovation"');
     expect(html).toContain('data-node-id="point-1"');
@@ -74,7 +76,11 @@ describe("canvas-render", () => {
 
     expect(html).toContain('data-selected="true"');
     expect(html).toContain("translate(24px, 12px) scale(1.15)");
+    expect(html).toContain('data-action="fit"');
+    expect(html).toContain("115%");
     expect(css).toContain(".zmm-canvas-shell");
+    expect(css).toContain(".zmm-canvas-toolbar");
+    expect(css).toContain(".zmm-canvas-minimap");
     expect(css).toContain(".zmm-canvas-node");
     expect(css).toContain(".zmm-canvas-path");
   });
