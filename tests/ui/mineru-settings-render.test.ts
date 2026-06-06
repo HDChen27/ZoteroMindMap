@@ -6,6 +6,7 @@ describe("renderMinerUSettingsPanel", () => {
   it("renders mount points for controls that Zotero must create as HTML DOM nodes", () => {
     const html = renderMinerUSettingsPanel();
 
+    expect((html.match(/class="zmm-pref-card"/g) ?? []).length).toBe(1);
     expect(html).toContain('id="zmm-mineru-enabled-mount"');
     expect(html).toContain('id="zmm-mineru-api-key-mount"');
     expect(html).toContain('id="zmm-mineru-test-button-mount"');
