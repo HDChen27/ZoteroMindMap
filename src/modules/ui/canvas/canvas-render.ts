@@ -1,4 +1,4 @@
-import type { CanvasLayout, CanvasNode, CanvasTone, CanvasViewport } from "./canvas-types";
+import type { CanvasLayout, CanvasNode, CanvasToolMode, CanvasTone, CanvasViewport } from "./canvas-types";
 import { renderCanvasDetail, type CanvasDetailData } from "./canvas-detail";
 import { renderCanvasMinimap } from "./canvas-minimap";
 import { renderCanvasToolbar } from "./canvas-toolbar";
@@ -77,13 +77,14 @@ export function renderCanvas(
   viewport: CanvasViewport,
   selectedNodeId: string,
   detail?: CanvasDetailData,
+  toolMode: CanvasToolMode = "select",
 ): string {
   const width = Math.max(layout.bounds.width + 320, 1280);
   const height = Math.max(layout.bounds.height + 320, 720);
 
   return `
     <div class="zmm-canvas-shell">
-      ${renderCanvasToolbar()}
+      ${renderCanvasToolbar(toolMode)}
       <div class="zmm-canvas-stage">
         <div class="zmm-canvas-viewport" style="transform: translate(${viewport.x}px, ${viewport.y}px) scale(${viewport.scale});">
           <svg class="zmm-canvas-edges" viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMinYMin meet">

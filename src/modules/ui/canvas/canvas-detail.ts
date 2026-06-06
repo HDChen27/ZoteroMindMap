@@ -25,6 +25,8 @@ export interface CanvasDetailData {
   summary?: string;
   keywords?: string[];
   path?: string[];
+  levelLabel?: string;
+  relatedPaperCount?: number;
 }
 
 export function renderCanvasDetail(detail: CanvasDetailData): string {
@@ -40,6 +42,23 @@ export function renderCanvasDetail(detail: CanvasDetailData): string {
           : ""
       }
       ${
+        detail.levelLabel || detail.relatedPaperCount
+          ? `
+            <div class="zmm-canvas-detail-block">
+              <div class="zmm-canvas-detail-label">节点信息</div>
+              <div class="zmm-canvas-detail-text">
+                ${detail.levelLabel ? `<div>层级：${escapeHtml(detail.levelLabel)}</div>` : ""}
+                ${
+                  typeof detail.relatedPaperCount === "number"
+                    ? `<div>关联文献：${detail.relatedPaperCount} 篇</div>`
+                    : ""
+                }
+              </div>
+            </div>
+          `
+          : ""
+      }
+      ${
         detail.summary
           ? `<div class="zmm-canvas-detail-block"><div class="zmm-canvas-detail-label">内容摘要</div><div class="zmm-canvas-detail-text">${escapeHtml(detail.summary)}</div></div>`
           : ""
@@ -49,6 +68,10 @@ export function renderCanvasDetail(detail: CanvasDetailData): string {
           ? `<div class="zmm-canvas-detail-block"><div class="zmm-canvas-detail-label">关键词</div>${renderDetailList(detail.keywords)}</div>`
           : ""
       }
+      <div class="zmm-canvas-detail-block">
+        <div class="zmm-canvas-detail-label">备注</div>
+        <div class="zmm-canvas-detail-text" style="color:#94a3b8;">点击输入备注内容...</div>
+      </div>
     </aside>
   `;
 }

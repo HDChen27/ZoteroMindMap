@@ -37,3 +37,5 @@ export interface CanvasViewport {
   y: number;
   scale: number;
 }
+
+export type CanvasToolMode = "select" | "move";

@@ -1,10 +1,11 @@
 import type { MindMapNode, MindMapTree } from "../domain/types";
-import type { CanvasViewport } from "./canvas/canvas-types";
+import type { CanvasToolMode, CanvasViewport } from "./canvas/canvas-types";
 
 export interface MindMapViewState {
   tree: MindMapTree | null;
   selectedNodeId: string | null;
   viewport: CanvasViewport;
+  toolMode: CanvasToolMode;
 }
 
 export const viewState: MindMapViewState = {
@@ -15,6 +16,7 @@ export const viewState: MindMapViewState = {
     y: 0,
     scale: 1,
   },
+  toolMode: "select",
 };
 
 export function selectMindMapNode(nodeId: string | null) {
@@ -33,6 +35,14 @@ export function setMindMapViewport(viewport: CanvasViewport) {
 
 export function getMindMapViewport(): CanvasViewport {
   return viewState.viewport;
+}
+
+export function setMindMapToolMode(toolMode: CanvasToolMode) {
+  viewState.toolMode = toolMode;
+}
+
+export function getMindMapToolMode(): CanvasToolMode {
+  return viewState.toolMode;
 }
 
 export function findMindMapNode(

@@ -14,6 +14,7 @@ import {
 } from "./mindmap-scroll";
 import {
   selectMindMapNode,
+  setMindMapToolMode,
   setMindMapViewport,
   viewState,
 } from "./view-state";
@@ -137,6 +138,7 @@ export function createMindMapWindowController(options: {
       };
       viewState.tree = tree;
       selectMindMapNode(tree.root.id);
+      setMindMapToolMode("select");
       setMindMapViewport(resetViewport());
       render();
     },
@@ -228,10 +230,19 @@ export function createMindMapWindowController(options: {
         fitCurrentTree();
         return;
       }
+      if (action === "select" || action === "move") {
+        event.preventDefault();
+        setMindMapToolMode(action);
+        rerenderTree();
+        return;
+      }
 
       const nodeElement = closestNodeElement(event.target);
       const nodeId = nodeElement?.getAttribute("data-node-id");
       if (!nodeId) {
+        return;
+      }
+      if (viewState.toolMode !== "select") {
         return;
       }
 
@@ -274,7 +285,7 @@ export function createMindMapWindowController(options: {
       }
       const shell = (event.target as Element | null)?.closest(".zmm-canvas-shell");
       const node = (event.target as Element | null)?.closest("[data-node-id]");
-      if (!shell || node) {
+      if (!shell || node || viewState.toolMode !== "move") {
         return;
       }
 
