@@ -5,7 +5,11 @@ import {
   type SummaryLanguage,
   type SummaryPrefsState,
 } from "../prefs";
-import { shouldUseLLMSummary, buildLLMMindMapTree } from "../summary/llm-tree";
+import {
+  shouldUseLLMSummary,
+  buildLLMMindMapTree,
+  LLM_SUMMARY_PROMPT_VERSION,
+} from "../summary/llm-tree";
 import type { MindMapCacheEntry } from "./cache";
 import type { MindMapTree } from "../domain/types";
 import type { MinerUParseProgress } from "./client";
@@ -131,12 +135,16 @@ function needsSemanticRefresh(tree: MindMapTree, readPrefs?: () => SummaryPrefsS
     keywords.length === tags.length &&
     keywords.every((keyword, index) => keyword === tags[index]);
   const languageChanged = tree.source.summaryLanguage !== requestedLanguage;
+  const llmPromptChanged =
+    requestedMode === "llm" &&
+    tree.source.summaryPromptVersion !== LLM_SUMMARY_PROMPT_VERSION;
 
   return (
     hasLegacyMetadataSummary ||
     keywordsMirrorTags ||
     requestedMode !== cachedMode ||
-    languageChanged
+    languageChanged ||
+    llmPromptChanged
   );
 }
 
