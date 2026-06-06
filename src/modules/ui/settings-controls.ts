@@ -93,24 +93,6 @@ export function mountSummaryControls(
   window: Window,
   summary: ReturnType<typeof getSummaryPrefs>,
 ) {
-  const apiTab = createHtml(window, "button", {
-    className: "zmm-settings-tab is-active",
-    text: "API 接入点",
-    type: "button",
-  });
-  const mineruTab = createHtml(window, "button", {
-    className: "zmm-settings-tab",
-    text: "MinerU",
-    type: "button",
-  });
-  apiTab.dataset.tab = "summary-endpoint";
-  mineruTab.dataset.tab = "mineru";
-  replaceChildren(
-    window.document.getElementById("zmm-settings-tabs-mount"),
-    apiTab,
-    mineruTab,
-  );
-
   mountInput(
     window,
     "zmm-summary-api-url-mount",
