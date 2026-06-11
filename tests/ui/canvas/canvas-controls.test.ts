@@ -1,30 +1,41 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  clampScale,
-  fitViewportToBounds,
-  panViewportBy,
-  resetViewport,
-  zoomViewportBy,
-} from "../../../src/modules/ui/canvas/canvas-controls";
+import * as controls from "../../../src/modules/ui/canvas/canvas-controls";
 
 describe("canvas-controls", () => {
   it("clamps zoom values into the supported range", () => {
-    expect(clampScale(0.05)).toBe(0.35);
-    expect(clampScale(1.2)).toBe(1.2);
-    expect(clampScale(5)).toBe(2.5);
+    expect(controls.clampScale(0.05)).toBe(0.35);
+    expect(controls.clampScale(1.2)).toBe(1.2);
+    expect(controls.clampScale(5)).toBe(2.5);
   });
 
   it("zooms viewport while preserving translation", () => {
-    const next = zoomViewportBy({ x: 10, y: 20, scale: 1 }, 0.4);
+    const next = controls.zoomViewportBy({ x: 10, y: 20, scale: 1 }, 0.4);
 
     expect(next.x).toBe(10);
     expect(next.y).toBe(20);
     expect(next.scale).toBe(1.4);
   });
 
+  it("zooms around the mouse anchor without moving the world point under the cursor", () => {
+    const next = controls.zoomViewportAt(
+      { x: 120, y: 80, scale: 1 },
+      1.2,
+      320,
+      240,
+    );
+    const worldXBefore = (320 - 120) / 1;
+    const worldYBefore = (240 - 80) / 1;
+    const worldXAfter = (320 - next.x) / next.scale;
+    const worldYAfter = (240 - next.y) / next.scale;
+
+    expect(next.scale).toBe(1.2);
+    expect(worldXAfter).toBeCloseTo(worldXBefore, 6);
+    expect(worldYAfter).toBeCloseTo(worldYBefore, 6);
+  });
+
   it("pans viewport by the provided delta", () => {
-    expect(panViewportBy({ x: 10, y: -5, scale: 1 }, 24, 16)).toEqual({
+    expect(controls.panViewportBy({ x: 10, y: -5, scale: 1 }, 24, 16)).toEqual({
       x: 34,
       y: 11,
       scale: 1,
@@ -32,11 +43,11 @@ describe("canvas-controls", () => {
   });
 
   it("resets viewport to the default origin and scale", () => {
-    expect(resetViewport()).toEqual({ x: 0, y: 0, scale: 1 });
+    expect(controls.resetViewport()).toEqual({ x: 0, y: 0, scale: 1 });
   });
 
   it("fits bounds into a viewport with padding", () => {
-    const next = fitViewportToBounds(
+    const next = controls.fitViewportToBounds(
       { x: 80, y: 120, width: 920, height: 520 },
       { width: 1200, height: 800 },
     );
@@ -47,5 +58,32 @@ describe("canvas-controls", () => {
     expect(Number.isFinite(next.y)).toBe(true);
     expect(next.x).not.toBe(0);
     expect(next.y).not.toBe(0);
+  });
+
+  it("fits bounds into a visible center frame between floating side panels", () => {
+    expect("fitViewportToVisibleFrame" in controls).toBe(true);
+
+    const fitViewportToVisibleFrame = (
+      controls as typeof controls & {
+        fitViewportToVisibleFrame: (
+          bounds: { x: number; y: number; width: number; height: number },
+          frame: { x: number; y: number; width: number; height: number },
+        ) => { x: number; y: number; scale: number };
+      }
+    ).fitViewportToVisibleFrame;
+
+    const bounds = { x: 80, y: 188, width: 960, height: 284 };
+    const frame = { x: 388, y: 120, width: 468, height: 604 };
+    const next = fitViewportToVisibleFrame(bounds, frame);
+    const left = bounds.x * next.scale + next.x;
+    const right = (bounds.x + bounds.width) * next.scale + next.x;
+    const top = bounds.y * next.scale + next.y;
+    const bottom = (bounds.y + bounds.height) * next.scale + next.y;
+
+    expect(next.scale).toBeGreaterThanOrEqual(0.35);
+    expect(left).toBeGreaterThanOrEqual(frame.x);
+    expect(right).toBeLessThanOrEqual(frame.x + frame.width);
+    expect(top).toBeGreaterThanOrEqual(frame.y);
+    expect(bottom).toBeLessThanOrEqual(frame.y + frame.height);
   });
 });

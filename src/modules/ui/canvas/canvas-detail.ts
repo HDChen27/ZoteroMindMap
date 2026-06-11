@@ -32,10 +32,22 @@ export interface CanvasDetailData {
 
 export function renderCanvasDetail(detail: CanvasDetailData): string {
   return `
-    <aside class="zmm-canvas-detail" data-scroll-id="detail">
+    <aside class="zmm-node-detail-panel zmm-canvas-detail" data-scroll-id="detail">
       <div class="zmm-canvas-detail-header">
         <div class="zmm-canvas-detail-title">${escapeHtml(detail.title)}</div>
-        <div class="zmm-canvas-detail-chip">${escapeHtml(detail.type)}</div>
+        <div style="display:flex;align-items:flex-start;gap:8px;">
+          <div class="zmm-canvas-detail-chip">${escapeHtml(detail.type)}</div>
+          <div
+            role="button"
+            tabindex="0"
+            class="zmm-canvas-detail-close"
+            data-action="close-node-detail"
+            aria-label="关闭节点详情"
+            title="关闭"
+          >
+            ×
+          </div>
+        </div>
       </div>
       ${
         detail.path?.length

@@ -1,8 +1,30 @@
 import type { MindMapNode, MindMapTree } from "../domain/types";
-import { renderCanvas, renderCanvasStyles } from "./canvas/canvas-render";
+import {
+  renderCanvas,
+  renderCanvasStyles,
+} from "./canvas/canvas-render";
+import {
+  renderCanvasDetail,
+  type CanvasDetailData,
+} from "./canvas/canvas-detail";
+import {
+  CANVAS_BOTTOM_PADDING,
+  COLLAPSED_DRAWER_WIDTH,
+  LEFT_DRAWER_WIDTH,
+  OVERLAY_SIDE_MARGIN,
+  SIDE_PANEL_TOP,
+  getCanvasFrameBounds,
+} from "./canvas/canvas-overlay";
 import { treeToCanvasLayout } from "./canvas/tree-to-canvas";
 import { renderDebugLogPanel } from "./mindmap-debug-render";
-import { getMindMapToolMode, getMindMapViewport, getSelectedMindMapNode } from "./view-state";
+import {
+  getCanvasStageSize,
+  getMindMapToolMode,
+  getMindMapViewport,
+  getSelectedMindMapNode,
+  isNodeDetailOpen,
+  isPaperDrawerOpen,
+} from "./view-state";
 
 function escapeHtml(value: string): string {
   return value
@@ -13,21 +35,17 @@ function escapeHtml(value: string): string {
     .replaceAll("'", "&#39;");
 }
 
-function truncateText(text: string, limit: number): string {
-  if (text.length <= limit) {
-    return text;
-  }
-  return `${text.slice(0, limit).replace(/[\s,，。；;、:.!?]+$/u, "")}…`;
-}
-
-function renderChip(text: string, tone: "blue" | "teal" | "green" | "gray" = "gray"): string {
+function renderChip(
+  text: string,
+  tone: "blue" | "teal" | "green" | "gray" = "gray",
+): string {
   const palette = {
     blue: { bg: "#eff6ff", fg: "#1d4ed8" },
     teal: { bg: "#ecfeff", fg: "#155e75" },
     green: { bg: "#ecfdf5", fg: "#047857" },
     gray: { bg: "#f3f4f6", fg: "#475569" },
   }[tone];
-  return `<span style="display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;background:${palette.bg};color:${palette.fg};font-size:12px;line-height:1.2;">${escapeHtml(text)}</span>`;
+  return `<span style="display:inline-flex;align-items:center;padding:4px 9px;border-radius:999px;background:${palette.bg};color:${palette.fg};font-size:12px;line-height:1.2;">${escapeHtml(text)}</span>`;
 }
 
 function renderMetadataRow(label: string, value?: string): string {
@@ -35,20 +53,16 @@ function renderMetadataRow(label: string, value?: string): string {
     return "";
   }
   return `
-    <div style="display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid #eef2f7;">
+    <div style="display:grid;grid-template-columns:82px minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid #eef2f7;">
       <div style="color:#64748b;font-size:12px;">${escapeHtml(label)}</div>
-      <div style="color:#0f172a;font-weight:600;line-height:1.6;word-break:break-word;">${escapeHtml(value)}</div>
+      <div style="color:#0f172a;font-weight:600;line-height:1.55;word-break:break-word;">${escapeHtml(value)}</div>
     </div>
   `;
 }
 
 function getSourceLabel(generatedBy?: "rule" | "llm" | "hybrid") {
-  if (generatedBy === "llm") {
-    return "LLM";
-  }
-  if (generatedBy === "hybrid") {
-    return "Hybrid";
-  }
+  if (generatedBy === "llm") return "LLM";
+  if (generatedBy === "hybrid") return "Hybrid";
   return "规则版";
 }
 
@@ -87,34 +101,38 @@ function buildNodePath(tree: MindMapTree, nodeId: string): string[] {
   return path;
 }
 
-function renderTreeHeader(tree: MindMapTree): string {
-  const root = tree.root;
-  const sourceLabel = getSourceLabel(root.meta?.generatedBy);
-  return `
-    <header
-      role="button"
-      tabindex="0"
-      data-node-id="${escapeHtml(root.id)}"
-      style="
-        border:1px solid #c7d2fe;
-        border-radius:22px;
-        background:linear-gradient(180deg,#eef4ff 0%,#ffffff 100%);
-        padding:20px 22px;
-        box-shadow:0 12px 28px rgba(37,99,235,0.08);
-        cursor:pointer;
-      "
-    >
-      <div style="display:flex;justify-content:space-between;gap:14px;align-items:flex-start;">
-        <div style="min-width:0;">
-          <div style="font-size:12px;font-weight:700;color:#64748b;letter-spacing:0.08em;text-transform:uppercase;">Paper Summary</div>
-          <div style="margin-top:8px;font-size:28px;font-weight:800;line-height:1.25;color:#0f172a;word-break:break-word;">
-            ${escapeHtml(root.title)}
-          </div>
-        </div>
-        <div style="flex:0 0 auto;">${renderChip(sourceLabel, "green")}</div>
-      </div>
-    </header>
-  `;
+function findFallbackDetailNode(node: MindMapNode): MindMapNode {
+  for (const child of node.children) {
+    if (child.children.length > 0) {
+      return child.children[0];
+    }
+  }
+  if (node.children.length > 0) {
+    return node.children[0];
+  }
+  return node;
+}
+
+function buildPanelDetail(
+  tree: MindMapTree,
+  selectedNode: MindMapNode,
+): CanvasDetailData {
+  const detailNode = selectedNode.type === "paper" ? findFallbackDetailNode(tree.root) : selectedNode;
+
+  return {
+    title: detailNode.title,
+    type: getNodeTypeLabel(detailNode.type),
+    summary:
+      "第一阶段先展示静态详情样式；后续阶段再与真实节点选中状态完全联动。",
+    keywords:
+      detailNode.keywords && detailNode.keywords.length > 0
+        ? detailNode.keywords
+        : ["结构化摘要", "自由画布", "节点详情"],
+    path: buildNodePath(tree, detailNode.id),
+    levelLabel: getNodeLevelLabel(detailNode.type),
+    relatedPaperCount: 1,
+    imageCount: 0,
+  };
 }
 
 function renderStyles(): string {
@@ -128,42 +146,102 @@ function renderStyles(): string {
         overflow: hidden;
       }
 
-      .zmm-shell {
-        display: grid;
-        grid-template-columns:minmax(280px, 320px) minmax(0, 1fr);
-        gap: 16px;
+      .zmm-app-shell {
+        position: relative;
         width: 100%;
         height: 100%;
         min-width: 0;
         min-height: 0;
         box-sizing: border-box;
-        padding: 16px;
         font: 13px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-        background: radial-gradient(circle at top left, #f1f5ff 0%, #f8fafc 32%, #ffffff 100%);
         color: #0f172a;
         overflow: hidden;
-        align-items: stretch;
+        background: #f6f8fc;
       }
 
-      .zmm-panel {
+      .zmm-canvas-viewport {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        min-width: 0;
+        min-height: 0;
+        overflow: hidden;
+        background:
+          linear-gradient(180deg, #f8fafc 0%, #eef3fb 100%),
+          radial-gradient(circle at 1px 1px, rgba(191, 203, 221, 0.52) 1.2px, transparent 0);
+        background-size: auto, 24px 24px;
+      }
+
+      .zmm-left-paper-drawer {
+        position: absolute;
+        left: 24px;
+        top: ${SIDE_PANEL_TOP}px;
+        z-index: 5;
+        width: ${LEFT_DRAWER_WIDTH}px;
+        max-height: calc(100% - ${SIDE_PANEL_TOP + CANVAS_BOTTOM_PADDING}px);
+        display: grid;
+        align-content: start;
+        gap: 14px;
         box-sizing: border-box;
         min-width: 0;
         min-height: 0;
-        border: 1px solid #dbe3ee;
+        padding: 22px 20px;
+        border: 1px solid #e2e8f0;
         border-radius: 20px;
-        padding: 16px;
-        background: rgba(255, 255, 255, 0.94);
-        box-shadow: 0 10px 28px rgba(15, 23, 42, 0.05);
+        background: rgba(255, 255, 255, 0.98);
+        box-shadow: 0 14px 30px rgba(15, 23, 42, 0.06);
         overflow: auto;
-        backdrop-filter: blur(6px);
-        align-self: stretch;
       }
 
-      .zmm-sidebar,
-      .zmm-main {
-        display: grid;
-        gap: 16px;
-        align-content: start;
+      .zmm-left-drawer-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .zmm-left-drawer-close,
+      .zmm-left-drawer-toggle {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid rgba(203, 213, 225, 0.9);
+        border-radius: 999px;
+        background: #f8fafc;
+        color: #64748b;
+        cursor: pointer;
+        user-select: none;
+        transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+      }
+
+      .zmm-left-drawer-close:hover,
+      .zmm-left-drawer-toggle:hover,
+      .zmm-canvas-detail-close:hover {
+        background: #eef2f7;
+        border-color: #cbd5e1;
+        color: #475569;
+      }
+
+      .zmm-left-drawer-close {
+        width: 28px;
+        height: 28px;
+        flex: 0 0 auto;
+        font-size: 15px;
+        font-weight: 700;
+        line-height: 1;
+      }
+
+      .zmm-left-drawer-toggle {
+        position: absolute;
+        left: ${OVERLAY_SIDE_MARGIN}px;
+        top: ${SIDE_PANEL_TOP}px;
+        z-index: 5;
+        min-width: ${COLLAPSED_DRAWER_WIDTH}px;
+        min-height: 40px;
+        padding: 0 14px;
+        box-shadow: 0 10px 20px rgba(15, 23, 42, 0.08);
+        font-size: 13px;
+        font-weight: 700;
       }
 
       .zmm-block {
@@ -171,24 +249,23 @@ function renderStyles(): string {
         word-break: break-word;
       }
 
+      .zmm-debug-overlay {
+        position: absolute;
+        left: 24px;
+        right: 24px;
+        bottom: 8px;
+        z-index: 7;
+      }
+
       ${renderCanvasStyles()}
 
-      @media (max-width: 1080px) {
-        .zmm-shell {
-          grid-template-columns: minmax(240px, 280px) minmax(0, 1fr);
+      @media (max-width: 900px) {
+        .zmm-left-paper-drawer {
+          width: min(${LEFT_DRAWER_WIDTH}px, calc(100% - 48px));
         }
-      }
 
-      @media (max-width: 960px) {
-        .zmm-shell {
-          grid-template-columns: minmax(0, 1fr);
-          padding: 12px;
-        }
-      }
-
-      @media (max-width: 840px) {
-        .zmm-main section > div:last-child {
-          grid-template-columns: minmax(0, 1fr) !important;
+        .zmm-node-detail-panel {
+          display: none;
         }
       }
     </style>
@@ -202,44 +279,56 @@ export function renderMindMapShell(
     showDebug?: boolean;
   } = {},
 ): string {
-  const selectedNode = getSelectedMindMapNode() || tree.root;
+  const selectedNode = getSelectedMindMapNode();
   const canvasLayout = treeToCanvasLayout(tree);
   const viewport = getMindMapViewport();
   const toolMode = getMindMapToolMode();
   const paperMeta = tree.source.paperMeta;
-  const keywords = paperMeta?.keywords?.length ? paperMeta.keywords : tree.root.keywords || [];
+  const paperDrawerOpen = isPaperDrawerOpen();
+  const nodeDetailOpen = isNodeDetailOpen();
+  const stageSize = getCanvasStageSize();
+  const canvasFrame = getCanvasFrameBounds({
+    stageWidth: stageSize.width,
+    stageHeight: stageSize.height,
+    paperDrawerOpen,
+    nodeDetailOpen,
+  });
+  const keywords = paperMeta?.keywords?.length
+    ? paperMeta.keywords
+    : tree.root.keywords || [];
   const tags = paperMeta?.tags?.length ? paperMeta.tags : [];
   const sourceLabel = getSourceLabel(tree.root.meta?.generatedBy);
-  const sourceHint =
-    sourceLabel === "LLM"
-      ? "当前展示 LLM 生成的结构化摘要；如模型调用失败会自动回退规则版。"
-      : sourceLabel === "Hybrid"
-      ? "当前展示 Hybrid 增强版结构化摘要；如模型调用失败会自动回退规则版。"
-      : "当前先展示无 LLM 的规则版结构化摘要。旧缓存会自动重建成新格式。";
-  const detail =
-    selectedNode.type !== "paper"
-      ? {
-          title: selectedNode.title,
-          type: getNodeTypeLabel(selectedNode.type),
-          summary: selectedNode.summary,
-          keywords: selectedNode.keywords,
-          path: buildNodePath(tree, selectedNode.id),
-          levelLabel: getNodeLevelLabel(selectedNode.type),
-          relatedPaperCount: 1,
-          imageCount: 0,
-        }
-      : undefined;
+  const panelDetail = selectedNode ? buildPanelDetail(tree, selectedNode) : null;
 
   return `
     ${renderStyles()}
-    <div class="zmm-shell" data-scroll-id="shell">
-      <aside class="zmm-panel zmm-sidebar" data-scroll-id="sidebar">
+    <div class="zmm-app-shell" data-scroll-id="shell">
+      <div class="zmm-canvas-viewport" data-scroll-id="main">
+        ${
+          paperDrawerOpen
+            ? `
+        <aside class="zmm-left-paper-drawer" data-scroll-id="sidebar">
           <div>
-            <div style="font-size:12px;font-weight:700;color:#64748b;letter-spacing:0.08em;text-transform:uppercase;">Paper</div>
-            <div class="zmm-block" style="margin-top:8px;font-size:20px;font-weight:800;line-height:1.35;color:#0f172a;">
+            <div class="zmm-left-drawer-header">
+              <div style="font-size:12px;font-weight:700;color:#64748b;letter-spacing:0.04em;">基本信息</div>
+              <div
+                role="button"
+                tabindex="0"
+                class="zmm-left-drawer-close"
+                data-action="close-paper-drawer"
+                aria-label="收起文献详情"
+                title="收起"
+              >
+                <span aria-hidden="true">×</span>
+              </div>
+            </div>
+            <div class="zmm-block" style="margin-top:10px;font-size:17px;font-weight:800;line-height:1.26;color:#0f172a;">
               ${escapeHtml(paperMeta?.title || tree.root.title)}
             </div>
-            <div style="margin-top:6px;color:#64748b;">Zotero Item ${tree.source.zoteroItemID}</div>
+            <div style="margin-top:6px;display:flex;align-items:center;justify-content:space-between;gap:10px;">
+              <div style="color:#64748b;">Zotero Item ${tree.source.zoteroItemID}</div>
+              ${renderChip(sourceLabel, "green")}
+            </div>
           </div>
 
           <div>
@@ -247,38 +336,50 @@ export function renderMindMapShell(
             ${renderMetadataRow("Year", paperMeta?.year)}
             ${renderMetadataRow("Author", paperMeta?.authors?.join(", "))}
             ${renderMetadataRow("Keywords", keywords.join(" · ") || undefined)}
-            ${renderMetadataRow("Source", tree.source.contentSource)}
           </div>
 
           ${
             tags.length
-              ? `<div style="display:flex;flex-wrap:wrap;gap:8px;">
-            ${tags.slice(0, 8).map((tag) => renderChip(tag, "teal")).join("")}
-          </div>`
+              ? `<div style="display:flex;flex-wrap:wrap;gap:6px;">
+                ${tags.slice(0, 8).map((tag) => renderChip(tag, "teal")).join("")}
+              </div>`
               : ""
           }
 
-          <div>
-            <div style="font-size:12px;font-weight:700;color:#334155;margin-bottom:8px;">说明</div>
-            <div style="color:#475569;font-size:12px;line-height:1.75;">
-              ${escapeHtml(sourceHint)}
+          <div style="margin-top:auto;">
+            <div style="display:flex;align-items:center;justify-content:center;min-height:50px;border:1px solid #dbe3ee;border-radius:14px;background:#fff;color:#334155;font-size:13px;font-weight:600;">
+              在 Zotero 中查看
             </div>
           </div>
-      </aside>
+        </aside>
+        `
+            : `
+        <div
+          role="button"
+          tabindex="0"
+          class="zmm-left-drawer-toggle"
+          data-action="open-paper-drawer"
+          aria-label="展开文献详情"
+        >
+          文献
+        </div>
+        `
+        }
 
-      <main class="zmm-panel zmm-main" data-scroll-id="main">
-          <div style="display:flex;justify-content:space-between;gap:16px;align-items:flex-start;">
-            <div>
-              <div style="font-size:12px;font-weight:700;color:#64748b;letter-spacing:0.08em;text-transform:uppercase;">Mind Map</div>
-              <div style="margin-top:6px;font-size:18px;font-weight:800;">结构化总结</div>
-            </div>
-          </div>
-          <div id="mindmap-tree" style="display:grid;gap:18px;">
-            ${renderTreeHeader(tree)}
-            ${renderCanvas(canvasLayout, viewport, selectedNode.id, detail, toolMode)}
-          </div>
-          ${options.showDebug ? renderDebugLogPanel(options.debugLogs || []) : ""}
-      </main>
+        <div id="mindmap-tree">
+          ${renderCanvas(
+            canvasLayout,
+            viewport,
+            canvasFrame,
+            paperDrawerOpen,
+            selectedNode?.id ?? "",
+            undefined,
+            toolMode,
+          )}
+        </div>
+        ${nodeDetailOpen && panelDetail ? renderCanvasDetail(panelDetail) : ""}
+      </div>
+      ${options.showDebug ? `<div class="zmm-debug-overlay">${renderDebugLogPanel(options.debugLogs || [])}</div>` : ""}
     </div>
   `;
 }
