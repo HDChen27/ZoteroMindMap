@@ -1,33 +1,34 @@
+import { MindMapPipelineError } from "../domain/pipeline-error";
 import type { SummaryLanguage } from "../prefs";
+import {
+  clampConfidence,
+  clampPointTitle,
+  isLowValuePoint,
+  normalizeEvidenceType,
+  normalizeRelatedFigures,
+  normalizeString,
+  parseLLMSummaryPayload,
+  truncateTitle,
+  type LLMEvidenceType,
+  type LLMRelatedFigure,
+  type LLMSummaryPoint,
+} from "./llm-normalize-helpers";
+export { parseLLMSummaryPayload } from "./llm-normalize-helpers";
 
 export type ResearchSectionId = "innovation" | "method" | "conclusion";
 export type ReviewSectionId = "topic" | "problems" | "outlook";
 export type SupportedSectionId = ResearchSectionId | ReviewSectionId;
 
-export interface LLMSummaryPoint {
-  title: string;
-  shortTitle?: string;
-  summary: string;
-  sourceTextZh?: string;
-  sourceSectionId?: string;
-}
-
 export interface LLMSummaryPayload {
   documentType: "research" | "review";
   paperSummary?: string;
+  paperTypeConfidence?: number;
+  title?: string;
   sections?: unknown;
+  mindmap?: unknown;
 }
 
 type SectionValue = unknown;
-
-interface SectionRecord {
-  id?: string;
-  title?: string;
-  points?: unknown;
-  items?: unknown;
-  list?: unknown;
-  children?: unknown;
-}
 
 const ZH_ALIASES: Record<SupportedSectionId, string[]> = {
   innovation: ["创新点"],
@@ -40,29 +41,32 @@ const ZH_ALIASES: Record<SupportedSectionId, string[]> = {
 
 const EN_ALIASES: Record<SupportedSectionId, string[]> = {
   innovation: ["innovation", "innovations", "keyInnovations", "highlights", "novelty"],
-  method: [
-    "method",
-    "methods",
-    "experimentalMethods",
-    "approach",
-    "preparation",
-    "fabrication",
-  ],
+  method: ["method", "methods", "experimentalMethods", "approach", "preparation", "fabrication"],
   conclusion: ["conclusion", "conclusions", "mainConclusions", "findings", "results"],
   topic: ["topic", "topics", "theme", "themes", "subject"],
   problems: ["problems", "currentProblems", "issues", "challenges", "limitations", "bottlenecks"],
   outlook: ["outlook", "outlooks", "prospects", "futureOutlook", "futureDirections", "perspectives"],
 };
 
-function normalizeString(value: unknown) {
-  return typeof value === "string" ? value.trim() : "";
-}
-
-function truncateTitle(text: string, limit = 48) {
-  if (text.length <= limit) {
-    return text;
+function normalizeDocumentType(payload: Record<string, unknown>) {
+  const paperType = normalizeString(payload.paper_type);
+  if (paperType === "research_article") {
+    return "research" as const;
   }
-  return `${text.slice(0, limit).trim()}...`;
+  if (paperType === "review") {
+    return "review" as const;
+  }
+  const legacy = normalizeString(payload.documentType);
+  if (legacy === "research" || legacy === "review") {
+    return legacy;
+  }
+  throw new MindMapPipelineError(
+    "LLM_SCHEMA_INVALID",
+    "LLM 生成失败，请检查模型配置或网络连接",
+    {
+      detail: "模型返回的 paper_type/documentType 无效",
+    },
+  );
 }
 
 function extractPointArray(value: SectionValue): unknown[] {
@@ -87,29 +91,14 @@ function extractPointArray(value: SectionValue): unknown[] {
 }
 
 function coercePoint(point: unknown, categoryTitle: string): LLMSummaryPoint | null {
-  if (
-    point &&
-    typeof point === "object" &&
-    typeof (point as LLMSummaryPoint).title === "string" &&
-    (point as LLMSummaryPoint).title.trim() &&
-    typeof (point as LLMSummaryPoint).summary === "string" &&
-    (point as LLMSummaryPoint).summary.trim()
-  ) {
-    return {
-      title: (point as LLMSummaryPoint).title.trim(),
-      shortTitle: normalizeString((point as LLMSummaryPoint).shortTitle),
-      summary: (point as LLMSummaryPoint).summary.trim(),
-      sourceTextZh: normalizeString((point as LLMSummaryPoint).sourceTextZh),
-      sourceSectionId: normalizeString((point as LLMSummaryPoint).sourceSectionId),
-    };
-  }
-
   if (typeof point === "string" && point.trim()) {
     const summary = point.trim();
     return {
       title: truncateTitle(summary),
       shortTitle: truncateTitle(summary, 20),
       summary,
+      sourceTextZh: summary,
+      relatedFigures: [],
     };
   }
 
@@ -124,54 +113,54 @@ function coercePoint(point: unknown, categoryTitle: string): LLMSummaryPoint | n
     normalizeString(record.name) ||
     normalizeString(record.topic) ||
     normalizeString(record.method) ||
-    normalizeString(record.label) ||
-    normalizeString(record.keyword) ||
-    normalizeString(record.technique) ||
-    normalizeString(record.approach);
+    normalizeString(record.label);
   const summary =
+    normalizeString(record.summary_cn) ||
     normalizeString(record.summary) ||
     normalizeString(record.flow) ||
     normalizeString(record.content) ||
     normalizeString(record.detail) ||
-    normalizeString(record.finding) ||
     normalizeString(record.description) ||
-    normalizeString(record.process) ||
-    normalizeString(record.procedure) ||
     normalizeString(record.statement);
-  const shortTitle =
-    normalizeString(record.shortTitle) ||
-    normalizeString(record.short_label) ||
-    normalizeString(record.short_label_zh) ||
-    normalizeString(record.labelShort);
   const sourceTextZh =
+    normalizeString(record.source_text) ||
     normalizeString(record.sourceTextZh) ||
     normalizeString(record.source_text_zh) ||
     normalizeString(record.evidenceZh) ||
     normalizeString(record.quoteZh);
+  const shortTitle =
+    normalizeString(record.shortTitle) ||
+    normalizeString(record.short_label) ||
+    normalizeString(record.short_label_zh);
+  const sourceSection =
+    normalizeString(record.source_section) ||
+    normalizeString(record.sourceSection);
   const sourceSectionId =
     normalizeString(record.sourceSectionId) ||
     normalizeString(record.source_section_id) ||
     normalizeString(record.sectionId);
 
-  if (title && summary) {
-    return { title, shortTitle, summary, sourceTextZh, sourceSectionId };
+  const rawTitle = title || truncateTitle(summary || sourceTextZh || categoryTitle);
+  const normalizedTitle = clampPointTitle(rawTitle);
+  const normalizedSummary = summary || sourceTextZh || normalizedTitle;
+  const normalizedSourceText = sourceTextZh || summary || normalizedTitle;
+  if (!normalizedTitle || !normalizedSummary) {
+    return null;
   }
-  if (title) {
-    return { title, shortTitle, summary: title, sourceTextZh, sourceSectionId };
-  }
-  if (summary) {
-    return {
-      title:
-        categoryTitle === "实验方法" || categoryTitle === "Experimental Methods"
-          ? truncateTitle(summary)
-          : truncateTitle(summary),
-      shortTitle: shortTitle || truncateTitle(summary, 20),
-      summary,
-      sourceTextZh,
-      sourceSectionId,
-    };
-  }
-  return null;
+
+  const normalizedPoint: LLMSummaryPoint = {
+    title: normalizedTitle,
+    shortTitle: shortTitle || clampPointTitle(normalizedTitle),
+    summary: normalizedSummary,
+    sourceTextZh: normalizedSourceText,
+    sourceSection: sourceSection || undefined,
+    sourceSectionId: sourceSectionId || undefined,
+    evidenceType: normalizeEvidenceType(record.evidence_type || record.evidenceType),
+    relatedFigures: normalizeRelatedFigures(record.related_figures || record.relatedFigures),
+    confidence: clampConfidence(record.confidence),
+  };
+
+  return isLowValuePoint(normalizedPoint) ? null : normalizedPoint;
 }
 
 function getSectionAliases(id: SupportedSectionId, title: string) {
@@ -186,23 +175,56 @@ function extractSectionValuesFromArray(sections: unknown, aliases: string[]) {
     if (!entry || typeof entry !== "object") {
       return [];
     }
-    const record = entry as SectionRecord;
+    const record = entry as Record<string, unknown>;
     const id = normalizeString(record.id);
     const title = normalizeString(record.title);
     if (!aliases.includes(id) && !aliases.includes(title)) {
       return [];
     }
-    const content =
-      record.points ?? record.items ?? record.list ?? record.children ?? entry;
+    const content = record.points ?? record.items ?? record.list ?? record.children ?? entry;
     return [content];
   });
 }
 
-export function normalizeLLMSummaryPayload(payload: LLMSummaryPayload) {
-  if (payload.documentType !== "research" && payload.documentType !== "review") {
-    throw new Error("模型返回的 documentType 无效");
+function extractSectionValuesFromMindmap(mindmap: unknown, aliases: string[]) {
+  if (!Array.isArray(mindmap)) {
+    return [];
   }
-  return payload;
+  return mindmap.flatMap((entry) => {
+    if (!entry || typeof entry !== "object") {
+      return [];
+    }
+    const record = entry as Record<string, unknown>;
+    const title = normalizeString(record.title);
+    if (!aliases.includes(title)) {
+      return [];
+    }
+    return [record.children ?? []];
+  });
+}
+
+export function normalizeLLMSummaryPayload(payload: unknown): LLMSummaryPayload {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    throw new MindMapPipelineError(
+      "LLM_SCHEMA_INVALID",
+      "LLM 生成失败，请检查模型配置或网络连接",
+      {
+        detail: "模型返回根对象不是合法 JSON object",
+      },
+    );
+  }
+  const record = payload as Record<string, unknown>;
+  return {
+    documentType: normalizeDocumentType(record),
+    paperSummary:
+      normalizeString(record.root_summary_cn) ||
+      normalizeString(record.paperSummary) ||
+      undefined,
+    paperTypeConfidence: clampConfidence(record.paper_type_confidence),
+    title: normalizeString(record.title) || undefined,
+    sections: record.sections,
+    mindmap: record.mindmap,
+  };
 }
 
 export function collectSectionPoints(
@@ -226,6 +248,7 @@ export function collectSectionPoints(
       return topLevelValue !== undefined ? [topLevelValue] : [];
     }),
     ...extractSectionValuesFromArray(payload.sections, aliases),
+    ...extractSectionValuesFromMindmap(payload.mindmap, aliases),
   ];
 
   const dedup = new Set<string>();
@@ -240,7 +263,8 @@ export function collectSectionPoints(
       }
       dedup.add(key);
       return true;
-    });
+    })
+    .slice(0, 5);
 }
 
 export function getSectionTitles(language: SummaryLanguage) {

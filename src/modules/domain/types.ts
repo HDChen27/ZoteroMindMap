@@ -61,7 +61,20 @@ export interface MindMapNode {
   highlights?: string[];
   keywords?: string[];
   detail?: {
+    summaryCn?: string;
     sourceTextZh?: string;
+    sourceSection?: string;
+    evidenceType?:
+      | "abstract"
+      | "introduction"
+      | "method"
+      | "result"
+      | "discussion"
+      | "conclusion"
+      | "figure_caption"
+      | "review_analysis"
+      | "outlook";
+    confidence?: number;
     figureDebug?: string;
     figures?: Array<{
       id: string;
@@ -70,6 +83,7 @@ export interface MindMapNode {
       page?: number;
       bbox?: [number, number, number, number];
       caption?: string;
+      reason?: string;
     }>;
   };
   children: MindMapNode[];

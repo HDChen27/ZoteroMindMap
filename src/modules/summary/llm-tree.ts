@@ -7,20 +7,21 @@ import type { SummaryLanguage, SummaryPrefsState } from "../prefs";
 import type { PaperMetadata } from "../zotero/paper-metadata";
 import { summarizeMindMapText } from "../parser/mindmap-highlights";
 import {
-  buildNodeFigureData,
+  buildExplicitFigureData,
   buildNodeShortTitle,
 } from "../parser/mindmap-node-detail";
 import { getSummaryChatCompletionsURL } from "./endpoint";
-import { buildLLMSummaryInput } from "./llm-input";
+import { buildLLMRepairPrompt, buildLLMPrompt } from "./llm-prompt";
 import {
   collectSectionPoints,
   getSectionTitles,
   normalizeLLMSummaryPayload,
+  parseLLMSummaryPayload,
   type LLMSummaryPayload,
   type SupportedSectionId,
 } from "./llm-normalize";
 
-export const LLM_SUMMARY_PROMPT_VERSION = "llm-v6";
+export const LLM_SUMMARY_PROMPT_VERSION = "llm-v7";
 
 function normalizeInteger(value: string, fallback: number, min: number, max: number) {
   const parsed = Number.parseInt(value, 10);
@@ -50,28 +51,6 @@ function buildConfigError(prefs: SummaryPrefsState) {
       detail: `缺少配置字段：${missing.join(", ") || "unknown"}`,
     },
   );
-}
-
-function parseJsonContent(text: string): LLMSummaryPayload {
-  const cleaned = text
-    .trim()
-    .replace(/^```json\s*/iu, "")
-    .replace(/^```\s*/u, "")
-    .replace(/\s*```$/u, "");
-  try {
-    return JSON.parse(cleaned) as LLMSummaryPayload;
-  } catch (error) {
-    throw new MindMapPipelineError(
-      "LLM_JSON_PARSE_FAILED",
-      "LLM 生成失败，请检查模型配置或网络连接",
-      {
-        detail:
-          error instanceof Error
-            ? `JSON 解析失败：${error.message}; raw=${cleaned.slice(0, 240)}`
-            : `JSON 解析失败；raw=${cleaned.slice(0, 240)}`,
-      },
-    );
-  }
 }
 
 function getMessageContent(payload: unknown): string {
@@ -106,57 +85,26 @@ async function getResponseSummary(response: Response) {
   }
 }
 
-function buildPrompt(ir: PaperIR, metadata: PaperMetadata, prefs: SummaryPrefsState) {
-  const input = buildLLMSummaryInput(ir, metadata, prefs);
-  const maxPoints = normalizeInteger(prefs.maxPointsPerCategory, 4, 2, 8);
-  const languageInstruction =
-    prefs.language === "en"
-      ? "All titles and summaries must be written in English."
-      : "所有标题和摘要都必须使用简体中文。";
-
-  return [
-    "你是 ZoteroMindMap 的论文结构化摘要生成器。",
-    languageInstruction,
-    "先判断论文是 research 还是 review，再按对应结构输出 JSON。",
-    "禁止输出解释性前后文，禁止输出 Markdown，禁止重复同一事实。",
-    `每个主要分类必须包含 children，并输出 2-${maxPoints} 个 leaf point；Review 的 topic 可以输出 1-${Math.max(1, maxPoints - 1)} 个。`,
-    "Research 结构必须使用 innovation / method / conclusion。",
-    "Review 结构必须使用 topic / problems / outlook。",
-    "root 节点始终使用论文标题，不要缩写论文标题。",
-    "section 节点始终使用分类名本身，例如 创新点 / 实验方法 / 主要结论 / 当前问题 / 展望。",
-    "不要只输出分类节点；每个 category 必须包含 children 数组。",
-    "每个 point 必须包含 title、shortTitle、summary、sourceTextZh、sourceSectionId。",
-    "只有 leaf point 的 shortTitle 需要使用简体中文，长度不超过 20 个中文字符，适合思维导图节点单行展示。",
-    "不要把整个分类压缩成一条；每个 point 代表一个独立的三级节点。",
-    "sourceTextZh 必须是对应原文片段的中文翻译，不是重新总结。",
-    "sourceSectionId 必须从输入 sections[].id 中选择最匹配的一项。",
-    "创新点和主要结论不要重复；实验方法只写方法名和一句流程；Review 的主题尽量收敛成一个词或短语。",
-    '只返回 JSON，格式为 {"documentType":"research|review","paperSummary":"...","sections":{...}}。',
-    JSON.stringify(input, null, 2),
-  ].join("\n\n");
+function normalizeSectionKey(value: string) {
+  return value.replace(/\s+/g, " ").trim().toLowerCase();
 }
 
-function buildRepairPrompt(
-  originalOutput: string,
-  reason: string,
+function resolveSectionReference(
   ir: PaperIR,
-  metadata: PaperMetadata,
-  prefs: SummaryPrefsState,
+  sectionTitle?: string,
+  sectionId?: string,
 ) {
-  return [
-    "你是 ZoteroMindMap 的 JSON repair assistant。",
-    "请把下面的错误输出修复成严格符合要求的 JSON。",
-    `修复原因：${reason}`,
-    "不要解释，不要补充前后文，只返回合法 JSON。",
-    "必须保留 documentType，并补全每个分类下缺失的 leaf nodes。",
-    "每个 leaf point 必须包含 shortTitle、summary、sourceTextZh、sourceSectionId。",
-    "shortTitle 必须是中文且不超过 20 个中文字符。",
-    "如果原输出缺少 children，请根据原始文章输入补齐。",
-    "原始文章输入：",
-    JSON.stringify(buildLLMSummaryInput(ir, metadata, prefs), null, 2),
-    "待修复输出：",
-    originalOutput,
-  ].join("\n\n");
+  const byId = sectionId
+    ? ir.sections.find((section) => section.id === sectionId.trim())
+    : undefined;
+  if (byId) {
+    return byId;
+  }
+  const normalizedTitle = normalizeSectionKey(sectionTitle || "");
+  if (!normalizedTitle) {
+    return undefined;
+  }
+  return ir.sections.find((section) => normalizeSectionKey(section.title) === normalizedTitle);
 }
 
 async function requestModelContent(
@@ -265,11 +213,13 @@ function buildTypedCategoryNodes<T extends SupportedSectionId>(
   return ids.map((id, categoryIndex) => {
     const points = collectSectionPoints(payload, id, titles[id]);
     const children: MindMapNode[] = points.map((point, pointIndex) => {
-      const figureData = buildNodeFigureData(ir, {
-        zoteroItemID: source.zoteroItemID,
-        attachmentItemID: source.attachmentItemID,
-        markdownSectionId: point.sourceSectionId || undefined,
-      });
+      const resolvedSection = resolveSectionReference(
+        ir,
+        point.sourceSection,
+        point.sourceSectionId,
+      );
+      const figureData = buildExplicitFigureData(ir, point.relatedFigures);
+      const anchorSectionId = resolvedSection?.id || point.sourceSectionId || undefined;
       return {
         id: `llm-${id}-${pointIndex}`,
         type: "insight",
@@ -278,7 +228,11 @@ function buildTypedCategoryNodes<T extends SupportedSectionId>(
         summary: point.summary.trim(),
         highlights: [point.summary.trim()],
         detail: {
-          sourceTextZh: (point.sourceTextZh || point.summary).trim(),
+          summaryCn: point.summary.trim(),
+          sourceTextZh: point.sourceTextZh.trim(),
+          sourceSection: resolvedSection?.title,
+          evidenceType: point.evidenceType,
+          confidence: point.confidence,
           figureDebug: figureData.debug,
           figures: figureData.figures,
         },
@@ -286,7 +240,7 @@ function buildTypedCategoryNodes<T extends SupportedSectionId>(
         anchor: {
           zoteroItemID: source.zoteroItemID,
           attachmentItemID: source.attachmentItemID,
-          markdownSectionId: point.sourceSectionId || undefined,
+          markdownSectionId: anchorSectionId,
         },
         meta: { generatedBy: "llm", importance: pointIndex === 0 ? 1 : 2 },
       };
@@ -345,14 +299,14 @@ export async function buildLLMMindMapTree(
     throw buildConfigError(prefs);
   }
 
-  const prompt = buildPrompt(ir, metadata, prefs);
+  const prompt = buildLLMPrompt(ir, metadata, prefs);
   let payload: LLMSummaryPayload;
   let categoryNodes: MindMapNode[];
   let rawContent = "";
 
   try {
     rawContent = await requestModelContent(prefs, prompt, true);
-    payload = normalizeLLMSummaryPayload(parseJsonContent(rawContent));
+    payload = normalizeLLMSummaryPayload(parseLLMSummaryPayload(rawContent));
     categoryNodes = buildCategoryNodes(ir, payload, source, prefs.language);
   } catch (error) {
     if (
@@ -409,10 +363,10 @@ export async function buildLLMMindMapTree(
     }
     const repairedRaw = await requestModelContent(
       prefs,
-      buildRepairPrompt(rawContent, error.detail || "schema invalid", ir, metadata, prefs),
+      buildLLMRepairPrompt(rawContent, error.detail || "schema invalid", ir, metadata, prefs),
       false,
     );
-    payload = normalizeLLMSummaryPayload(parseJsonContent(repairedRaw));
+    payload = normalizeLLMSummaryPayload(parseLLMSummaryPayload(repairedRaw));
     categoryNodes = buildCategoryNodes(ir, payload, source, prefs.language);
     tree = {
       ...tree,

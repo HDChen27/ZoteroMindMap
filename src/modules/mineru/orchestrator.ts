@@ -113,11 +113,13 @@ function needsSemanticRefresh(tree: MindMapTree, readPrefs?: () => SummaryPrefsS
     keywords.length > 0 &&
     keywords.length === tags.length &&
     keywords.every((keyword, index) => keyword === tags[index]);
+  const missingDocumentType = !tree.source.documentType;
   const languageChanged = tree.source.summaryLanguage !== requestedLanguage;
   const llmPromptChanged =
     tree.source.summaryPromptVersion !== LLM_SUMMARY_PROMPT_VERSION;
 
   return (
+    missingDocumentType ||
     hasLegacyMetadataSummary ||
     keywordsMirrorTags ||
     cachedMode !== "llm" ||

@@ -1,22 +1,16 @@
 import type { MindMapNode, MindMapTree } from "./types";
 
+const EXPECTED_CATEGORY_TITLES = {
+  research: ["创新点", "实验方法", "主要结论"],
+  review: ["主题", "当前问题", "展望"],
+} as const;
+
 function leafHasDetail(node: MindMapNode) {
   return Boolean(
     node.summary?.trim() ||
       node.detail?.sourceTextZh?.trim() ||
       node.highlights?.some((item) => item.trim()),
   );
-}
-
-function getMinimumLeafCount(
-  tree: MindMapTree,
-  category: MindMapNode,
-  index: number,
-) {
-  if (tree.source.documentType === "review" && index === 0) {
-    return 1;
-  }
-  return 2;
 }
 
 export function validateMindMapTree(tree: MindMapTree) {
@@ -34,24 +28,29 @@ export function validateMindMapTree(tree: MindMapTree) {
     issues.push("root.children 为空");
     return issues;
   }
+  const expectedTitles = tree.source.documentType
+    ? EXPECTED_CATEGORY_TITLES[tree.source.documentType]
+    : null;
+  if (expectedTitles) {
+    const actualTitles = root.children.map((category) => category.title?.trim() || "");
+    if (actualTitles.length !== expectedTitles.length) {
+      issues.push(
+        `category 数量不正确（当前 ${actualTitles.length}，期望 ${expectedTitles.length}）`,
+      );
+    } else if (actualTitles.some((title, index) => title !== expectedTitles[index])) {
+      issues.push(
+        `category 顺序或标题不正确（当前 ${actualTitles.join(" / ")}）`,
+      );
+    }
+  }
 
-  root.children.forEach((category, index) => {
+  root.children.forEach((category) => {
     if (category.type !== "section") {
       issues.push(`category ${category.id} 类型不是 section`);
       return;
     }
     if (!category.title?.trim()) {
       issues.push(`category ${category.id} 缺少标题`);
-    }
-    if (!category.children.length) {
-      issues.push(`category ${category.title || category.id} 没有 leaf nodes`);
-      return;
-    }
-    const minimumLeafCount = getMinimumLeafCount(tree, category, index);
-    if (category.children.length < minimumLeafCount) {
-      issues.push(
-        `category ${category.title || category.id} leaf 数量不足（当前 ${category.children.length}，要求至少 ${minimumLeafCount}）`,
-      );
     }
 
     category.children.forEach((leaf) => {

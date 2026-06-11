@@ -1,6 +1,7 @@
 import type { PaperIR } from "../domain/types";
 import type { SummaryPrefsState } from "../prefs";
 import type { PaperMetadata } from "../zotero/paper-metadata";
+import { collectPaperFigures } from "../parser/paper-figures";
 
 export interface LLMSummaryInput {
   title: string;
@@ -15,6 +16,12 @@ export interface LLMSummaryInput {
     title: string;
     type: string;
     snippet: string;
+  }>;
+  figures: Array<{
+    figure_id: string;
+    caption: string;
+    section_id: string;
+    section_title?: string;
   }>;
 }
 
@@ -84,5 +91,11 @@ export function buildLLMSummaryInput(
     keywords: normalizedKeywords,
     tags: metadata.tags,
     sections,
+    figures: collectPaperFigures(ir).map((figure) => ({
+      figure_id: figure.figureId,
+      caption: figure.caption,
+      section_id: figure.sectionId,
+      section_title: figure.sectionTitle,
+    })),
   };
 }
