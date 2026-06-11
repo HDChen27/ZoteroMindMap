@@ -152,7 +152,8 @@ export function createMindMapWindowController(options: {
         appendLog(
           figureCount
             ? `节点关联图像：${figureCount} 张`
-            : "节点未命中 figures 数据，详情面板将显示“暂无关联图像”",
+            : node.detail?.figureDebug ||
+                "FIGURE_DATA_MISSING: 节点未命中 figures 数据，详情面板将显示“暂无关联图像”",
         );
       }
     }

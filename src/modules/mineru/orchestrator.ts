@@ -1,3 +1,7 @@
+import { validateMindMapTree } from "../domain/mindmap-tree-schema";
+import {
+  MindMapPipelineError,
+} from "../domain/pipeline-error";
 import { markdownToPaperIR } from "../parser/markdown-to-ir";
 import {
   getSummaryPrefs,
@@ -122,8 +126,56 @@ function needsSemanticRefresh(tree: MindMapTree, readPrefs?: () => SummaryPrefsS
   );
 }
 
-function createLLMFailure() {
-  return new Error("LLM 生成失败，请检查模型配置或网络连接");
+function hasRelativeFigureRefs(markdownText: string) {
+  return /\]\((images\/[^)]+)\)/iu.test(markdownText);
+}
+
+function getTreeSchemaIssues(tree: MindMapTree) {
+  return validateMindMapTree(tree);
+}
+
+function getCacheInvalidReason(cached: MindMapCacheEntry) {
+  if (!cached.tree) {
+    return null;
+  }
+  const issues = getTreeSchemaIssues(cached.tree);
+  if (issues.length) {
+    return `CACHE_SCHEMA_INVALID: ${issues.join("；")}`;
+  }
+  if (hasRelativeFigureRefs(cached.markdownText)) {
+    return "FIGURE_DATA_MISSING: 缓存中的 Markdown 仍引用相对图片路径，需刷新 MinerU 结果";
+  }
+  return null;
+}
+
+function shouldRefreshCachedEntry(
+  cached: MindMapCacheEntry | null,
+  readPrefs?: () => SummaryPrefsState | null,
+) {
+  if (!cached?.tree) {
+    return true;
+  }
+  if (!isSemanticSummaryTree(cached.tree)) {
+    return true;
+  }
+  if (needsSemanticRefresh(cached.tree, readPrefs)) {
+    return true;
+  }
+  return Boolean(getCacheInvalidReason(cached));
+}
+
+function rethrowBuildError(error: unknown): never {
+  if (error instanceof MindMapPipelineError) {
+    throw error;
+  }
+  throw new MindMapPipelineError(
+    "LLM_REQUEST_FAILED",
+    "LLM 生成失败，请检查模型配置或网络连接",
+    {
+      detail: error instanceof Error ? error.message : "unknown error",
+      retryable: true,
+    },
+  );
 }
 
 function mergePaperMeta(
@@ -218,21 +270,24 @@ async function buildTreeFromMarkdown(
     attachmentItemID: item.attachmentItemID,
   };
   if (!summaryPrefs || !shouldUseLLMSummary(summaryPrefs)) {
-    throw createLLMFailure();
+    throw new MindMapPipelineError(
+      "LLM_CONFIG_MISSING",
+      "LLM 生成失败，请检查模型配置或网络连接",
+      {
+        detail: "当前未找到可用的 API URL / API Key / Model 配置",
+      },
+    );
   }
-  let tree: MindMapTree;
   try {
-    tree = await buildLLMMindMapTree(ir, source, metadata, summaryPrefs);
-  } catch {
-    throw createLLMFailure();
+    const tree = await buildLLMMindMapTree(ir, source, metadata, summaryPrefs);
+    tree.source = {
+      ...tree.source,
+      contentSource,
+    };
+    return tree;
+  } catch (error) {
+    rethrowBuildError(error);
   }
-
-  tree.source = {
-    ...tree.source,
-    contentSource,
-  };
-
-  return tree;
 }
 
 export async function buildMindMapForResolvedAttachment(
@@ -272,10 +327,8 @@ export async function buildMindMapForResolvedAttachment(
   });
   const cached = await deps.readAttachmentCache(cacheKey);
   if (cached?.tree) {
-    if (
-      isSemanticSummaryTree(cached.tree) &&
-      !needsSemanticRefresh(cached.tree, deps.getSummaryPrefs)
-    ) {
+    const cacheInvalidReason = getCacheInvalidReason(cached);
+    if (!cacheInvalidReason && !shouldRefreshCachedEntry(cached, deps.getSummaryPrefs)) {
       const fallbackMeta = buildFallbackPaperMeta(cached.tree);
       cached.tree.source = {
         ...cached.tree.source,
@@ -292,11 +345,43 @@ export async function buildMindMapForResolvedAttachment(
 
     deps.onProgress?.({
       stage: "build-ir",
-      message: isSemanticSummaryTree(cached.tree)
-        ? "检测到旧版语义缓存，正在刷新关键词和摘要布局"
-        : "检测到旧版缓存，正在重建结构化摘要",
+      message: cacheInvalidReason ||
+        (isSemanticSummaryTree(cached.tree)
+          ? "检测到旧版语义缓存，正在刷新关键词和摘要布局"
+          : "检测到旧版缓存，正在重建结构化摘要"),
       progress: 0.7,
     });
+    if (hasRelativeFigureRefs(cached.markdownText)) {
+      deps.onProgress?.({
+        stage: "parse-pdf",
+        message: "FIGURE_DATA_MISSING: 检测到旧版图片路径缓存，正在刷新 MinerU 结果",
+        progress: 0.76,
+      });
+      const refreshed = await deps.parsePDFWithMinerU(item.pdfPath, (event) => {
+        deps.onProgress?.({
+          stage: "parse-pdf",
+          message: event.message,
+          progress: event.progress,
+        });
+      });
+      const rebuilt = await buildTreeFromMarkdown(
+        item,
+        refreshed.markdownText,
+        "mineru-markdown",
+        deps.onProgress,
+        deps.getSummaryPrefs,
+      );
+      await deps.writeAttachmentCache(cacheKey, {
+        markdownText: refreshed.markdownText,
+        tree: rebuilt,
+      });
+      deps.onProgress?.({
+        stage: "done",
+        message: "已刷新包含真实图像资源的 MinerU 缓存",
+        progress: 1,
+      });
+      return rebuilt;
+    }
     const rebuilt = await buildTreeFromMarkdown(
       item,
       cached.markdownText,
@@ -392,7 +477,8 @@ export async function buildMindMapForItem(
     sessionTree &&
     matchesSelectionContext(sessionTree, selectionContext) &&
     isSemanticSummaryTree(sessionTree) &&
-    !needsSemanticRefresh(sessionTree, deps.getSummaryPrefs)
+    !needsSemanticRefresh(sessionTree, deps.getSummaryPrefs) &&
+    !getTreeSchemaIssues(sessionTree).length
   ) {
     deps.onProgress?.({
       stage: "done",
@@ -412,10 +498,11 @@ export async function buildMindMapForItem(
   });
   const cached = await deps.readCache(zoteroItemID);
   if (cached?.tree) {
+    const cacheInvalidReason = getCacheInvalidReason(cached);
     if (
+      !cacheInvalidReason &&
       matchesSelectionContext(cached.tree, selectionContext) &&
-      isSemanticSummaryTree(cached.tree) &&
-      !needsSemanticRefresh(cached.tree, deps.getSummaryPrefs)
+      !shouldRefreshCachedEntry(cached, deps.getSummaryPrefs)
     ) {
       const fallbackMeta = buildFallbackPaperMeta(cached.tree);
       cached.tree.source = {
@@ -434,11 +521,19 @@ export async function buildMindMapForItem(
 
     deps.onProgress?.({
       stage: "build-ir",
-      message: isSemanticSummaryTree(cached.tree)
-        ? "检测到旧版语义缓存，正在刷新关键词和摘要布局"
-        : "检测到旧版缓存，正在重建结构化摘要",
+      message: cacheInvalidReason ||
+        (isSemanticSummaryTree(cached.tree)
+          ? "检测到旧版语义缓存，正在刷新关键词和摘要布局"
+          : "检测到旧版缓存，正在重建结构化摘要"),
       progress: 0.72,
     });
+    if (hasRelativeFigureRefs(cached.markdownText)) {
+      deps.onProgress?.({
+        stage: "resolve-pdf",
+        message: "FIGURE_DATA_MISSING: 旧缓存仅有相对图片路径，正在重新定位 PDF 附件",
+        progress: 0.16,
+      });
+    } else {
     const rebuilt = await buildTreeFromMarkdown(
       selectionContext.attachmentItemID != null
         ? selectionContext
@@ -462,6 +557,7 @@ export async function buildMindMapForItem(
       progress: 1,
     });
     return rebuilt;
+    }
   }
 
   deps.onProgress?.({

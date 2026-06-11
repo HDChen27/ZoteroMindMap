@@ -14,6 +14,10 @@ import {
   clearMindMapSessionTree,
   type MindMapBuildProgress,
 } from "../mineru/orchestrator";
+import {
+  formatMindMapPipelineError,
+  getMindMapPipelineUserMessage,
+} from "../domain/pipeline-error";
 import { resolveItemPDF } from "../zotero/item-resolver";
 import { createMindMapWindowController } from "./mindmap-view";
 
@@ -85,10 +89,9 @@ export async function openMindMapForItem(zoteroItemID: number) {
   } catch (error) {
     ztoolkit.log("ZoteroMindMap openMindMapForItem failed", error);
     controller.log(
-      `主链路失败：${error instanceof Error ? error.message : "unknown error"}`,
+      `主链路失败：${formatMindMapPipelineError(error)}`,
     );
-    const message =
-      error instanceof Error ? error.message : "Failed to open mind map";
+    const message = getMindMapPipelineUserMessage(error);
     controller.showError(message);
     showMindMapMessage(message, "error");
   }
