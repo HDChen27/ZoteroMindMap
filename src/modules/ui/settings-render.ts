@@ -5,8 +5,6 @@ export interface SettingsPageState {
   apiUrl: string;
   model: string;
   language: "zh-CN" | "en";
-  llmEnabled: boolean;
-  fallbackToRule: boolean;
   temperature: string;
   maxOutputTokens: string;
   maxInputChars: string;
@@ -63,12 +61,6 @@ export function renderSettingsPage(_state: SettingsPageState) {
               <html:span id="zmm-summary-test-button-mount"></html:span>
               <html:span id="zmm-summary-test-status-mount"></html:span>
             </html:div>
-
-            <html:div class="zmm-settings-grid">
-              <html:span class="zmm-control-mount" id="zmm-summary-llm-mount"></html:span>
-              <html:span class="zmm-control-mount" id="zmm-summary-fallback-mount"></html:span>
-            </html:div>
-
             <html:div class="zmm-settings-grid zmm-settings-grid-fields">
               ${renderField(
                 "温度",

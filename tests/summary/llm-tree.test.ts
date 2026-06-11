@@ -39,6 +39,18 @@ const ir = {
   ],
 };
 
+const summaryPrefs = {
+  apiKey: "sk",
+  apiUrl: "https://api.deepseek.com",
+  model: "deepseek-chat",
+  language: "zh-CN" as const,
+  temperature: "0.7",
+  maxOutputTokens: "2048",
+  maxInputChars: "12000",
+  maxPointsPerCategory: "4",
+  maxEvidencePerCategory: "5",
+};
+
 describe("llm summary", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -47,33 +59,14 @@ describe("llm summary", () => {
   it("only enables llm summary when the endpoint config is complete", () => {
     expect(
       shouldUseLLMSummary({
-        apiKey: "sk",
-        apiUrl: "https://api.deepseek.com",
-        model: "deepseek-chat",
-        language: "zh-CN",
-        llmEnabled: true,
-        fallbackToRule: true,
-        temperature: "0.7",
-        maxOutputTokens: "2048",
-        maxInputChars: "12000",
-        maxPointsPerCategory: "4",
-        maxEvidencePerCategory: "5",
+        ...summaryPrefs,
       }),
     ).toBe(true);
 
     expect(
       shouldUseLLMSummary({
+        ...summaryPrefs,
         apiKey: "",
-        apiUrl: "https://api.deepseek.com",
-        model: "deepseek-chat",
-        language: "zh-CN",
-        llmEnabled: true,
-        fallbackToRule: true,
-        temperature: "0.7",
-        maxOutputTokens: "2048",
-        maxInputChars: "12000",
-        maxPointsPerCategory: "4",
-        maxEvidencePerCategory: "5",
       }),
     ).toBe(false);
   });
@@ -97,6 +90,13 @@ describe("llm summary", () => {
                         shortTitle: "界面设计",
                         summary: "提出新的界面设计以提升稳定性。",
                         sourceTextZh: "原文指出通过新的界面设计提升锌负极稳定性。",
+                        sourceSectionId: "s3",
+                      },
+                      {
+                        title: "定向暴露(101)晶面提升沉积均匀性",
+                        shortTitle: "定向暴露(101)晶面提升沉积均匀性并抑制枝晶",
+                        summary: "通过定向暴露(101)晶面改善沉积均匀性。",
+                        sourceTextZh: "原文指出定向暴露(101)晶面能够改善 Zn 沉积均匀性。",
                         sourceSectionId: "s3",
                       },
                     ],
@@ -134,19 +134,7 @@ describe("llm summary", () => {
         tags: ["锌电"],
         abstractNote: "We propose a new strategy for Zn anodes.",
       },
-      {
-        apiKey: "sk",
-        apiUrl: "https://api.deepseek.com",
-        model: "deepseek-chat",
-        language: "zh-CN",
-        llmEnabled: true,
-        fallbackToRule: true,
-        temperature: "0.7",
-        maxOutputTokens: "2048",
-        maxInputChars: "12000",
-        maxPointsPerCategory: "4",
-        maxEvidencePerCategory: "5",
-      },
+      summaryPrefs,
     );
 
     expect(tree.root.meta?.generatedBy).toBe("llm");
@@ -157,8 +145,13 @@ describe("llm summary", () => {
       "实验方法",
       "主要结论",
     ]);
+    expect(tree.root.title).toBe("Paper A");
+    expect(tree.root.children[0].children).toHaveLength(2);
     expect(tree.root.children[1].children[0].title).toBe("水热法");
     expect(tree.root.children[0].children[0].shortTitle).toBe("界面设计");
+    expect(tree.root.children[0].children[1].shortTitle).toBe(
+      "定向暴露(101)晶面提升沉积均匀性并…",
+    );
     expect(tree.root.children[0].children[0].detail?.sourceTextZh).toContain("原文指出");
     expect(tree.root.children[0].children[0].anchor?.markdownSectionId).toBe("s3");
   });
@@ -213,19 +206,7 @@ describe("llm summary", () => {
         tags: [],
         abstractNote: "This review focuses on Zn anode design.",
       },
-      {
-        apiKey: "sk",
-        apiUrl: "https://api.deepseek.com",
-        model: "deepseek-chat",
-        language: "en",
-        llmEnabled: true,
-        fallbackToRule: true,
-        temperature: "0.7",
-        maxOutputTokens: "2048",
-        maxInputChars: "12000",
-        maxPointsPerCategory: "4",
-        maxEvidencePerCategory: "5",
-      },
+      { ...summaryPrefs, language: "en" },
     );
 
     expect(tree.source.documentType).toBe("review");
@@ -286,19 +267,7 @@ describe("llm summary", () => {
         tags: [],
         abstractNote: "文章聚焦锌负极结构设计。",
       },
-      {
-        apiKey: "sk",
-        apiUrl: "https://api.deepseek.com",
-        model: "deepseek-chat",
-        language: "zh-CN",
-        llmEnabled: true,
-        fallbackToRule: true,
-        temperature: "0.7",
-        maxOutputTokens: "2048",
-        maxInputChars: "12000",
-        maxPointsPerCategory: "4",
-        maxEvidencePerCategory: "5",
-      },
+      summaryPrefs,
     );
 
     expect(tree.root.children[0].children[0].title).toBe("锌负极结构设计");
@@ -353,19 +322,7 @@ describe("llm summary", () => {
         tags: [],
         abstractNote: "文章聚焦界面调控。",
       },
-      {
-        apiKey: "sk",
-        apiUrl: "https://api.deepseek.com",
-        model: "deepseek-chat",
-        language: "zh-CN",
-        llmEnabled: true,
-        fallbackToRule: true,
-        temperature: "0.7",
-        maxOutputTokens: "2048",
-        maxInputChars: "12000",
-        maxPointsPerCategory: "4",
-        maxEvidencePerCategory: "5",
-      },
+      summaryPrefs,
     );
 
     expect(tree.root.children[0].children[0].title).toBe("界面调控策略");
@@ -422,19 +379,7 @@ describe("llm summary", () => {
         tags: [],
         abstractNote: "文章聚焦界面调控。",
       },
-      {
-        apiKey: "sk",
-        apiUrl: "https://api.deepseek.com",
-        model: "deepseek-chat",
-        language: "zh-CN",
-        llmEnabled: true,
-        fallbackToRule: true,
-        temperature: "0.7",
-        maxOutputTokens: "2048",
-        maxInputChars: "12000",
-        maxPointsPerCategory: "4",
-        maxEvidencePerCategory: "5",
-      },
+      summaryPrefs,
     );
 
     expect(tree.root.children[1].children[0].title).toContain("采用化学刻蚀结合晶面暴露");

@@ -1,8 +1,6 @@
-import { paperIRToMindMapTree } from "../parser/ir-to-mindmap";
 import { markdownToPaperIR } from "../parser/markdown-to-ir";
 import {
   getSummaryPrefs,
-  type SummaryLanguage,
   type SummaryPrefsState,
 } from "../prefs";
 import {
@@ -20,10 +18,6 @@ import {
 import { getPaperMetadata } from "../zotero/paper-metadata";
 
 const sessionTreeCache = new Map<number, MindMapTree>();
-const SEMANTIC_SECTION_TITLES: Record<SummaryLanguage, string[]> = {
-  "zh-CN": ["创新点", "实验方法", "主要结论"],
-  en: ["Key Innovations", "Experimental Methods", "Main Conclusions"],
-};
 function getRuntimeSummaryPrefs(readPrefs?: () => SummaryPrefsState | null) {
   if (readPrefs) return readPrefs();
   return typeof Zotero === "undefined" ? null : getSummaryPrefs();
@@ -85,23 +79,8 @@ function matchesSelectionContext(
   return tree.source.attachmentItemID === context.attachmentItemID;
 }
 
-function isSemanticSummaryTree(
-  tree: MindMapTree,
-  readPrefs?: () => SummaryPrefsState | null,
-) {
-  if (tree.root.meta?.generatedBy === "llm") {
-    return true;
-  }
-  if (tree.source.contentSource === "metadata") {
-    return true;
-  }
-  const expectedTitles =
-    SEMANTIC_SECTION_TITLES[getRequestedSummaryLanguage(readPrefs)];
-  const titles = tree.root.children.map((node) => node.title);
-  if (titles.length !== expectedTitles.length) {
-    return false;
-  }
-  return expectedTitles.every((title, index) => titles[index] === title);
+function isSemanticSummaryTree(tree: MindMapTree) {
+  return tree.root.meta?.generatedBy === "llm" || tree.source.summaryMode === "llm";
 }
 
 function buildFallbackPaperMeta(tree: MindMapTree) {
@@ -121,12 +100,8 @@ function needsSemanticRefresh(tree: MindMapTree, readPrefs?: () => SummaryPrefsS
   const summary = tree.root.summary || "";
   const keywords = tree.source.paperMeta?.keywords || [];
   const tags = tree.source.paperMeta?.tags || [];
-  const wantsLLM = shouldUseLLMSummary(getRuntimeSummaryPrefs(readPrefs));
   const generatedBy = tree.root.meta?.generatedBy;
-  const cachedMode =
-    tree.source.summaryMode ||
-    (generatedBy === "llm" ? "llm" : generatedBy === "hybrid" ? "hybrid" : "rule");
-  const requestedMode = wantsLLM ? "llm" : "rule";
+  const cachedMode = tree.source.summaryMode || (generatedBy === "llm" ? "llm" : "rule");
 
   const hasLegacyMetadataSummary =
     /(^|[\s·])Journal:|(^|[\s·])Year:|(^|[\s·])Keywords:/u.test(summary);
@@ -136,16 +111,19 @@ function needsSemanticRefresh(tree: MindMapTree, readPrefs?: () => SummaryPrefsS
     keywords.every((keyword, index) => keyword === tags[index]);
   const languageChanged = tree.source.summaryLanguage !== requestedLanguage;
   const llmPromptChanged =
-    requestedMode === "llm" &&
     tree.source.summaryPromptVersion !== LLM_SUMMARY_PROMPT_VERSION;
 
   return (
     hasLegacyMetadataSummary ||
     keywordsMirrorTags ||
-    requestedMode !== cachedMode ||
+    cachedMode !== "llm" ||
     languageChanged ||
     llmPromptChanged
   );
+}
+
+function createLLMFailure() {
+  return new Error("LLM 生成失败，请检查模型配置或网络连接");
 }
 
 function mergePaperMeta(
@@ -239,21 +217,15 @@ async function buildTreeFromMarkdown(
     zoteroItemID: item.zoteroItemID,
     attachmentItemID: item.attachmentItemID,
   };
-  const ruleTree = paperIRToMindMapTree(
-    ir,
-    source,
-    metadata,
-    summaryPrefs?.language || "zh-CN",
-  );
-  const tree =
-    summaryPrefs && shouldUseLLMSummary(summaryPrefs)
-      ? await buildLLMMindMapTree(ir, source, metadata, summaryPrefs).catch((error) => {
-          if (summaryPrefs.fallbackToRule) {
-            return ruleTree;
-          }
-          throw error;
-        })
-      : ruleTree;
+  if (!summaryPrefs || !shouldUseLLMSummary(summaryPrefs)) {
+    throw createLLMFailure();
+  }
+  let tree: MindMapTree;
+  try {
+    tree = await buildLLMMindMapTree(ir, source, metadata, summaryPrefs);
+  } catch {
+    throw createLLMFailure();
+  }
 
   tree.source = {
     ...tree.source,
@@ -301,7 +273,7 @@ export async function buildMindMapForResolvedAttachment(
   const cached = await deps.readAttachmentCache(cacheKey);
   if (cached?.tree) {
     if (
-      isSemanticSummaryTree(cached.tree, deps.getSummaryPrefs) &&
+      isSemanticSummaryTree(cached.tree) &&
       !needsSemanticRefresh(cached.tree, deps.getSummaryPrefs)
     ) {
       const fallbackMeta = buildFallbackPaperMeta(cached.tree);
@@ -320,7 +292,7 @@ export async function buildMindMapForResolvedAttachment(
 
     deps.onProgress?.({
       stage: "build-ir",
-        message: isSemanticSummaryTree(cached.tree, deps.getSummaryPrefs)
+      message: isSemanticSummaryTree(cached.tree)
         ? "检测到旧版语义缓存，正在刷新关键词和摘要布局"
         : "检测到旧版缓存，正在重建结构化摘要",
       progress: 0.7,
@@ -419,7 +391,7 @@ export async function buildMindMapForItem(
   if (
     sessionTree &&
     matchesSelectionContext(sessionTree, selectionContext) &&
-    isSemanticSummaryTree(sessionTree, deps.getSummaryPrefs) &&
+    isSemanticSummaryTree(sessionTree) &&
     !needsSemanticRefresh(sessionTree, deps.getSummaryPrefs)
   ) {
     deps.onProgress?.({
@@ -442,7 +414,7 @@ export async function buildMindMapForItem(
   if (cached?.tree) {
     if (
       matchesSelectionContext(cached.tree, selectionContext) &&
-      isSemanticSummaryTree(cached.tree, deps.getSummaryPrefs) &&
+      isSemanticSummaryTree(cached.tree) &&
       !needsSemanticRefresh(cached.tree, deps.getSummaryPrefs)
     ) {
       const fallbackMeta = buildFallbackPaperMeta(cached.tree);
@@ -462,7 +434,7 @@ export async function buildMindMapForItem(
 
     deps.onProgress?.({
       stage: "build-ir",
-      message: isSemanticSummaryTree(cached.tree, deps.getSummaryPrefs)
+      message: isSemanticSummaryTree(cached.tree)
         ? "检测到旧版语义缓存，正在刷新关键词和摘要布局"
         : "检测到旧版缓存，正在重建结构化摘要",
       progress: 0.72,

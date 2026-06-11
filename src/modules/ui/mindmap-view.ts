@@ -147,6 +147,14 @@ export function createMindMapWindowController(options: {
     }
     if (state.loading.showDebug) {
       appendLog(`选中节点：${nodeId}`);
+      if (nextNodeDetailOpen) {
+        const figureCount = node.detail?.figures?.length || 0;
+        appendLog(
+          figureCount
+            ? `节点关联图像：${figureCount} 张`
+            : "节点未命中 figures 数据，详情面板将显示“暂无关联图像”",
+        );
+      }
     }
     render();
   };

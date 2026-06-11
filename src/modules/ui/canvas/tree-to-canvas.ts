@@ -5,15 +5,17 @@ import type { CanvasEdge, CanvasLayout, CanvasNode, CanvasTone } from "./canvas-
 const ROOT_X = 72;
 const CATEGORY_X = 440;
 const POINT_X = 792;
-const ROOT_WIDTH = 268;
+const ROOT_WIDTH = 280;
 const CATEGORY_WIDTH = 188;
 const POINT_WIDTH = 308;
-const ROOT_HEIGHT = 72;
+const ROOT_MIN_HEIGHT = 112;
 const CATEGORY_HEIGHT = 56;
 const POINT_HEIGHT = 56;
 const LAYOUT_TOP = 120;
 const CATEGORY_GAP = 110;
 const POINT_GAP = 28;
+const ROOT_LINE_HEIGHT = 22;
+const ROOT_VERTICAL_PADDING = 28;
 
 function getCategoryTone(
   title: string,
@@ -81,6 +83,36 @@ function getCategoryGroupHeight(category: MindMapNode) {
   return Math.max(CATEGORY_HEIGHT, pointsHeight);
 }
 
+function estimateRootLineCount(title: string) {
+  const normalized = title.trim();
+  if (!normalized) {
+    return 3;
+  }
+  if (/\s/u.test(normalized)) {
+    const words = normalized.split(/\s+/u);
+    let lineLength = 0;
+    let lines = 1;
+    for (const word of words) {
+      const nextLength = lineLength === 0 ? word.length : lineLength + 1 + word.length;
+      if (nextLength > 22) {
+        lines += 1;
+        lineLength = word.length;
+      } else {
+        lineLength = nextLength;
+      }
+    }
+    return Math.min(5, Math.max(3, lines));
+  }
+  return Math.min(5, Math.max(3, Math.ceil(Array.from(normalized).length / 12)));
+}
+
+function getRootHeight(title: string) {
+  return Math.max(
+    ROOT_MIN_HEIGHT,
+    estimateRootLineCount(title) * ROOT_LINE_HEIGHT + ROOT_VERTICAL_PADDING,
+  );
+}
+
 function computeBounds(nodes: CanvasNode[]) {
   const left = Math.min(...nodes.map((node) => node.x));
   const top = Math.min(...nodes.map((node) => node.y));
@@ -97,6 +129,8 @@ function computeBounds(nodes: CanvasNode[]) {
 
 export function treeToCanvasLayout(tree: MindMapTree): CanvasLayout {
   const rootChildren = tree.root.children;
+  const rootLabel = getNodeDisplayTitle(tree.root);
+  const rootHeight = getRootHeight(rootLabel);
   const groupHeights = rootChildren.map((category) => getCategoryGroupHeight(category));
   const groupsHeight =
     groupHeights.reduce((total, height) => total + height, 0) +
@@ -107,11 +141,11 @@ export function treeToCanvasLayout(tree: MindMapTree): CanvasLayout {
     treeNodeId: tree.root.id,
     type: "root",
     title: tree.root.title,
-    label: getNodeDisplayTitle(tree.root),
+    label: rootLabel,
     x: ROOT_X,
-    y: rootCenterY - ROOT_HEIGHT / 2,
+    y: rootCenterY - rootHeight / 2,
     width: ROOT_WIDTH,
-    height: ROOT_HEIGHT,
+    height: rootHeight,
     tone: "blue",
   };
 

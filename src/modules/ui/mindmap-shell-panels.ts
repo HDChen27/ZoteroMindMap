@@ -33,10 +33,8 @@ function renderMetadataRow(label: string, value?: string) {
   `;
 }
 
-function getSourceLabel(generatedBy?: "rule" | "llm" | "hybrid") {
-  if (generatedBy === "llm") return "LLM";
-  if (generatedBy === "hybrid") return "Hybrid";
-  return "规则版";
+function getSourceLabel() {
+  return "LLM";
 }
 
 export function buildPanelDetail(selectedNode: MindMapNode | null): CanvasDetailData {
@@ -55,7 +53,7 @@ export function renderPaperDrawer(tree: MindMapTree, open: boolean) {
     ? paperMeta.keywords
     : tree.root.keywords || [];
   const tags = paperMeta?.tags?.length ? paperMeta.tags : [];
-  const sourceLabel = getSourceLabel(tree.root.meta?.generatedBy);
+  const sourceLabel = getSourceLabel();
 
   return `
     <aside class="zmm-left-paper-drawer" data-open="${open ? "true" : "false"}" aria-hidden="${open ? "false" : "true"}" data-scroll-id="sidebar">

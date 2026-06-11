@@ -16,7 +16,7 @@ import {
   type SupportedSectionId,
 } from "./llm-normalize";
 
-export const LLM_SUMMARY_PROMPT_VERSION = "llm-v5";
+export const LLM_SUMMARY_PROMPT_VERSION = "llm-v6";
 
 function normalizeInteger(value: string, fallback: number, min: number, max: number) {
   const parsed = Number.parseInt(value, 10);
@@ -61,7 +61,7 @@ function getMessageContent(payload: unknown): string {
 
 function buildPrompt(ir: PaperIR, metadata: PaperMetadata, prefs: SummaryPrefsState) {
   const input = buildLLMSummaryInput(ir, metadata, prefs);
-  const maxPoints = normalizeInteger(prefs.maxPointsPerCategory, 4, 1, 8);
+  const maxPoints = normalizeInteger(prefs.maxPointsPerCategory, 4, 2, 8);
   const languageInstruction =
     prefs.language === "en"
       ? "All titles and summaries must be written in English."
@@ -72,11 +72,14 @@ function buildPrompt(ir: PaperIR, metadata: PaperMetadata, prefs: SummaryPrefsSt
     languageInstruction,
     "先判断论文是 research 还是 review，再按对应结构输出 JSON。",
     "禁止输出解释性前后文，禁止输出 Markdown，禁止重复同一事实。",
-    `每个 section 最多输出 ${maxPoints} 个 point。`,
+    `每个主要分类通常输出 2-${maxPoints} 个 leaf point；Review 的 topic 可以输出 1-${Math.max(1, maxPoints - 1)} 个。`,
     "Research 结构必须使用 innovation / method / conclusion。",
     "Review 结构必须使用 topic / problems / outlook。",
+    "root 节点始终使用论文标题，不要缩写论文标题。",
+    "section 节点始终使用分类名本身，例如 创新点 / 实验方法 / 主要结论 / 当前问题 / 展望。",
     "每个 point 必须包含 title、shortTitle、summary、sourceTextZh、sourceSectionId。",
-    "shortTitle 必须使用简体中文，长度不超过 20 个中文字符，适合思维导图节点单行展示。",
+    "只有 leaf point 的 shortTitle 需要使用简体中文，长度不超过 20 个中文字符，适合思维导图节点单行展示。",
+    "不要把整个分类压缩成一条；每个 point 代表一个独立的三级节点。",
     "sourceTextZh 必须是对应原文片段的中文翻译，不是重新总结。",
     "sourceSectionId 必须从输入 sections[].id 中选择最匹配的一项。",
     "创新点和主要结论不要重复；实验方法只写方法名和一句流程；Review 的主题尽量收敛成一个词或短语。",
@@ -166,8 +169,7 @@ function buildTypedCategoryNodes<T extends SupportedSectionId>(
 
 export function shouldUseLLMSummary(prefs: SummaryPrefsState | null | undefined) {
   return Boolean(
-    prefs?.llmEnabled &&
-      prefs.apiUrl.trim() &&
+    prefs?.apiUrl.trim() &&
       prefs.apiKey.trim() &&
       prefs.model.trim(),
   );

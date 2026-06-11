@@ -9,8 +9,6 @@ describe("renderSettingsPage", () => {
       apiUrl: "https://api.deepseek.com",
       model: "",
       language: "zh-CN",
-      llmEnabled: false,
-      fallbackToRule: true,
       temperature: "0.7",
       maxOutputTokens: "2048",
       maxInputChars: "12000",
@@ -32,8 +30,6 @@ describe("renderSettingsPage", () => {
       apiUrl: "https://api.deepseek.com",
       model: "",
       language: "zh-CN",
-      llmEnabled: true,
-      fallbackToRule: true,
       temperature: "0.7",
       maxOutputTokens: "2048",
       maxInputChars: "12000",
@@ -54,9 +50,12 @@ describe("renderSettingsPage", () => {
     expect(html).toContain('id="zmm-summary-language-mount"');
     expect(html).toContain('id="zmm-summary-test-button-mount"');
     expect(html).toContain('id="zmm-summary-test-status-mount"');
-    expect(html).toContain('id="zmm-summary-llm-mount"');
+    expect(html).not.toContain('id="zmm-summary-llm-mount"');
+    expect(html).not.toContain('id="zmm-summary-fallback-mount"');
     expect(html).not.toContain("<html:input");
     expect(html).not.toContain("zmm-summary-toggle-key");
+    expect(html).not.toContain("启用 LLM 总结生成");
+    expect(html).not.toContain("失败时回退到规则版");
     expect(html).not.toContain("每个服务商有一个认证模式");
     expect(html).toContain('hidden="hidden"');
     expect(html).not.toContain(' type="checkbox" checked />');

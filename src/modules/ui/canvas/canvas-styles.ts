@@ -160,6 +160,16 @@ export function renderCanvasStyles(): string {
       font-weight: 700;
     }
 
+    .zmm-canvas-root-title {
+      white-space: normal;
+      text-overflow: clip;
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 5;
+      line-height: 1.28;
+      text-align: center;
+    }
+
     .zmm-canvas-point-title {
       width: 100%;
       font-size: 14px;
@@ -174,6 +184,7 @@ export function renderCanvasStyles(): string {
     .zmm-canvas-node-root {
       border-radius: 22px;
       background: rgba(255, 255, 255, 0.98);
+      white-space: normal;
     }
 
     .zmm-canvas-node-category {

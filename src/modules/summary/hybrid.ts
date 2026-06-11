@@ -174,8 +174,7 @@ export function shouldUseHybridSummary(
   prefs: SummaryPrefsState | null | undefined,
 ) {
   return Boolean(
-    prefs?.llmEnabled &&
-      prefs.apiUrl.trim() &&
+    prefs?.apiUrl.trim() &&
       prefs.apiKey.trim() &&
       prefs.model.trim(),
   );
@@ -282,10 +281,7 @@ export async function maybeBuildHybridMindMapTree(
       .slice(0, 5);
 
     return hybridTree;
-  } catch (error) {
-    if (prefs.fallbackToRule) {
-      return ruleTree;
-    }
-    throw error;
+  } catch {
+    return ruleTree;
   }
 }

@@ -189,21 +189,6 @@ export function mountSummaryControls(
     status,
   );
 
-  mountCheckbox(
-    window,
-    "zmm-summary-llm-mount",
-    "zmm-summary-llm-enabled",
-    "启用 LLM 总结生成",
-    summary.llmEnabled,
-  );
-  mountCheckbox(
-    window,
-    "zmm-summary-fallback-mount",
-    "zmm-summary-fallback-enabled",
-    "失败时回退到规则版",
-    summary.fallbackToRule,
-  );
-
   mountInput(
     window,
     "zmm-summary-temperature-mount",
