@@ -22,6 +22,15 @@ export function clampNodeShortTitle(text: string, limit = MAX_NODE_SHORT_TITLE_C
   return `${chars.slice(0, Math.max(1, limit - 1)).join("").trim()}…`;
 }
 
-export function getNodeDisplayTitle(node: Pick<MindMapNode, "shortTitle" | "title">) {
-  return clampNodeShortTitle(node.shortTitle || node.title);
+function normalizeNodeTitle(text?: string) {
+  return normalizeWhitespace(text || "");
+}
+
+export function getNodeDisplayTitle(
+  node: Pick<MindMapNode, "type" | "shortTitle" | "title">,
+) {
+  if (node.type === "insight") {
+    return clampNodeShortTitle(node.shortTitle || node.title);
+  }
+  return normalizeNodeTitle(node.title || node.shortTitle);
 }

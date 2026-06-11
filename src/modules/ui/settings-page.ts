@@ -4,7 +4,6 @@ import {
   isMinerUEnabled,
   setMinerUAPIKey,
   setMinerUEnabled,
-  setSummaryBooleanPref,
   setSummaryStringPref,
 } from "../prefs";
 import { testSummaryEndpointConnection } from "../summary/endpoint";
@@ -79,12 +78,6 @@ async function bindSummaryEvents(window: Window) {
     "zmm-summary-language",
   ) as HTMLSelectElement | null;
   const testButton = doc.getElementById("zmm-summary-test");
-  const llmEnabled = doc.getElementById(
-    "zmm-summary-llm-enabled",
-  ) as HTMLInputElement | null;
-  const fallback = doc.getElementById(
-    "zmm-summary-fallback-enabled",
-  ) as HTMLInputElement | null;
   const temperature = doc.getElementById(
     "zmm-summary-temperature",
   ) as HTMLInputElement | null;
@@ -112,12 +105,6 @@ async function bindSummaryEvents(window: Window) {
   });
   language?.addEventListener("change", () => {
     setSummaryStringPref("summaryLanguage", language.value);
-  });
-  llmEnabled?.addEventListener("change", () => {
-    setSummaryBooleanPref("summaryLLMEnabled", llmEnabled.checked);
-  });
-  fallback?.addEventListener("change", () => {
-    setSummaryBooleanPref("summaryFallbackToRule", fallback.checked);
   });
   temperature?.addEventListener("change", () => {
     setSummaryStringPref("summaryTemperature", temperature.value.trim());

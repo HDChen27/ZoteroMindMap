@@ -66,7 +66,11 @@ function renderNode(node: CanvasNode, selectedNodeId: string): string {
   const palette = tonePalette(node.tone);
   const selected = node.id === selectedNodeId;
   const titleClass =
-    node.type === "point" ? "zmm-canvas-point-title" : "zmm-canvas-node-title";
+    node.type === "root"
+      ? "zmm-canvas-node-title zmm-canvas-root-title"
+      : node.type === "point"
+        ? "zmm-canvas-point-title"
+        : "zmm-canvas-node-title";
 
   return `
     <div

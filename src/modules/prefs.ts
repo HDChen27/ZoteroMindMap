@@ -10,8 +10,6 @@ export const PREFS = {
   summaryAPIUrl: `${PREFS_PREFIX}.summary.baseUrl`,
   summaryModel: `${PREFS_PREFIX}.summary.model`,
   summaryLanguage: `${PREFS_PREFIX}.summary.language`,
-  summaryLLMEnabled: `${PREFS_PREFIX}.summary.hybridEnabled`,
-  summaryFallbackToRule: `${PREFS_PREFIX}.summary.fallbackToRule`,
   summaryTemperature: `${PREFS_PREFIX}.summary.temperature`,
   summaryMaxOutputTokens: `${PREFS_PREFIX}.summary.maxOutputTokens`,
   summaryMaxInputChars: `${PREFS_PREFIX}.summary.maxInputChars`,
@@ -26,22 +24,20 @@ export interface SummaryPrefsState {
   apiUrl: string;
   model: string;
   language: SummaryLanguage;
-  llmEnabled: boolean;
-  fallbackToRule: boolean;
   temperature: string;
   maxOutputTokens: string;
   maxInputChars: string;
   maxPointsPerCategory: string;
   maxEvidencePerCategory: string;
+  llmEnabled?: boolean;
+  fallbackToRule?: boolean;
 }
 
-const SUMMARY_DEFAULTS: SummaryPrefsState = {
+const SUMMARY_DEFAULTS = {
   apiKey: "",
   apiUrl: "https://api.deepseek.com",
   model: "",
   language: "zh-CN",
-  llmEnabled: false,
-  fallbackToRule: true,
   temperature: "0.7",
   maxOutputTokens: "2048",
   maxInputChars: "12000",
@@ -79,11 +75,6 @@ function getStringPref(key: string, fallback: string) {
   return String(Zotero.Prefs.get(key, true) ?? fallback);
 }
 
-function getBooleanPref(key: string, fallback: boolean) {
-  const value = Zotero.Prefs.get(key, true);
-  return value === undefined ? fallback : Boolean(value);
-}
-
 export function getSummaryPrefs(): SummaryPrefsState {
   return {
     apiKey: getStringPref(PREFS.summaryAPIKey, SUMMARY_DEFAULTS.apiKey),
@@ -93,14 +84,6 @@ export function getSummaryPrefs(): SummaryPrefsState {
       PREFS.summaryLanguage,
       SUMMARY_DEFAULTS.language,
     ) as SummaryLanguage,
-    llmEnabled: getBooleanPref(
-      PREFS.summaryLLMEnabled,
-      SUMMARY_DEFAULTS.llmEnabled,
-    ),
-    fallbackToRule: getBooleanPref(
-      PREFS.summaryFallbackToRule,
-      SUMMARY_DEFAULTS.fallbackToRule,
-    ),
     temperature: getStringPref(
       PREFS.summaryTemperature,
       SUMMARY_DEFAULTS.temperature,
@@ -136,13 +119,6 @@ export function setSummaryStringPref(
     | "summaryMaxPointsPerCategory"
     | "summaryMaxEvidencePerCategory",
   value: string,
-) {
-  return Zotero.Prefs.set(PREFS[key], value, true);
-}
-
-export function setSummaryBooleanPref(
-  key: "summaryLLMEnabled" | "summaryFallbackToRule",
-  value: boolean,
 ) {
   return Zotero.Prefs.set(PREFS[key], value, true);
 }

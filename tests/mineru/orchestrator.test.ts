@@ -6,6 +6,68 @@ import {
   clearMindMapSessionTree,
 } from "../../src/modules/mineru/orchestrator";
 
+const llmPrefs = {
+  apiKey: "sk",
+  apiUrl: "https://api.deepseek.com",
+  model: "deepseek-chat",
+  language: "zh-CN" as const,
+  temperature: "0.7",
+  maxOutputTokens: "2048",
+  maxInputChars: "12000",
+  maxPointsPerCategory: "4",
+  maxEvidencePerCategory: "5",
+};
+
+function stubLLMResponse() {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        choices: [
+          {
+            message: {
+              content: JSON.stringify({
+                documentType: "research",
+                paperSummary: "文章提出新的界面策略。",
+                sections: {
+                  innovation: [
+                    {
+                      title: "新的创新点",
+                      shortTitle: "新的创新点",
+                      summary: "模型直接输出新的创新点。",
+                      sourceTextZh: "原文指出新的界面策略提升了稳定性。",
+                      sourceSectionId: "section-3",
+                    },
+                  ],
+                  method: [
+                    {
+                      title: "水热法",
+                      shortTitle: "水热法",
+                      summary: "通过水热制备并完成后处理。",
+                      sourceTextZh: "原文说明采用水热路线制备样品。",
+                      sourceSectionId: "section-2",
+                    },
+                  ],
+                  conclusion: [
+                    {
+                      title: "性能提升",
+                      shortTitle: "性能提升",
+                      summary: "循环稳定性获得提升。",
+                      sourceTextZh: "原文指出循环稳定性获得提升。",
+                      sourceSectionId: "section-3",
+                    },
+                  ],
+                },
+              }),
+            },
+          },
+        ],
+      }),
+    }),
+  );
+}
+
 describe("buildMindMapForItem", () => {
   beforeEach(() => {
     clearMindMapSessionTree();
@@ -26,6 +88,8 @@ describe("buildMindMapForItem", () => {
           source: {
             zoteroItemID: 1,
             summaryLanguage: "zh-CN" as const,
+            summaryMode: "llm" as const,
+            summaryPromptVersion: "llm-v6",
           },
           root: {
             id: "paper-root",
@@ -37,20 +101,24 @@ describe("buildMindMapForItem", () => {
                 type: "section" as const,
                 title: "创新点",
                 children: [],
+                meta: { generatedBy: "llm" as const },
               },
               {
                 id: "category-method",
                 type: "section" as const,
                 title: "实验方法",
                 children: [],
+                meta: { generatedBy: "llm" as const },
               },
               {
                 id: "category-conclusion",
                 type: "section" as const,
                 title: "主要结论",
                 children: [],
+                meta: { generatedBy: "llm" as const },
               },
             ],
+            meta: { generatedBy: "llm" as const },
           },
         },
       }),
@@ -66,6 +134,7 @@ describe("buildMindMapForItem", () => {
   });
 
   it("rebuilds a semantic cached tree when it still carries legacy metadata summary text", async () => {
+    stubLLMResponse();
     const deps = {
       resolveItemPDF: vi.fn(),
       readCache: vi.fn().mockResolvedValue({
@@ -117,6 +186,7 @@ describe("buildMindMapForItem", () => {
       }),
       writeCache: vi.fn(),
       parsePDFWithMinerU: vi.fn(),
+      getSummaryPrefs: () => llmPrefs,
     };
 
     const result = await buildMindMapForItem(1, deps);
@@ -131,6 +201,7 @@ describe("buildMindMapForItem", () => {
   });
 
   it("rebuilds a semantic cached tree when the requested summary language changed", async () => {
+    stubLLMResponse();
     const deps = {
       resolveItemPDF: vi.fn(),
       readCache: vi.fn().mockResolvedValue({
@@ -178,17 +249,7 @@ describe("buildMindMapForItem", () => {
       writeCache: vi.fn(),
       parsePDFWithMinerU: vi.fn(),
       getSummaryPrefs: () => ({
-        apiKey: "",
-        apiUrl: "",
-        model: "",
-        language: "zh-CN" as const,
-        llmEnabled: false,
-        fallbackToRule: true,
-        temperature: "0.7",
-        maxOutputTokens: "2048",
-        maxInputChars: "12000",
-        maxPointsPerCategory: "4",
-        maxEvidencePerCategory: "5",
+        ...llmPrefs,
       }),
     };
 
@@ -200,6 +261,7 @@ describe("buildMindMapForItem", () => {
   });
 
   it("rebuilds an attachment-selected cached tree when old cache stored attachment metadata as paper metadata", async () => {
+    stubLLMResponse();
     const itemMap = new Map<number, any>([
       [
         78,
@@ -272,17 +334,7 @@ describe("buildMindMapForItem", () => {
       writeCache: vi.fn(),
       parsePDFWithMinerU: vi.fn(),
       getSummaryPrefs: () => ({
-        apiKey: "",
-        apiUrl: "",
-        model: "",
-        language: "zh-CN" as const,
-        llmEnabled: false,
-        fallbackToRule: true,
-        temperature: "0.7",
-        maxOutputTokens: "2048",
-        maxInputChars: "12000",
-        maxPointsPerCategory: "4",
-        maxEvidencePerCategory: "5",
+        ...llmPrefs,
       }),
     };
 
@@ -295,6 +347,7 @@ describe("buildMindMapForItem", () => {
   });
 
   it("reuses the in-memory tree for repeated opens in the same session", async () => {
+    stubLLMResponse();
     const deps = {
       resolveItemPDF: vi.fn().mockResolvedValue({
         zoteroItemID: 3,
@@ -306,6 +359,7 @@ describe("buildMindMapForItem", () => {
       }),
       writeCache: vi.fn(),
       parsePDFWithMinerU: vi.fn(),
+      getSummaryPrefs: () => llmPrefs,
     };
 
     const first = await buildMindMapForItem(3, deps);
@@ -317,6 +371,7 @@ describe("buildMindMapForItem", () => {
   });
 
   it("uses cached markdown and returns a tree", async () => {
+    stubLLMResponse();
     const deps = {
       resolveItemPDF: vi.fn().mockResolvedValue({
         zoteroItemID: 1,
@@ -328,6 +383,7 @@ describe("buildMindMapForItem", () => {
         .mockResolvedValue({ markdownText: "# Title\n\n## Abstract\n\nHello." }),
       writeCache: vi.fn(),
       parsePDFWithMinerU: vi.fn(),
+      getSummaryPrefs: () => llmPrefs,
     };
 
     const result = await buildMindMapForItem(1, deps);
@@ -338,6 +394,7 @@ describe("buildMindMapForItem", () => {
   });
 
   it("rebuilds a stale cached tree from cached markdown", async () => {
+    stubLLMResponse();
     const deps = {
       resolveItemPDF: vi.fn(),
       readCache: vi.fn().mockResolvedValue({
@@ -367,6 +424,7 @@ describe("buildMindMapForItem", () => {
       }),
       writeCache: vi.fn(),
       parsePDFWithMinerU: vi.fn(),
+      getSummaryPrefs: () => llmPrefs,
     };
 
     const result = await buildMindMapForItem(1, deps);
@@ -382,6 +440,7 @@ describe("buildMindMapForItem", () => {
   });
 
   it("marks a fresh MinerU parse as the active source", async () => {
+    stubLLMResponse();
     const deps = {
       resolveItemPDF: vi.fn().mockResolvedValue({
         zoteroItemID: 2,
@@ -393,6 +452,7 @@ describe("buildMindMapForItem", () => {
       parsePDFWithMinerU: vi.fn().mockResolvedValue({
         markdownText: "# Fresh Title\n\n## Abstract\n\nHello again.",
       }),
+      getSummaryPrefs: () => llmPrefs,
     };
 
     const result = await buildMindMapForItem(2, deps);
@@ -402,45 +462,8 @@ describe("buildMindMapForItem", () => {
     expect(result.source.contentSource).toBe("mineru-markdown");
   });
 
-  it("rebuilds cached markdown into an llm tree when llm summary is enabled", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue({
-        ok: true,
-        json: async () => ({
-          choices: [
-            {
-              message: {
-                content: JSON.stringify({
-                  documentType: "research",
-                  paperSummary: "文章提出新的界面策略。",
-                  sections: {
-                    innovation: [
-                      {
-                        title: "新的创新点",
-                        summary: "模型直接输出新的创新点。",
-                      },
-                    ],
-                    method: [
-                      {
-                        title: "水热法",
-                        summary: "通过水热制备并完成后处理。",
-                      },
-                    ],
-                    conclusion: [
-                      {
-                        title: "性能提升",
-                        summary: "循环稳定性获得提升。",
-                      },
-                    ],
-                  },
-                }),
-              },
-            },
-          ],
-        }),
-      }),
-    );
+  it("rebuilds cached markdown into an llm tree", async () => {
+    stubLLMResponse();
 
     const deps = {
       resolveItemPDF: vi.fn(),
@@ -488,17 +511,7 @@ describe("buildMindMapForItem", () => {
       writeCache: vi.fn(),
       parsePDFWithMinerU: vi.fn(),
       getSummaryPrefs: () => ({
-        apiKey: "sk",
-        apiUrl: "https://api.deepseek.com",
-        model: "deepseek-chat",
-        language: "zh-CN",
-        llmEnabled: true,
-        fallbackToRule: true,
-        temperature: "0.7",
-        maxOutputTokens: "2048",
-        maxInputChars: "12000",
-        maxPointsPerCategory: "4",
-        maxEvidencePerCategory: "5",
+        ...llmPrefs,
       }),
     };
 
@@ -511,44 +524,7 @@ describe("buildMindMapForItem", () => {
   });
 
   it("rebuilds an llm cached tree when the prompt version changed", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue({
-        ok: true,
-        json: async () => ({
-          choices: [
-            {
-              message: {
-                content: JSON.stringify({
-                  documentType: "research",
-                  paperSummary: "文章提出新的界面策略。",
-                  sections: {
-                    innovation: [
-                      {
-                        title: "新的创新点",
-                        summary: "模型直接输出新的创新点。",
-                      },
-                    ],
-                    method: [
-                      {
-                        title: "水热法",
-                        summary: "通过水热制备并完成后处理。",
-                      },
-                    ],
-                    conclusion: [
-                      {
-                        title: "性能提升",
-                        summary: "循环稳定性获得提升。",
-                      },
-                    ],
-                  },
-                }),
-              },
-            },
-          ],
-        }),
-      }),
-    );
+    stubLLMResponse();
 
     const deps = {
       resolveItemPDF: vi.fn(),
@@ -598,28 +574,19 @@ describe("buildMindMapForItem", () => {
       writeCache: vi.fn(),
       parsePDFWithMinerU: vi.fn(),
       getSummaryPrefs: () => ({
-        apiKey: "sk",
-        apiUrl: "https://api.deepseek.com",
-        model: "deepseek-chat",
-        language: "zh-CN" as const,
-        llmEnabled: true,
-        fallbackToRule: true,
-        temperature: "0.7",
-        maxOutputTokens: "2048",
-        maxInputChars: "12000",
-        maxPointsPerCategory: "4",
-        maxEvidencePerCategory: "5",
+        ...llmPrefs,
       }),
     };
 
     const result = await buildMindMapForItem(1, deps);
 
-    expect(result.source.summaryPromptVersion).toBe("llm-v4");
+    expect(result.source.summaryPromptVersion).toBe("llm-v6");
     expect(result.root.children[0].children[0].title).toBe("新的创新点");
     expect(deps.writeCache).toHaveBeenCalledTimes(1);
   });
 
   it("reports progress across cache, parse, and build stages", async () => {
+    stubLLMResponse();
     const progress: string[] = [];
     const deps = {
       resolveItemPDF: vi.fn().mockResolvedValue({
@@ -641,6 +608,7 @@ describe("buildMindMapForItem", () => {
           };
         },
       ),
+      getSummaryPrefs: () => llmPrefs,
     };
 
     await buildMindMapForItem(4, {
@@ -662,6 +630,7 @@ describe("buildMindMapForItem", () => {
   });
 
   it("writes attachment cache and mirrors the primary attachment into item cache", async () => {
+    stubLLMResponse();
     const writeCache = vi.fn();
 
     const result = await buildMindMapForResolvedAttachment(
@@ -678,6 +647,7 @@ describe("buildMindMapForItem", () => {
         parsePDFWithMinerU: vi.fn().mockResolvedValue({
           markdownText: "# Attachment Title\n\n## Abstract\n\nBody.",
         }),
+        getSummaryPrefs: () => llmPrefs,
       },
       {
         mirrorToItemCache: true,

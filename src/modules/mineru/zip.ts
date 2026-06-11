@@ -25,5 +25,43 @@ export async function extractMarkdownFromMinerUZip(bytes: Uint8Array) {
     );
   }
 
-  return fullMarkdown.async("text");
+  const markdown = await fullMarkdown.async("text");
+  const imageEntries = Object.keys(archive.files).filter((name) => {
+    if (archive.files[name].dir) {
+      return false;
+    }
+    return /^images\/.+\.(png|jpe?g|gif|webp|bmp|svg)$/iu.test(name);
+  });
+
+  if (!imageEntries.length) {
+    return markdown;
+  }
+
+  const replacements = await Promise.all(
+    imageEntries.map(async (name) => {
+      const file = archive.file(name);
+      if (!file) {
+        return null;
+      }
+      const base64 = await file.async("base64");
+      const mime =
+        name.endsWith(".png") ? "image/png"
+        : name.endsWith(".svg") ? "image/svg+xml"
+        : name.endsWith(".gif") ? "image/gif"
+        : name.endsWith(".webp") ? "image/webp"
+        : name.endsWith(".bmp") ? "image/bmp"
+        : "image/jpeg";
+      return {
+        name,
+        dataUrl: `data:${mime};base64,${base64}`,
+      };
+    }),
+  );
+
+  return replacements.reduce((output, item) => {
+    if (!item) {
+      return output;
+    }
+    return output.replaceAll(`(${item.name})`, `(${item.dataUrl})`);
+  }, markdown);
 }

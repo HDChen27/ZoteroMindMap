@@ -20,17 +20,21 @@ function buildTree(documentType: "research" | "review" = "research"): MindMapTre
     root: {
       id: "root",
       type: "paper",
-      title: "Paper A",
+      title:
+        "Multifunctional etching strategy for passivation-Free Zn Anode with 3D surface architecture and (101) preferred orientation",
+      shortTitle: "错误根标题",
       children: [
         {
           id: "cat-1",
           type: "section",
           title: documentType === "review" ? "主题" : "创新点",
+          shortTitle: "错误分类",
           children: [
             {
               id: "point-1",
               type: "insight",
-              title: "Point 1",
+              title: "首次利用 DL-酒石酸蚀刻实现(101)晶面暴露",
+              shortTitle: "DL-酒石酸蚀刻暴露(101)晶面实现更均匀沉积",
               children: [],
               anchor: { zoteroItemID: 1 },
             },
@@ -110,7 +114,19 @@ describe("treeToCanvasLayout", () => {
     expect(layout.edges.some((edge) => edge.toNodeId === "cat-3")).toBe(true);
   });
 
-  it("expands long leaf cards and keeps them vertically separated", () => {
+  it("keeps root/category titles untruncated and only shortens leaf labels", () => {
+    const layout = treeToCanvasLayout(buildTree());
+
+    expect(layout.nodes.find((node) => node.id === "root")?.label).toContain(
+      "Multifunctional etching strategy",
+    );
+    expect(layout.nodes.find((node) => node.id === "cat-1")?.label).toBe("创新点");
+    expect(layout.nodes.find((node) => node.id === "point-1")?.label).toBe(
+      "DL-酒石酸蚀刻暴露(101)晶面实现…",
+    );
+  });
+
+  it("keeps all leaf nodes under the same category instead of collapsing them", () => {
     const layout = treeToCanvasLayout({
       ...buildTree(),
       root: {
@@ -125,6 +141,7 @@ describe("treeToCanvasLayout", () => {
                 id: "point-long-1",
                 type: "insight",
                 title: "缺乏高电位高容量结构稳定且具备长循环寿命的锌离子电池阴极材料设计策略",
+                shortTitle: "高容量结构稳定性不足",
                 children: [],
                 anchor: { zoteroItemID: 1 },
               },
@@ -132,6 +149,7 @@ describe("treeToCanvasLayout", () => {
                 id: "point-long-2",
                 type: "insight",
                 title: "反应机制复杂且伴随界面副反应、枝晶沉积与副产物累积等多因素耦合问题",
+                shortTitle: "副反应与枝晶耦合",
                 children: [],
                 anchor: { zoteroItemID: 1 },
               },
@@ -139,6 +157,7 @@ describe("treeToCanvasLayout", () => {
                 id: "point-long-3",
                 type: "insight",
                 title: "开发新型电解液与结构调控策略以兼顾倍率性能、稳定性与实际应用潜力",
+                shortTitle: "电解液与结构协同设计",
                 children: [],
                 anchor: { zoteroItemID: 1 },
               },
@@ -154,8 +173,13 @@ describe("treeToCanvasLayout", () => {
       .sort((a, b) => a.y - b.y);
 
     expect(points).toHaveLength(3);
-    expect(points[0].height).toBeGreaterThan(48);
+    expect(points[0].height).toBe(56);
     expect(points[1].y).toBeGreaterThanOrEqual(points[0].y + points[0].height + 20);
     expect(points[2].y).toBeGreaterThanOrEqual(points[1].y + points[1].height + 20);
+    expect(points.map((point) => point.label)).toEqual([
+      "高容量结构稳定性不足",
+      "副反应与枝晶耦合",
+      "电解液与结构协同设计",
+    ]);
   });
 });

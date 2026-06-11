@@ -14,7 +14,6 @@ import {
   clearMindMapSessionTree,
   type MindMapBuildProgress,
 } from "../mineru/orchestrator";
-import { buildMetadataMindMapTree } from "../zotero/metadata-mindmap";
 import { resolveItemPDF } from "../zotero/item-resolver";
 import { createMindMapWindowController } from "./mindmap-view";
 
@@ -88,28 +87,10 @@ export async function openMindMapForItem(zoteroItemID: number) {
     controller.log(
       `主链路失败：${error instanceof Error ? error.message : "unknown error"}`,
     );
-    try {
-      controller.showLoading({
-        stage: "回退",
-        message: "主链路失败，正在加载 Metadata 回退视图",
-        progress: 0.98,
-      });
-      const tree = buildMetadataMindMapTree(zoteroItemID);
-      controller.log("已切换到 Metadata fallback");
-      controller.showTree(tree);
-    } catch (fallbackError) {
-      ztoolkit.log("ZoteroMindMap metadata fallback failed", fallbackError);
-      controller.log(
-        `Metadata fallback 失败：${fallbackError instanceof Error ? fallbackError.message : "unknown error"}`,
-      );
-      controller.showError(
-        error instanceof Error ? error.message : "Failed to open mind map",
-      );
-      showMindMapMessage(
-        error instanceof Error ? error.message : "Failed to open mind map",
-        "error",
-      );
-    }
+    const message =
+      error instanceof Error ? error.message : "Failed to open mind map";
+    controller.showError(message);
+    showMindMapMessage(message, "error");
   }
 }
 
