@@ -1,11 +1,20 @@
 import type { MindMapNode, MindMapTree } from "../domain/types";
-import type { CanvasToolMode, CanvasViewport } from "./canvas/canvas-types";
+import type {
+  CanvasToolMode,
+  CanvasViewport,
+} from "./canvas/canvas-types";
 
 export interface MindMapViewState {
   tree: MindMapTree | null;
   selectedNodeId: string | null;
   viewport: CanvasViewport;
   toolMode: CanvasToolMode;
+  paperDrawerOpen: boolean;
+  nodeDetailOpen: boolean;
+  stageSize: {
+    width: number;
+    height: number;
+  };
 }
 
 export const viewState: MindMapViewState = {
@@ -17,6 +26,12 @@ export const viewState: MindMapViewState = {
     scale: 1,
   },
   toolMode: "select",
+  paperDrawerOpen: true,
+  nodeDetailOpen: false,
+  stageSize: {
+    width: 1280,
+    height: 820,
+  },
 };
 
 export function selectMindMapNode(nodeId: string | null) {
@@ -43,6 +58,34 @@ export function setMindMapToolMode(toolMode: CanvasToolMode) {
 
 export function getMindMapToolMode(): CanvasToolMode {
   return viewState.toolMode;
+}
+
+export function setPaperDrawerOpen(open: boolean) {
+  viewState.paperDrawerOpen = open;
+}
+
+export function isPaperDrawerOpen(): boolean {
+  return viewState.paperDrawerOpen;
+}
+
+export function setNodeDetailOpen(open: boolean) {
+  viewState.nodeDetailOpen = open;
+}
+
+export function isNodeDetailOpen(): boolean {
+  return viewState.nodeDetailOpen;
+}
+
+export function setCanvasStageSize(size: { width: number; height: number }) {
+  viewState.stageSize = size;
+}
+
+export function getCanvasStageSize() {
+  return viewState.stageSize;
+}
+
+export function shouldOpenNodeDetail(node: MindMapNode): boolean {
+  return node.type === "insight" && node.children.length === 0;
 }
 
 export function findMindMapNode(

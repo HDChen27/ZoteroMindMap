@@ -18,6 +18,23 @@ export function zoomViewportBy(
   };
 }
 
+export function zoomViewportAt(
+  viewport: CanvasViewport,
+  factor: number,
+  anchorX: number,
+  anchorY: number,
+): CanvasViewport {
+  const nextScale = clampScale(viewport.scale * factor);
+  const worldX = (anchorX - viewport.x) / viewport.scale;
+  const worldY = (anchorY - viewport.y) / viewport.scale;
+
+  return {
+    x: anchorX - worldX * nextScale,
+    y: anchorY - worldY * nextScale,
+    scale: nextScale,
+  };
+}
+
 export function panViewportBy(
   viewport: CanvasViewport,
   deltaX: number,
@@ -50,6 +67,26 @@ export function fitViewportToBounds(
   return {
     x: Math.round((stage.width - scaledWidth) / 2 - bounds.x * scale),
     y: Math.round((stage.height - scaledHeight) / 2 - bounds.y * scale),
+    scale,
+  };
+}
+
+export function fitViewportToVisibleFrame(
+  bounds: CanvasBounds,
+  frame: { x: number; y: number; width: number; height: number },
+): CanvasViewport {
+  const availableWidth = Math.max(1, frame.width);
+  const availableHeight = Math.max(1, frame.height);
+  const scale = clampScale(
+    Math.min(availableWidth / bounds.width, availableHeight / bounds.height),
+  );
+
+  const scaledWidth = bounds.width * scale;
+  const scaledHeight = bounds.height * scale;
+
+  return {
+    x: Math.round(frame.x + (frame.width - scaledWidth) / 2 - bounds.x * scale),
+    y: Math.round(frame.y + (frame.height - scaledHeight) / 2 - bounds.y * scale),
     scale,
   };
 }

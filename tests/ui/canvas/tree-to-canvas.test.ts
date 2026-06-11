@@ -109,4 +109,53 @@ describe("treeToCanvasLayout", () => {
     expect(emptyCategory?.type).toBe("category");
     expect(layout.edges.some((edge) => edge.toNodeId === "cat-3")).toBe(true);
   });
+
+  it("expands long leaf cards and keeps them vertically separated", () => {
+    const layout = treeToCanvasLayout({
+      ...buildTree(),
+      root: {
+        ...buildTree().root,
+        children: [
+          {
+            id: "cat-long",
+            type: "section",
+            title: "当前问题",
+            children: [
+              {
+                id: "point-long-1",
+                type: "insight",
+                title: "缺乏高电位高容量结构稳定且具备长循环寿命的锌离子电池阴极材料设计策略",
+                children: [],
+                anchor: { zoteroItemID: 1 },
+              },
+              {
+                id: "point-long-2",
+                type: "insight",
+                title: "反应机制复杂且伴随界面副反应、枝晶沉积与副产物累积等多因素耦合问题",
+                children: [],
+                anchor: { zoteroItemID: 1 },
+              },
+              {
+                id: "point-long-3",
+                type: "insight",
+                title: "开发新型电解液与结构调控策略以兼顾倍率性能、稳定性与实际应用潜力",
+                children: [],
+                anchor: { zoteroItemID: 1 },
+              },
+            ],
+            anchor: { zoteroItemID: 1 },
+          },
+        ],
+      },
+    });
+
+    const points = layout.nodes
+      .filter((node) => node.type === "point")
+      .sort((a, b) => a.y - b.y);
+
+    expect(points).toHaveLength(3);
+    expect(points[0].height).toBeGreaterThan(48);
+    expect(points[1].y).toBeGreaterThanOrEqual(points[0].y + points[0].height + 20);
+    expect(points[2].y).toBeGreaterThanOrEqual(points[1].y + points[1].height + 20);
+  });
 });

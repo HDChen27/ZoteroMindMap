@@ -1,6 +1,24 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import { renderMindMapShell } from "../../src/modules/ui/mindmap-render";
+import {
+  setCanvasStageSize,
+  selectMindMapNode,
+  setNodeDetailOpen,
+  setPaperDrawerOpen,
+  setMindMapToolMode,
+  setMindMapViewport,
+  viewState,
+} from "../../src/modules/ui/view-state";
+
+afterEach(() => {
+  selectMindMapNode(null);
+  setNodeDetailOpen(false);
+  setPaperDrawerOpen(true);
+  setMindMapToolMode("select");
+  setMindMapViewport({ x: 0, y: 0, scale: 1 });
+  setCanvasStageSize({ width: 1280, height: 820 });
+});
 
 describe("renderMindMapShell", () => {
   it("renders a two-column semantic summary without the node detail pane", () => {
@@ -71,6 +89,7 @@ describe("renderMindMapShell", () => {
     expect(html).toContain("主要结论");
     expect(html).toContain("锌电");
     expect(html).toContain("综述");
+    expect(html).toContain("基本信息");
     expect(html).not.toContain(">Title<");
     expect(html).not.toContain("Main summary");
     expect(html).not.toContain(">Tags<");
@@ -79,6 +98,9 @@ describe("renderMindMapShell", () => {
     expect(html).not.toContain("Keywords: zinc");
     expect(html).not.toContain("当前节点");
     expect(html).not.toContain("Node Detail");
+    expect(html).not.toContain("说明");
+    expect(html).not.toContain("Source");
+    expect(html).not.toContain("mineru-markdown");
 
     const journalIndex = html.indexOf("Journal A");
     const yearIndex = html.indexOf("2026");
@@ -89,7 +111,7 @@ describe("renderMindMapShell", () => {
     expect(authorIndex).toBeGreaterThan(yearIndex);
   });
 
-  it("renders a stable two-column layout without toolbar or drawer state", () => {
+  it("renders a full-window CanvasViewport with floating overlays and hides node detail by default", () => {
     const html = renderMindMapShell(
       {
         version: "1.0",
@@ -116,10 +138,16 @@ describe("renderMindMapShell", () => {
       }
     );
 
-    expect(html).toContain('class="zmm-shell"');
-    expect(html).not.toContain("zmm-toolbar");
-    expect(html).not.toContain('data-action="toggle-sidebar"');
-    expect(html).not.toContain("data-sidebar-open");
+    expect(html).toContain('class="zmm-app-shell"');
+    expect(html).toContain('class="zmm-canvas-viewport"');
+    expect(html).toContain('class="zmm-left-paper-drawer"');
+    expect(html).not.toContain('class="zmm-node-detail-panel zmm-canvas-detail"');
+    expect(html).toContain('class="zmm-floating-toolbar zmm-canvas-toolbar"');
+    expect(html).toContain('class="zmm-canvas-minimap"');
+    expect(html).toContain('class="zmm-canvas-hint-bar zmm-canvas-statusbar"');
+    expect(html).not.toContain('class="zmm-main-canvas-area"');
+    expect(html).not.toContain('class="zmm-main-canvas-frame"');
+    expect(html).not.toContain("grid-template-columns: minmax(300px, 360px) minmax(0, 1fr) minmax(300px, 360px)");
   });
 
   it("shows LLM source label when the tree is model-enhanced", () => {
@@ -145,10 +173,10 @@ describe("renderMindMapShell", () => {
     });
 
     expect(html).toContain("LLM");
-    expect(html).toContain("当前展示 LLM 生成的结构化摘要");
+    expect(html).toContain("基本信息");
   });
 
-  it("uses a single inner scroll layer without panel overflow from box sizing", () => {
+  it("uses a full-screen relative hidden canvas viewport and absolute overlays", () => {
     const html = renderMindMapShell({
       version: "1.0",
       generatedAt: "2026-06-04T00:00:00.000Z",
@@ -172,12 +200,147 @@ describe("renderMindMapShell", () => {
 
     expect(html).toContain("#mindmap-root");
     expect(html).toContain("overflow: hidden;");
-    expect(html).toContain(".zmm-shell");
-    expect(html).toContain("align-items: stretch;");
-    expect(html).toContain(".zmm-panel");
-    expect(html).toContain("box-sizing: border-box;");
-    expect(html).toContain("align-self: stretch;");
-    expect(html).not.toContain(".zmm-panel {\n        box-sizing: border-box;\n        min-width: 0;\n        min-height: 0;\n        height: 100%;");
+    expect(html).toContain(".zmm-canvas-viewport {");
+    expect(html).toContain("position: relative;");
+    expect(html).toContain("width: 100%;");
+    expect(html).toContain("height: 100%;");
+    expect(html).toContain(".zmm-left-paper-drawer {");
+    expect(html).toContain("left: 24px;");
+    expect(html).toContain("top: 104px;");
+    expect(html).toContain("width: 320px;");
+    expect(html).toContain(".zmm-node-detail-panel,");
+    expect(html).toContain("right: 24px;");
+    expect(html).toContain("width: 390px;");
+    expect(html).toContain(".zmm-floating-toolbar,");
+    expect(html).toContain("top: 24px;");
+    expect(html).not.toContain(
+      "grid-template-columns: minmax(300px, 360px) minmax(0, 1fr) minmax(300px, 360px)",
+    );
+  });
+
+  it("renders NodeDetailPanel outside CanvasWorld only when a leaf node is selected and detail is open", () => {
+    selectMindMapNode("insight-1");
+    setNodeDetailOpen(true);
+
+    viewState.tree = {
+      version: "1.0",
+      generatedAt: "2026-06-04T00:00:00.000Z",
+      source: {
+        zoteroItemID: 1,
+        contentSource: "cached-markdown",
+        paperMeta: {
+          title: "Paper A",
+          authors: ["Author A"],
+        },
+      },
+      root: {
+        id: "paper-root",
+        type: "paper",
+        title: "Paper A",
+        children: [
+          {
+            id: "category-1",
+            type: "section",
+            title: "创新点",
+            children: [
+              {
+                id: "insight-1",
+                type: "insight",
+                title: "Leaf",
+                summary: "Detail",
+                children: [],
+                anchor: { zoteroItemID: 1 },
+              },
+            ],
+            anchor: { zoteroItemID: 1 },
+          },
+        ],
+        anchor: { zoteroItemID: 1 },
+        meta: { generatedBy: "rule" },
+      },
+    };
+
+    const detailHtml = renderMindMapShell(viewState.tree);
+
+    expect(detailHtml).toContain('class="zmm-node-detail-panel zmm-canvas-detail"');
+    expect(detailHtml).toContain('class="zmm-canvas-world"');
+    expect(detailHtml.indexOf('class="zmm-canvas-world"')).toBeLessThan(
+      detailHtml.indexOf('class="zmm-node-detail-panel zmm-canvas-detail"'),
+    );
+  });
+
+  it("does not open NodeDetailPanel for root or section selection", () => {
+    selectMindMapNode("category-1");
+    setNodeDetailOpen(false);
+
+    const html = renderMindMapShell({
+      version: "1.0",
+      generatedAt: "2026-06-04T00:00:00.000Z",
+      source: {
+        zoteroItemID: 1,
+        contentSource: "cached-markdown",
+        paperMeta: {
+          title: "Paper A",
+          authors: ["Author A"],
+        },
+      },
+      root: {
+        id: "paper-root",
+        type: "paper",
+        title: "Paper A",
+        children: [
+          {
+            id: "category-1",
+            type: "section",
+            title: "创新点",
+            children: [
+              {
+                id: "insight-1",
+                type: "insight",
+                title: "Leaf",
+                children: [],
+                anchor: { zoteroItemID: 1 },
+              },
+            ],
+            anchor: { zoteroItemID: 1 },
+          },
+        ],
+        anchor: { zoteroItemID: 1 },
+        meta: { generatedBy: "rule" },
+      },
+    });
+
+    expect(html).not.toContain('class="zmm-node-detail-panel zmm-canvas-detail"');
+  });
+
+  it("renders a collapsed drawer trigger when the paper drawer is hidden", () => {
+    setPaperDrawerOpen(false);
+
+    const html = renderMindMapShell({
+      version: "1.0",
+      generatedAt: "2026-06-04T00:00:00.000Z",
+      source: {
+        zoteroItemID: 1,
+        contentSource: "cached-markdown",
+        paperMeta: {
+          title: "Paper A",
+          authors: ["Author A"],
+        },
+      },
+      root: {
+        id: "paper-root",
+        type: "paper",
+        title: "Paper A",
+        children: [],
+        anchor: { zoteroItemID: 1 },
+        meta: { generatedBy: "rule" },
+      },
+    });
+
+    expect(html).not.toContain('class="zmm-left-paper-drawer"');
+    expect(html).toContain('class="zmm-left-drawer-toggle"');
+    expect(html).toContain('data-action="open-paper-drawer"');
+    expect(html).toContain("文献");
   });
 
   it("renders category points as a single-column title-only list", () => {

@@ -38,4 +38,11 @@ export interface CanvasViewport {
   scale: number;
 }
 
+export interface CanvasViewportFrame {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 export type CanvasToolMode = "select" | "move";

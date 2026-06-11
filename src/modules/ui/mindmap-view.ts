@@ -1,21 +1,27 @@
 import type { MindMapTree } from "../domain/types";
-import {
-  fitViewportToBounds,
-  panViewportBy,
-  resetViewport,
-  zoomViewportBy,
-} from "./canvas/canvas-controls";
-import { treeToCanvasLayout } from "./canvas/tree-to-canvas";
+import { panViewportBy, zoomViewportAt, zoomViewportBy } from "./canvas/canvas-controls";
 import { renderMindMapLoadingShell } from "./mindmap-loading-render";
 import { renderMindMapShell } from "./mindmap-render";
+import { captureScrollPositions, restoreScrollPositions } from "./mindmap-scroll";
 import {
-  captureScrollPositions,
-  restoreScrollPositions,
-} from "./mindmap-scroll";
+  closestElementWithAttribute,
+  DEFAULT_MIN_HEIGHT,
+  DEFAULT_MIN_WIDTH,
+  DEFAULT_WINDOW_HEIGHT,
+  DEFAULT_WINDOW_WIDTH,
+  fitTreeViewport,
+  timestamp,
+} from "./mindmap-view-helpers";
 import {
+  findMindMapNode,
+  isNodeDetailOpen,
+  isPaperDrawerOpen,
   selectMindMapNode,
+  setNodeDetailOpen,
   setMindMapToolMode,
   setMindMapViewport,
+  setPaperDrawerOpen,
+  shouldOpenNodeDetail,
   viewState,
 } from "./view-state";
 
@@ -49,15 +55,6 @@ export interface MindMapWindowController {
   showError(message: string): void;
 }
 
-function timestamp() {
-  return new Date().toLocaleTimeString("zh-CN", {
-    hour12: false,
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  });
-}
-
 export function createMindMapWindowController(options: {
   title: string;
   showDebug: boolean;
@@ -77,12 +74,7 @@ export function createMindMapWindowController(options: {
 
   let dialog: any;
   let root: HTMLElement | null = null;
-  let dragState:
-    | {
-        startX: number;
-        startY: number;
-      }
-    | null = null;
+  let dragState: { startX: number; startY: number } | null = null;
 
   const render = () => {
     if (!root) {
@@ -109,6 +101,7 @@ export function createMindMapWindowController(options: {
     ];
     ztoolkit.log("ZoteroMindMap", message);
   };
+  const setViewportForTree = (tree: MindMapTree) => fitTreeViewport(root, tree);
 
   const controller: MindMapWindowController = {
     log(message: string) {
@@ -138,8 +131,10 @@ export function createMindMapWindowController(options: {
       };
       viewState.tree = tree;
       selectMindMapNode(tree.root.id);
+      setPaperDrawerOpen(true);
+      setNodeDetailOpen(false);
       setMindMapToolMode("select");
-      setMindMapViewport(resetViewport());
+      setViewportForTree(tree);
       render();
     },
 
@@ -161,10 +156,39 @@ export function createMindMapWindowController(options: {
       return;
     }
 
+    const node = findMindMapNode(state.tree.root, nodeId);
+    if (!node) {
+      return;
+    }
+
     selectMindMapNode(nodeId);
+    const nextNodeDetailOpen = shouldOpenNodeDetail(node);
+    const detailStateChanged = nextNodeDetailOpen !== isNodeDetailOpen();
+    setNodeDetailOpen(nextNodeDetailOpen);
+    if (detailStateChanged) {
+      setViewportForTree(state.tree);
+    }
     if (state.loading.showDebug) {
       appendLog(`选中节点：${nodeId}`);
     }
+    render();
+  };
+
+  const closeNodeDetail = () => {
+    if (!state.tree) {
+      return;
+    }
+    setNodeDetailOpen(false);
+    setViewportForTree(state.tree);
+    render();
+  };
+
+  const setPaperDrawerVisibility = (open: boolean) => {
+    if (!state.tree) {
+      return;
+    }
+    setPaperDrawerOpen(open);
+    setViewportForTree(state.tree);
     render();
   };
 
@@ -175,44 +199,11 @@ export function createMindMapWindowController(options: {
     render();
   };
 
-  const closestNodeElement = (start: EventTarget | null) => {
-    let element = start as Element | null;
-    while (element && element !== root) {
-      if (element.getAttribute("data-node-id")) {
-        return element;
-      }
-      element = element.parentElement;
-    }
-    return null;
-  };
-
-  const closestActionElement = (start: EventTarget | null) => {
-    let element = start as Element | null;
-    while (element && element !== root) {
-      if (element.getAttribute("data-action")) {
-        return element;
-      }
-      element = element.parentElement;
-    }
-    return null;
-  };
-
   const fitCurrentTree = () => {
     if (state.mode !== "tree" || !state.tree || !root) {
       return;
     }
-
-    const stage = root.querySelector(".zmm-canvas-stage") as HTMLElement | null;
-    if (!stage) {
-      return;
-    }
-    const layout = treeToCanvasLayout(state.tree);
-    setMindMapViewport(
-      fitViewportToBounds(layout.bounds, {
-        width: stage.clientWidth || 1200,
-        height: stage.clientHeight || 720,
-      }),
-    );
+    setViewportForTree(state.tree);
     rerenderTree();
   };
 
@@ -223,26 +214,55 @@ export function createMindMapWindowController(options: {
 
     root.dataset.mindmapBound = "true";
     root.addEventListener("click", (event: MouseEvent) => {
-      const actionElement = closestActionElement(event.target);
+      const actionElement = closestElementWithAttribute(
+        root,
+        event.target,
+        "data-action",
+      );
       const action = actionElement?.getAttribute("data-action");
       if (action === "fit") {
         event.preventDefault();
         fitCurrentTree();
         return;
       }
-      if (action === "select" || action === "move") {
+      if (action === "open-paper-drawer") {
         event.preventDefault();
-        setMindMapToolMode(action);
+        setPaperDrawerVisibility(true);
+        return;
+      }
+      if (action === "close-paper-drawer") {
+        event.preventDefault();
+        setPaperDrawerVisibility(false);
+        return;
+      }
+      if (action === "close-node-detail") {
+        event.preventDefault();
+        closeNodeDetail();
+        return;
+      }
+      if (action === "select") {
+        event.preventDefault();
+        setMindMapToolMode("select");
         rerenderTree();
         return;
       }
 
-      const nodeElement = closestNodeElement(event.target);
+      const nodeElement = closestElementWithAttribute(
+        root,
+        event.target,
+        "data-node-id",
+      );
       const nodeId = nodeElement?.getAttribute("data-node-id");
       if (!nodeId) {
-        return;
-      }
-      if (viewState.toolMode !== "select") {
+        const shell = (event.target as Element | null)?.closest(".zmm-canvas-shell");
+        if (shell) {
+          selectMindMapNode(null);
+          if (isNodeDetailOpen()) {
+            setNodeDetailOpen(false);
+            setViewportForTree(state.tree!);
+          }
+          render();
+        }
         return;
       }
 
@@ -253,7 +273,11 @@ export function createMindMapWindowController(options: {
         return;
       }
 
-      const nodeElement = closestNodeElement(event.target);
+      const nodeElement = closestElementWithAttribute(
+        root,
+        event.target,
+        "data-node-id",
+      );
       const nodeId = nodeElement?.getAttribute("data-node-id");
       if (!nodeId) {
         return;
@@ -272,10 +296,12 @@ export function createMindMapWindowController(options: {
       }
 
       event.preventDefault();
-      const next =
-        event.deltaY < 0
-          ? zoomViewportBy(viewState.viewport, 0.08)
-          : zoomViewportBy(viewState.viewport, -0.08);
+      const stage = root?.querySelector(".zmm-canvas-stage") as HTMLElement | null;
+      const rect = stage?.getBoundingClientRect();
+      const mouseX = rect ? event.clientX - rect.left : 0;
+      const mouseY = rect ? event.clientY - rect.top : 0;
+      const factor = event.deltaY < 0 ? 1.08 : 1 / 1.08;
+      const next = zoomViewportAt(viewState.viewport, factor, mouseX, mouseY);
       setMindMapViewport(next);
       rerenderTree();
     });
@@ -285,7 +311,7 @@ export function createMindMapWindowController(options: {
       }
       const shell = (event.target as Element | null)?.closest(".zmm-canvas-shell");
       const node = (event.target as Element | null)?.closest("[data-node-id]");
-      if (!shell || node || viewState.toolMode !== "move") {
+      if (!shell || node) {
         return;
       }
 
@@ -330,12 +356,14 @@ export function createMindMapWindowController(options: {
         return;
       }
       if (event.key === "0") {
-        setMindMapViewport(resetViewport());
-        rerenderTree();
+        fitCurrentTree();
         return;
       }
       if (event.key.toLowerCase() === "f" && root) {
         fitCurrentTree();
+      }
+      if (event.key === "Escape" && isNodeDetailOpen()) {
+        closeNodeDetail();
       }
     });
   };
@@ -344,6 +372,9 @@ export function createMindMapWindowController(options: {
     loadCallback: () => {
       root = dialog.window?.document.getElementById("mindmap-root") || null;
       bindRootEvents();
+      if (state.mode === "tree" && state.tree) {
+        setViewportForTree(state.tree);
+      }
       render();
       appendLog("窗口已打开");
       render();
@@ -366,11 +397,9 @@ export function createMindMapWindowController(options: {
       },
       styles: {
         width: "100%",
-        maxWidth: "calc(100vw - 32px)",
         height: "100%",
-        maxHeight: "calc(100vh - 32px)",
-        minWidth: "320px",
-        minHeight: "320px",
+        minWidth: `${DEFAULT_MIN_WIDTH}px`,
+        minHeight: `${DEFAULT_MIN_HEIGHT}px`,
         overflow: "hidden",
       },
     })
@@ -380,8 +409,10 @@ export function createMindMapWindowController(options: {
     centerscreen: true,
     resizable: true,
     fitContent: false,
-    width: 1280,
-    height: 840,
+    width: DEFAULT_WINDOW_WIDTH,
+    height: DEFAULT_WINDOW_HEIGHT,
+    minWidth: DEFAULT_MIN_WIDTH,
+    minHeight: DEFAULT_MIN_HEIGHT,
     noDialogMode: true,
   });
 
