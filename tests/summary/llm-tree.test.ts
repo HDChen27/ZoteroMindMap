@@ -324,8 +324,40 @@ describe("llm summary", () => {
     expect(validateMindMapTree(tree)).toEqual([]);
   });
 
+  it("repairs truncated json responses instead of failing the main chain", async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          choices: [{
+            message: {
+              content: '{"paper_type":"research_article","title":"Paper A","root_summary_cn":"截断',
+            },
+          }],
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          choices: [{ message: { content: JSON.stringify(buildResearchMindmapPayload()) } }],
+        }),
+      });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const tree = await buildLLMMindMapTree(
+      ir,
+      { zoteroItemID: 9 },
+      buildMetadata("Truncated JSON"),
+      summaryPrefs,
+    );
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(tree.root.children.map((node) => node.title)).toEqual(["创新点", "实验方法", "主要结论"]);
+    expect(validateMindMapTree(tree)).toEqual([]);
+  });
+
   it("throws a controlled error when json parsing fails", async () => {
-    stubFetchWith("not a json payload");
+    stubFetchWith("not a json payload", "still not a json payload");
 
     await expect(
       buildLLMMindMapTree(
