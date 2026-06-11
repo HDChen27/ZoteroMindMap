@@ -97,6 +97,15 @@ function getMessageContent(payload: unknown): string {
   );
 }
 
+async function getResponseSummary(response: Response) {
+  try {
+    const text = await response.clone().text();
+    return text.replace(/\s+/g, " ").trim().slice(0, 240);
+  } catch {
+    return "";
+  }
+}
+
 function buildPrompt(ir: PaperIR, metadata: PaperMetadata, prefs: SummaryPrefsState) {
   const input = buildLLMSummaryInput(ir, metadata, prefs);
   const maxPoints = normalizeInteger(prefs.maxPointsPerCategory, 4, 2, 8);
@@ -193,11 +202,12 @@ async function requestModelContent(
     }
 
     if (!response.ok) {
+      const body = await getResponseSummary(response);
       throw new MindMapPipelineError(
         "LLM_REQUEST_FAILED",
         "LLM 生成失败，请检查模型配置或网络连接",
         {
-          detail: `HTTP ${response.status}`,
+          detail: `HTTP ${response.status}${body ? ` ${body}` : ""}`,
           retryable: response.status >= 500,
         },
       );

@@ -24,6 +24,16 @@ function stubLLMResponse(...contents: string[]) {
   );
 }
 
+function stubLLMHTTPFailure(status = 502) {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockResolvedValue({
+      ok: false,
+      status,
+    }),
+  );
+}
+
 describe("buildMindMapForItem", () => {
   beforeEach(() => {
     clearMindMapSessionTree();
@@ -133,7 +143,17 @@ describe("buildMindMapForItem", () => {
     expect(deps.resolveItemPDF).toHaveBeenCalledTimes(1);
     expect(deps.parsePDFWithMinerU).toHaveBeenCalledTimes(1);
     expect(result.source.contentSource).toBe("mineru-markdown");
-    expect(deps.writeCache).toHaveBeenCalledTimes(1);
+    expect(deps.writeCache).toHaveBeenCalledTimes(2);
+    expect(deps.writeCache).toHaveBeenNthCalledWith(
+      1,
+      2,
+      expect.objectContaining({ markdownText: expect.stringContaining("# Fresh Title") }),
+    );
+    expect(deps.writeCache).toHaveBeenNthCalledWith(
+      2,
+      2,
+      expect.objectContaining({ tree: result }),
+    );
   });
 
   it("reuses the in-memory tree for repeated opens in the same session", async () => {
@@ -194,6 +214,38 @@ describe("buildMindMapForItem", () => {
       2,
       8,
       expect.objectContaining({ markdownText: expect.stringContaining("# Attachment Title") }),
+    );
+  });
+
+  it("writes MinerU markdown before llm generation so failures can be retried from cache", async () => {
+    stubLLMHTTPFailure();
+    const writeCache = vi.fn();
+
+    await expect(buildMindMapForResolvedAttachment(
+      {
+        zoteroItemID: 9,
+        attachmentItemID: 91,
+        pdfPath: "paper.pdf",
+        attachmentTitle: "Full Text PDF",
+      },
+      {
+        readAttachmentCache: vi.fn().mockResolvedValue(null),
+        writeAttachmentCache: writeCache,
+        parsePDFWithMinerU: vi.fn().mockResolvedValue({
+          markdownText:
+            "# MinerU Title\n\n## Abstract\n\nWe propose a new route for zinc anodes.\n\n## Results\n\n![Figure 1](data:image/png;base64,abc)\n\nFigure 1. Morphology.\n\nThe cycle stability improved significantly.",
+        }),
+        getSummaryPrefs: () => llmPrefs,
+      },
+    )).rejects.toMatchObject<Partial<MindMapPipelineError>>({
+      code: "LLM_REQUEST_FAILED",
+    });
+
+    expect(writeCache).toHaveBeenCalledWith(
+      { zoteroItemID: 9, attachmentItemID: 91 },
+      expect.objectContaining({
+        markdownText: expect.stringContaining("data:image/png;base64,abc"),
+      }),
     );
   });
 });
