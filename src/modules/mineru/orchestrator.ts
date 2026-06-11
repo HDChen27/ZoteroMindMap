@@ -364,6 +364,9 @@ export async function buildMindMapForResolvedAttachment(
           progress: event.progress,
         });
       });
+      await deps.writeAttachmentCache(cacheKey, {
+        markdownText: refreshed.markdownText,
+      });
       const rebuilt = await buildTreeFromMarkdown(
         item,
         refreshed.markdownText,
@@ -423,6 +426,16 @@ export async function buildMindMapForResolvedAttachment(
   const contentSource = cached?.markdownText
     ? "cached-markdown"
     : "mineru-markdown";
+  if (!cached?.markdownText) {
+    await deps.writeAttachmentCache(cacheKey, {
+      markdownText: markdown,
+    });
+    if (options.mirrorToItemCache && deps.writeItemCache) {
+      await deps.writeItemCache(item.zoteroItemID, {
+        markdownText: markdown,
+      });
+    }
+  }
   const tree = await buildTreeFromMarkdown(
     item,
     markdown,
