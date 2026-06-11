@@ -62,6 +62,7 @@ export interface MindMapNode {
   keywords?: string[];
   detail?: {
     sourceTextZh?: string;
+    figureDebug?: string;
     figures?: Array<{
       id: string;
       src?: string;

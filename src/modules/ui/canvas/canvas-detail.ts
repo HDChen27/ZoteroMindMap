@@ -24,14 +24,50 @@ export interface CanvasDetailData {
   visible: boolean;
 }
 
+function buildFigureRenderKey(figure: CanvasDetailFigure) {
+  return [
+    figure.src || figure.localPath || "",
+    figure.page ?? "",
+    figure.bbox?.join(",") || "",
+  ].join("|");
+}
+
+function dedupeFigures(figures: CanvasDetailFigure[]) {
+  const seen = new Set<string>();
+  return figures.filter((figure) => {
+    const key = buildFigureRenderKey(figure);
+    if (!key || seen.has(key)) {
+      return false;
+    }
+    seen.add(key);
+    return true;
+  });
+}
+
 function renderFigures(figures: CanvasDetailFigure[]) {
-  if (!figures.length) {
+  const uniqueFigures = dedupeFigures(figures);
+  if (!uniqueFigures.length) {
     return `<div class="zmm-canvas-detail-gallery-empty">暂无关联图像</div>`;
   }
+  const captionCounts = new Map<string, number>();
+  uniqueFigures.forEach((figure) => {
+    const caption = (figure.caption || "").trim();
+    if (!caption) {
+      return;
+    }
+    captionCounts.set(caption, (captionCounts.get(caption) || 0) + 1);
+  });
 
-  return figures
+  return uniqueFigures
     .map(
-      (figure) => `
+      (figure, index) => {
+        const baseCaption = (figure.caption || "").trim() || `Figure ${index + 1}`;
+        const displayCaption =
+          (captionCounts.get(baseCaption) || 0) > 1
+            ? `${baseCaption}${figure.page ? ` · p${figure.page}` : ` · #${index + 1}`}`
+            : baseCaption;
+
+        return `
         <div
           role="button"
           tabindex="0"
@@ -39,20 +75,17 @@ function renderFigures(figures: CanvasDetailFigure[]) {
           data-action="open-node-figure"
           data-figure-id="${escapeHtml(figure.id)}"
           data-figure-page="${figure.page ?? ""}"
-          title="${escapeHtml(figure.caption || "打开原文位置")}"
+          title="${escapeHtml(displayCaption)}"
         >
           ${
             figure.src || figure.localPath
-              ? `<img class="zmm-canvas-detail-figure-image" src="${escapeHtml(figure.src || figure.localPath || "")}" alt="${escapeHtml(figure.caption || figure.id)}">`
+              ? `<img class="zmm-canvas-detail-figure-image" src="${escapeHtml(figure.src || figure.localPath || "")}" alt="${escapeHtml(displayCaption)}">`
               : `<div class="zmm-canvas-detail-gallery-thumb"></div>`
           }
-          ${
-            figure.caption
-              ? `<div class="zmm-canvas-detail-figure-caption">${escapeHtml(figure.caption)}</div>`
-              : ""
-          }
+          <div class="zmm-canvas-detail-figure-caption">${escapeHtml(displayCaption)}</div>
         </div>
-      `,
+      `;
+      },
     )
     .join("");
 }

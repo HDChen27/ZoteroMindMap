@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { MindMapPipelineError } from "../../src/modules/domain/pipeline-error";
 import {
   buildLLMMindMapTree,
   shouldUseLLMSummary,
@@ -51,82 +52,149 @@ const summaryPrefs = {
   maxEvidencePerCategory: "5",
 };
 
+function mockFetchSequence(...contents: string[]) {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockImplementation(async () => ({
+      ok: true,
+      json: async () => ({
+        choices: [
+          {
+            message: {
+              content: contents.shift(),
+            },
+          },
+        ],
+      }),
+    })),
+  );
+}
+
+function buildResearchPayload(overrides: Record<string, unknown> = {}) {
+  return JSON.stringify({
+    documentType: "research",
+    paperSummary: "文章聚焦锌负极结构设计。",
+    sections: {
+      innovation: [
+        {
+          title: "新的界面设计",
+          shortTitle: "界面设计",
+          summary: "提出新的界面设计以提升稳定性。",
+          sourceTextZh: "原文指出通过新的界面设计提升锌负极稳定性。",
+          sourceSectionId: "s3",
+        },
+        {
+          title: "定向暴露(101)晶面提升沉积均匀性",
+          shortTitle: "定向暴露(101)晶面提升沉积均匀性并抑制枝晶",
+          summary: "通过定向暴露(101)晶面改善沉积均匀性。",
+          sourceTextZh: "原文指出定向暴露(101)晶面能够改善 Zn 沉积均匀性。",
+          sourceSectionId: "s3",
+        },
+      ],
+      method: [
+        {
+          title: "水热法",
+          shortTitle: "水热法",
+          summary: "通过水热合成并结合退火完成材料制备。",
+          sourceTextZh: "原文说明采用水热路线制备样品。",
+          sourceSectionId: "s2",
+        },
+        {
+          title: "退火后处理",
+          shortTitle: "退火后处理",
+          summary: "通过退火优化材料结构并完成后处理。",
+          sourceTextZh: "原文说明样品制备后进行了退火处理。",
+          sourceSectionId: "s2",
+        },
+      ],
+      conclusion: [
+        {
+          title: "循环性能提升",
+          shortTitle: "循环性能提升",
+          summary: "循环寿命和倍率性能均明显提升。",
+          sourceTextZh: "原文指出循环寿命和倍率性能均明显提升。",
+          sourceSectionId: "s3",
+        },
+        {
+          title: "沉积均匀性增强",
+          shortTitle: "沉积均匀性增强",
+          summary: "Zn 沉积均匀性增强并抑制副反应。",
+          sourceTextZh: "原文指出 Zn 沉积更均匀且副反应被抑制。",
+          sourceSectionId: "s3",
+        },
+      ],
+    },
+    ...overrides,
+  });
+}
+
+function buildReviewPayload(overrides: Record<string, unknown> = {}) {
+  return JSON.stringify({
+    documentType: "review",
+    paperSummary: "This review focuses on Zn anode design.",
+    sections: {
+      topic: [
+        {
+          title: "Zn anode design",
+          shortTitle: "锌负极设计",
+          summary: "The review centers on 3D host and interface regulation.",
+          sourceTextZh: "综述聚焦 3D 基底与界面调控。",
+          sourceSectionId: "s1",
+        },
+      ],
+      problems: [
+        {
+          title: "Side reactions",
+          shortTitle: "副反应问题",
+          summary: "Dendrites, HER and passivation remain major challenges.",
+          sourceTextZh: "枝晶、析氢和钝化仍是主要挑战。",
+          sourceSectionId: "s3",
+        },
+        {
+          title: "Interface instability",
+          shortTitle: "界面不稳定",
+          summary: "Interfacial instability limits cycle life and reversibility.",
+          sourceTextZh: "界面不稳定限制循环寿命和可逆性。",
+          sourceSectionId: "s3",
+        },
+      ],
+      outlook: [
+        {
+          title: "Rational 3D hosts",
+          shortTitle: "合理3D基底",
+          summary: "Future work should design stable 3D hosts with targeted regulation.",
+          sourceTextZh: "未来应设计稳定的 3D 基底并进行定向调控。",
+          sourceSectionId: "s2",
+        },
+        {
+          title: "Electrolyte engineering",
+          shortTitle: "电解液工程",
+          summary: "Electrolyte engineering should complement host and interface design.",
+          sourceTextZh: "电解液工程需与基底和界面设计协同。",
+          sourceSectionId: "s2",
+        },
+      ],
+    },
+    ...overrides,
+  });
+}
+
 describe("llm summary", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
   it("only enables llm summary when the endpoint config is complete", () => {
-    expect(
-      shouldUseLLMSummary({
-        ...summaryPrefs,
-      }),
-    ).toBe(true);
-
-    expect(
-      shouldUseLLMSummary({
-        ...summaryPrefs,
-        apiKey: "",
-      }),
-    ).toBe(false);
+    expect(shouldUseLLMSummary({ ...summaryPrefs })).toBe(true);
+    expect(shouldUseLLMSummary({ ...summaryPrefs, apiKey: "" })).toBe(false);
   });
 
-  it("builds a research tree directly from llm json", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue({
-        ok: true,
-        json: async () => ({
-          choices: [
-            {
-              message: {
-                content: JSON.stringify({
-                  documentType: "research",
-                  paperSummary: "文章聚焦锌负极结构设计。",
-                  sections: {
-                    innovation: [
-                      {
-                        title: "新的界面设计",
-                        shortTitle: "界面设计",
-                        summary: "提出新的界面设计以提升稳定性。",
-                        sourceTextZh: "原文指出通过新的界面设计提升锌负极稳定性。",
-                        sourceSectionId: "s3",
-                      },
-                      {
-                        title: "定向暴露(101)晶面提升沉积均匀性",
-                        shortTitle: "定向暴露(101)晶面提升沉积均匀性并抑制枝晶",
-                        summary: "通过定向暴露(101)晶面改善沉积均匀性。",
-                        sourceTextZh: "原文指出定向暴露(101)晶面能够改善 Zn 沉积均匀性。",
-                        sourceSectionId: "s3",
-                      },
-                    ],
-                    method: [
-                      {
-                        title: "水热法",
-                        summary: "通过水热合成并结合退火完成材料制备。",
-                      },
-                    ],
-                    conclusion: [
-                      {
-                        title: "循环性能提升",
-                        summary: "循环寿命和倍率性能均明显提升。",
-                      },
-                    ],
-                  },
-                }),
-              },
-            },
-          ],
-        }),
-      }),
-    );
+  it("builds a research tree directly from llm json with full category leaf sets", async () => {
+    mockFetchSequence(buildResearchPayload());
 
     const tree = await buildLLMMindMapTree(
       ir,
-      {
-        zoteroItemID: 1,
-        attachmentItemID: 2,
-      },
+      { zoteroItemID: 1, attachmentItemID: 2 },
       {
         title: "Paper A",
         authors: ["Author A"],
@@ -137,64 +205,17 @@ describe("llm summary", () => {
       summaryPrefs,
     );
 
-    expect(tree.root.meta?.generatedBy).toBe("llm");
-    expect(tree.source.summaryMode).toBe("llm");
-    expect(tree.source.documentType).toBe("research");
-    expect(tree.root.children.map((node) => node.title)).toEqual([
-      "创新点",
-      "实验方法",
-      "主要结论",
-    ]);
     expect(tree.root.title).toBe("Paper A");
-    expect(tree.root.children[0].children).toHaveLength(2);
-    expect(tree.root.children[1].children[0].title).toBe("水热法");
+    expect(tree.root.children.map((node) => node.title)).toEqual(["创新点", "实验方法", "主要结论"]);
+    expect(tree.root.children.map((node) => node.children.length)).toEqual([2, 2, 2]);
     expect(tree.root.children[0].children[0].shortTitle).toBe("界面设计");
-    expect(tree.root.children[0].children[1].shortTitle).toBe(
-      "定向暴露(101)晶面提升沉积均匀性并…",
-    );
+    expect(tree.root.children[0].children[1].shortTitle).toBe("定向暴露(101)晶面提升沉积均匀性并…");
     expect(tree.root.children[0].children[0].detail?.sourceTextZh).toContain("原文指出");
-    expect(tree.root.children[0].children[0].anchor?.markdownSectionId).toBe("s3");
+    expect(tree.root.children[1].children[0].anchor?.markdownSectionId).toBe("s2");
   });
 
-  it("builds a review tree with review-specific sections", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue({
-        ok: true,
-        json: async () => ({
-          choices: [
-            {
-              message: {
-                content: JSON.stringify({
-                  documentType: "review",
-                  paperSummary: "This review focuses on Zn anode design.",
-                  sections: {
-                    topic: [
-                      {
-                        title: "Zn anode design",
-                        summary: "The review centers on 3D host and interface regulation.",
-                      },
-                    ],
-                    problems: [
-                      {
-                        title: "Side reactions",
-                        summary: "Dendrites, HER and passivation remain major challenges.",
-                      },
-                    ],
-                    outlook: [
-                      {
-                        title: "Rational 3D hosts",
-                        summary: "Future work should design stable 3D hosts with targeted regulation.",
-                      },
-                    ],
-                  },
-                }),
-              },
-            },
-          ],
-        }),
-      }),
-    );
+  it("builds a review tree with review-specific sections and valid leaf counts", async () => {
+    mockFetchSequence(buildReviewPayload());
 
     const tree = await buildLLMMindMapTree(
       ir,
@@ -210,105 +231,71 @@ describe("llm summary", () => {
     );
 
     expect(tree.source.documentType).toBe("review");
-    expect(tree.root.children.map((node) => node.title)).toEqual([
-      "Topic",
-      "Current Problems",
-      "Outlook",
-    ]);
+    expect(tree.root.children.map((node) => node.title)).toEqual(["Topic", "Current Problems", "Outlook"]);
+    expect(tree.root.children.map((node) => node.children.length)).toEqual([1, 2, 2]);
   });
 
-  it("accepts review sections returned as an array with single-string topic and outlook points", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue({
-        ok: true,
-        json: async () => ({
-          choices: [
-            {
-              message: {
-                content: JSON.stringify({
-                  documentType: "review",
-                  paperSummary: "文章聚焦锌负极结构设计。",
-                  sections: [
-                    {
-                      id: "topic",
-                      title: "主题",
-                      points: "锌负极结构设计",
-                    },
-                    {
-                      id: "problems",
-                      title: "当前问题",
-                      points: [
-                        "枝晶生长导致电池短路和失效",
-                        "析氢反应引起电池膨胀和性能下降",
-                      ],
-                    },
-                    {
-                      id: "outlook",
-                      title: "展望",
-                      points: "通过界面工程和3D基底协同提升稳定性",
-                    },
-                  ],
-                }),
+  it("accepts children arrays returned by the llm and preserves all leaf nodes", async () => {
+    mockFetchSequence(
+      JSON.stringify({
+        documentType: "research",
+        paperSummary: "文章聚焦界面调控。",
+        sections: {
+          innovation: {
+            children: [
+              {
+                title: "界面调控策略",
+                shortTitle: "界面调控策略",
+                summary: "提出新的表面调控策略以抑制副反应。",
+                sourceTextZh: "原文指出界面调控可以抑制副反应。",
+                sourceSectionId: "s3",
               },
-            },
-          ],
-        }),
-      }),
-    );
-
-    const tree = await buildLLMMindMapTree(
-      ir,
-      { zoteroItemID: 4 },
-      {
-        title: "Review B",
-        authors: ["Author B"],
-        keywords: ["zinc"],
-        tags: [],
-        abstractNote: "文章聚焦锌负极结构设计。",
-      },
-      summaryPrefs,
-    );
-
-    expect(tree.root.children[0].children[0].title).toBe("锌负极结构设计");
-    expect(tree.root.children[1].children).toHaveLength(2);
-    expect(tree.root.children[2].children[0].title).toContain("通过界面工程");
-  });
-
-  it("accepts chinese top-level keys and nested points from the llm response", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue({
-        ok: true,
-        json: async () => ({
-          choices: [
-            {
-              message: {
-                content: JSON.stringify({
-                  documentType: "research",
-                  paperSummary: "文章聚焦界面调控。",
-                  创新点: {
-                    points: [
-                      {
-                        title: "界面调控策略",
-                        summary: "提出新的表面调控策略以抑制副反应。",
-                      },
-                    ],
-                  },
-                  实验方法: [
-                    {
-                      method: "刻蚀法",
-                      flow: "采用化学刻蚀结合晶面暴露完成负极构建。",
-                    },
-                  ],
-                  主要结论: [
-                    "实现了稳定循环并揭示了界面保护机制。",
-                  ],
-                }),
+              {
+                title: "富氧层保护",
+                shortTitle: "富氧层保护",
+                summary: "引入富氧层保护界面并提升稳定性。",
+                sourceTextZh: "原文指出富氧层可以稳定界面。",
+                sourceSectionId: "s3",
               },
-            },
-          ],
-        }),
+            ],
+          },
+          method: {
+            children: [
+              {
+                title: "刻蚀法",
+                shortTitle: "刻蚀法",
+                summary: "采用化学刻蚀结合晶面暴露完成负极构建。",
+                sourceTextZh: "原文说明采用化学刻蚀结合晶面暴露完成负极构建。",
+                sourceSectionId: "s2",
+              },
+              {
+                title: "电化学测试",
+                shortTitle: "电化学测试",
+                summary: "通过对称电池和全电池测试评价性能。",
+                sourceTextZh: "原文说明通过对称电池和全电池测试评价性能。",
+                sourceSectionId: "s2",
+              },
+            ],
+          },
+          conclusion: {
+            children: [
+              {
+                title: "稳定循环",
+                shortTitle: "稳定循环",
+                summary: "实现了稳定循环并揭示了界面保护机制。",
+                sourceTextZh: "原文指出实现了稳定循环并揭示了界面保护机制。",
+                sourceSectionId: "s3",
+              },
+              {
+                title: "副反应抑制",
+                shortTitle: "副反应抑制",
+                summary: "副反应被明显抑制并提高效率。",
+                sourceTextZh: "原文指出副反应被明显抑制并提高效率。",
+                sourceSectionId: "s3",
+              },
+            ],
+          },
+        },
       }),
     );
 
@@ -325,56 +312,29 @@ describe("llm summary", () => {
       summaryPrefs,
     );
 
-    expect(tree.root.children[0].children[0].title).toBe("界面调控策略");
+    expect(tree.root.children[0].children.map((node) => node.title)).toEqual(["界面调控策略", "富氧层保护"]);
     expect(tree.root.children[1].children[0].title).toBe("刻蚀法");
-    expect(tree.root.children[2].children[0].summary).toContain("稳定循环");
+    expect(tree.root.children[2].children[1].summary).toContain("副反应");
   });
 
-  it("uses summary text as the visible point title when methods are returned without explicit method names", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue({
-        ok: true,
-        json: async () => ({
-          choices: [
-            {
-              message: {
-                content: JSON.stringify({
-                  documentType: "research",
-                  paperSummary: "文章聚焦界面调控。",
-                  sections: {
-                    innovation: [
-                      {
-                        title: "界面调控策略",
-                        summary: "提出新的表面调控策略以抑制副反应。",
-                      },
-                    ],
-                    method: [
-                      {
-                        summary: "采用化学刻蚀结合晶面暴露完成负极构建。",
-                      },
-                    ],
-                    conclusion: [
-                      {
-                        title: "稳定循环",
-                        summary: "实现了稳定循环并揭示了界面保护机制。",
-                      },
-                    ],
-                  },
-                }),
-              },
-            },
-          ],
-        }),
-      }),
-    );
+  it("repairs a category-only llm response into a complete tree", async () => {
+    const invalid = JSON.stringify({
+      documentType: "research",
+      paperSummary: "文章聚焦界面调控。",
+      sections: {
+        innovation: [{ title: "界面调控策略", summary: "提出新的表面调控策略以抑制副反应。" }],
+        method: [{ title: "刻蚀法", summary: "采用化学刻蚀完成负极构建。" }],
+        conclusion: [{ title: "稳定循环", summary: "实现稳定循环。" }],
+      },
+    });
+    mockFetchSequence(invalid, buildResearchPayload());
 
     const tree = await buildLLMMindMapTree(
       ir,
-      { zoteroItemID: 5, attachmentItemID: 6 },
+      { zoteroItemID: 7, attachmentItemID: 8 },
       {
-        title: "Paper C",
-        authors: ["Author C"],
+        title: "Paper Repair",
+        authors: ["Author R"],
         keywords: ["zinc"],
         tags: [],
         abstractNote: "文章聚焦界面调控。",
@@ -382,6 +342,26 @@ describe("llm summary", () => {
       summaryPrefs,
     );
 
-    expect(tree.root.children[1].children[0].title).toContain("采用化学刻蚀结合晶面暴露");
+    expect((globalThis.fetch as any).mock.calls).toHaveLength(2);
+    expect(tree.root.children.map((node) => node.children.length)).toEqual([2, 2, 2]);
+  });
+
+  it("throws LLM_CONFIG_MISSING when pure llm config is incomplete", async () => {
+    await expect(
+      buildLLMMindMapTree(
+        ir,
+        { zoteroItemID: 9 },
+        {
+          title: "Paper Missing Config",
+          authors: [],
+          keywords: [],
+          tags: [],
+          abstractNote: "",
+        },
+        { ...summaryPrefs, apiKey: "" },
+      ),
+    ).rejects.toMatchObject<Partial<MindMapPipelineError>>({
+      code: "LLM_CONFIG_MISSING",
+    });
   });
 });

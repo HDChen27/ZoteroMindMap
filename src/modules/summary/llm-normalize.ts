@@ -26,6 +26,7 @@ interface SectionRecord {
   points?: unknown;
   items?: unknown;
   list?: unknown;
+  children?: unknown;
 }
 
 const ZH_ALIASES: Record<SupportedSectionId, string[]> = {
@@ -73,7 +74,7 @@ function extractPointArray(value: SectionValue): unknown[] {
   }
   if (value && typeof value === "object") {
     const record = value as Record<string, unknown>;
-    const nested = record.points || record.items || record.list;
+    const nested = record.points || record.items || record.list || record.children;
     if (Array.isArray(nested)) {
       return nested;
     }
@@ -191,7 +192,8 @@ function extractSectionValuesFromArray(sections: unknown, aliases: string[]) {
     if (!aliases.includes(id) && !aliases.includes(title)) {
       return [];
     }
-    const content = record.points ?? record.items ?? record.list ?? entry;
+    const content =
+      record.points ?? record.items ?? record.list ?? record.children ?? entry;
     return [content];
   });
 }

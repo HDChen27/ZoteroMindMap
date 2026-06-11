@@ -40,8 +40,10 @@ export async function markdownToPaperIR(
   let currentSectionId = "root";
   let sectionCount = 0;
   let blockCount = 0;
+  let figureCount = 0;
   let abstractText = "";
   let keywords: string[] = [];
+  let pendingFigureBlockIndex: number | null = null;
 
   visit(tree, (node: any) => {
     if (node.type === "heading") {
@@ -65,21 +67,36 @@ export async function markdownToPaperIR(
     }
 
     if (node.type === "paragraph") {
-      const text = nodeText(node).trim();
       const images = getImageNodes(node);
+      const text = images.length ? "" : nodeText(node).trim();
       if (images.length) {
+        pendingFigureBlockIndex = null;
         images.forEach((image: any, index: number) => {
+          figureCount += 1;
           blockCount += 1;
           blocks.push({
             id: `block-${blockCount}`,
             sectionId: currentSectionId,
             type: "figure",
-            text: String(image.alt || `Figure ${index + 1}`).trim(),
+            text: String(image.alt || `Figure ${figureCount}`).trim(),
             assetPath: String(image.url || "").trim() || undefined,
           });
+          if (index === images.length - 1) {
+            pendingFigureBlockIndex = blocks.length - 1;
+          }
         });
       }
       if (!text) return;
+
+      if (
+        pendingFigureBlockIndex != null &&
+        /^figure\b|^fig\./iu.test(text)
+      ) {
+        blocks[pendingFigureBlockIndex].text = text;
+        pendingFigureBlockIndex = null;
+        return;
+      }
+      pendingFigureBlockIndex = null;
 
       const keywordLine = extractKeywordsFromKeywordLine(text);
       if (keywordLine.length) {
