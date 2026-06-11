@@ -18,7 +18,8 @@ export function buildValidCachedTree(overrides: Record<string, unknown> = {}) {
       zoteroItemID: 1,
       summaryLanguage: "zh-CN" as const,
       summaryMode: "llm" as const,
-      summaryPromptVersion: "llm-v6",
+      summaryPromptVersion: "llm-v7",
+      documentType: "research" as const,
       ...((overrides.source as Record<string, unknown> | undefined) || {}),
     },
     root: {

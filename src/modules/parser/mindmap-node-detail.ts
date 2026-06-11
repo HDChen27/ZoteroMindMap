@@ -1,5 +1,6 @@
 import { clampNodeShortTitle } from "../domain/mindmap-node-display";
 import type { MindMapNode, PaperIR } from "../domain/types";
+import { collectPaperFigures, normalizeFigureId } from "./paper-figures";
 
 function isRenderableFigurePath(path?: string) {
   if (!path) {
@@ -71,6 +72,50 @@ export function buildNodeFigureData(
       caption: block.text || `Figure ${index + 1}`,
     })),
     debug: undefined,
+  };
+}
+
+export function buildExplicitFigureData(
+  ir: PaperIR,
+  relatedFigures: Array<{
+    figureId: string;
+    caption?: string;
+    reason?: string;
+  }>,
+) {
+  const lookup = new Map(
+    collectPaperFigures(ir).map((figure) => [normalizeFigureId(figure.figureId), figure]),
+  );
+  const seen = new Set<string>();
+  const figures = relatedFigures
+    .map((figure) => {
+      const figureId = normalizeFigureId(figure.figureId);
+      if (!figureId || seen.has(figureId)) {
+        return null;
+      }
+      seen.add(figureId);
+      const matched = lookup.get(figureId);
+      if (!matched || !isRenderableFigurePath(matched.assetPath)) {
+        return null;
+      }
+      return {
+        id: figureId,
+        src: matched.assetPath,
+        localPath: matched.assetPath,
+        page: matched.page,
+        bbox: matched.bbox,
+        caption: matched.caption || figure.caption || figureId,
+        reason: figure.reason,
+      };
+    })
+    .filter((figure): figure is NonNullable<typeof figure> => Boolean(figure));
+
+  return {
+    figures,
+    debug:
+      relatedFigures.length && !figures.length
+        ? "FIGURE_DATA_MISSING: 模型关联的 figure_id 未匹配到当前论文可渲染图片"
+        : undefined,
   };
 }
 
