@@ -5,6 +5,7 @@ export interface CanvasNode {
   treeNodeId: string;
   type: "root" | "category" | "point";
   title: string;
+  label: string;
   x: number;
   y: number;
   width: number;

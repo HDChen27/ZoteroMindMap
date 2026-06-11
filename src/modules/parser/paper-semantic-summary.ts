@@ -3,6 +3,11 @@ import type { SummaryLanguage } from "../prefs";
 import { summarizeMindMapText } from "./mindmap-highlights";
 import type { PaperMetadata } from "../zotero/paper-metadata";
 import { resolvePaperKeywords } from "./paper-keywords";
+import {
+  buildNodeDetailText,
+  buildNodeFigures,
+  buildNodeShortTitle,
+} from "./mindmap-node-detail";
 
 export type PaperSummaryCategoryId = "innovation" | "method" | "conclusion";
 
@@ -335,14 +340,25 @@ export function createSemanticMindMapTree(
     id: `category-${category.id}`,
     type: "section",
     title: category.title,
+    shortTitle: buildNodeShortTitle(category.title),
     summary: buildCategorySummary(category.children),
     highlights: category.highlights,
     children: category.children.map((point, index) => ({
       id: `point-${category.id}-${index}`,
       type: "insight",
       title: point.title,
+      shortTitle: buildNodeShortTitle(point.title),
       summary: point.summary,
       highlights: point.highlights,
+      detail: {
+        sourceTextZh: buildNodeDetailText(point.summary, point.highlights),
+        figures: buildNodeFigures(ir, {
+          zoteroItemID: source.zoteroItemID,
+          attachmentItemID: source.attachmentItemID,
+          markdownSectionId: point.sectionId,
+          sourceBlockId: point.blockId,
+        }),
+      },
       children: [],
       anchor: {
         zoteroItemID: source.zoteroItemID,
@@ -378,6 +394,7 @@ export function createSemanticMindMapTree(
       id: "paper-root",
       type: "paper" as const,
       title: paperMeta.title,
+      shortTitle: buildNodeShortTitle(paperMeta.title),
       summary: buildRootSummary(ir, categories),
       highlights: paperHighlights,
       keywords,

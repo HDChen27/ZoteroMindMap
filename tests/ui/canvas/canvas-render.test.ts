@@ -33,8 +33,13 @@ function buildTree(): MindMapTree {
             {
               id: "point-1",
               type: "insight",
-              title: "Point 1",
+              title: "Point 1 with a much longer sentence than the visible node label should allow",
+              shortTitle: "Point 1",
               summary: "Should not appear",
+              detail: {
+                sourceTextZh: "原文内容",
+                figures: [],
+              },
               children: [],
               anchor: { zoteroItemID: 1 },
             },
@@ -73,7 +78,8 @@ describe("canvas-render", () => {
     const layout = treeToCanvasLayout(buildTree());
     const html = renderCanvas(layout, { x: 0, y: 0, scale: 1 }, frame, true, "point-1");
 
-    expect(html).toContain("Point 1");
+    expect(html).toContain('<span class="zmm-canvas-point-title">Point 1</span>');
+    expect(html).toContain('aria-label="Point 1 with a much longer sentence than the visible node label should allow"');
     expect(html).not.toContain("Should not appear");
   });
 
@@ -103,7 +109,7 @@ describe("canvas-render", () => {
     expect(css).toContain(".zmm-html-nodes-layer {");
     expect(css).toContain("z-index: 1;");
     expect(css).toContain("z-index: 2;");
-    expect(css).toContain("width: 168px;");
+    expect(css).toContain("width: 180px;");
   });
 
   it("does not render the detail panel inside the canvas shell", () => {
@@ -121,10 +127,12 @@ describe("canvas-render", () => {
     const html = renderCanvas(layout, { x: 0, y: 0, scale: 1 }, frame, true, "point-1");
 
     expect(html).toContain('data-action="select"');
+    expect(html).toContain('data-action="toggle-paper-drawer"');
     expect(html).toContain('data-tool-mode="select"');
     expect(html).toContain('data-active="true"');
     expect(html).toContain('data-disabled="true"');
     expect(html).toContain("选择/移动");
+    expect(html).toContain("文献");
   });
 
   it("keeps a single primary toolbar tool active when requested", () => {

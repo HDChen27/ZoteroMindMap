@@ -11,6 +11,7 @@ export interface MindMapViewState {
   toolMode: CanvasToolMode;
   paperDrawerOpen: boolean;
   nodeDetailOpen: boolean;
+  minimapMenuOpen: boolean;
   stageSize: {
     width: number;
     height: number;
@@ -28,6 +29,7 @@ export const viewState: MindMapViewState = {
   toolMode: "select",
   paperDrawerOpen: true,
   nodeDetailOpen: false,
+  minimapMenuOpen: false,
   stageSize: {
     width: 1280,
     height: 820,
@@ -74,6 +76,14 @@ export function setNodeDetailOpen(open: boolean) {
 
 export function isNodeDetailOpen(): boolean {
   return viewState.nodeDetailOpen;
+}
+
+export function setMinimapMenuOpen(open: boolean) {
+  viewState.minimapMenuOpen = open;
+}
+
+export function isMinimapMenuOpen() {
+  return viewState.minimapMenuOpen;
 }
 
 export function setCanvasStageSize(size: { width: number; height: number }) {

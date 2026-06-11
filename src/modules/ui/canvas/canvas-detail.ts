@@ -1,4 +1,4 @@
-function escapeHtml(value: string): string {
+function escapeHtml(value: string) {
   return value
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
@@ -7,105 +7,67 @@ function escapeHtml(value: string): string {
     .replaceAll("'", "&#39;");
 }
 
-function renderDetailList(items: string[]): string {
-  if (!items.length) {
-    return "";
-  }
-
-  return `
-    <ul class="zmm-canvas-detail-list">
-      ${items.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}
-    </ul>
-  `;
+export interface CanvasDetailFigure {
+  id: string;
+  src?: string;
+  localPath?: string;
+  page?: number;
+  bbox?: [number, number, number, number];
+  caption?: string;
 }
 
 export interface CanvasDetailData {
   title: string;
-  type: string;
-  summary?: string;
-  keywords?: string[];
-  path?: string[];
-  levelLabel?: string;
-  relatedPaperCount?: number;
-  imageCount?: number;
+  sourceTextZh?: string;
+  figures: CanvasDetailFigure[];
+  openFigureLabel?: string;
+  visible: boolean;
 }
 
-export function renderCanvasDetail(detail: CanvasDetailData): string {
-  return `
-    <aside class="zmm-node-detail-panel zmm-canvas-detail" data-scroll-id="detail">
-      <div class="zmm-canvas-detail-header">
-        <div class="zmm-canvas-detail-title">${escapeHtml(detail.title)}</div>
-        <div style="display:flex;align-items:flex-start;gap:8px;">
-          <div class="zmm-canvas-detail-chip">${escapeHtml(detail.type)}</div>
-          <div
-            role="button"
-            tabindex="0"
-            class="zmm-canvas-detail-close"
-            data-action="close-node-detail"
-            aria-label="关闭节点详情"
-            title="关闭"
-          >
-            ×
-          </div>
-        </div>
-      </div>
-      ${
-        detail.path?.length
-          ? `<div class="zmm-canvas-detail-path">${escapeHtml(detail.path.join(" / "))}</div>`
-          : ""
-      }
-      ${
-        detail.levelLabel || detail.relatedPaperCount
-          ? `
-            <div class="zmm-canvas-detail-block">
-              <div class="zmm-canvas-detail-label">节点信息</div>
-              <div class="zmm-canvas-detail-text">
-                ${detail.levelLabel ? `<div>层级：${escapeHtml(detail.levelLabel)}</div>` : ""}
-                ${
-                  typeof detail.relatedPaperCount === "number"
-                    ? `<div>关联文献：${detail.relatedPaperCount} 篇</div>`
-                    : ""
-                }
-              </div>
-            </div>
-          `
-          : ""
-      }
-      ${
-        detail.summary
-          ? `<div class="zmm-canvas-detail-block"><div class="zmm-canvas-detail-label">内容摘要</div><div class="zmm-canvas-detail-text">${escapeHtml(detail.summary)}</div></div>`
-          : ""
-      }
-      ${
-        detail.keywords?.length
-          ? `<div class="zmm-canvas-detail-block"><div class="zmm-canvas-detail-label">关键词</div>${renderDetailList(detail.keywords)}</div>`
-          : ""
-      }
-      <div class="zmm-canvas-detail-block">
-        <div class="zmm-canvas-detail-label">关联图像/数据</div>
-        <div class="zmm-canvas-detail-gallery">
+function renderFigures(figures: CanvasDetailFigure[]) {
+  if (!figures.length) {
+    return `<div class="zmm-canvas-detail-gallery-empty">暂无关联图像</div>`;
+  }
+
+  return figures
+    .map(
+      (figure) => `
+        <div
+          role="button"
+          tabindex="0"
+          class="zmm-canvas-detail-figure"
+          data-action="open-node-figure"
+          data-figure-id="${escapeHtml(figure.id)}"
+          data-figure-page="${figure.page ?? ""}"
+          title="${escapeHtml(figure.caption || "打开原文位置")}"
+        >
           ${
-            detail.imageCount
-              ? new Array(Math.min(detail.imageCount, 3))
-                  .fill("")
-                  .map(
-                    (_, index) => `
-                      <div class="zmm-canvas-detail-gallery-item">
-                        <div class="zmm-canvas-detail-gallery-thumb"></div>
-                        <div class="zmm-canvas-detail-gallery-caption">图像 ${index + 1}</div>
-                      </div>
-                    `,
-                  )
-                  .join("")
-              : `
-                <div class="zmm-canvas-detail-gallery-empty">暂无关联图像</div>
-              `
+            figure.src || figure.localPath
+              ? `<img class="zmm-canvas-detail-figure-image" src="${escapeHtml(figure.src || figure.localPath || "")}" alt="${escapeHtml(figure.caption || figure.id)}">`
+              : `<div class="zmm-canvas-detail-gallery-thumb"></div>`
+          }
+          ${
+            figure.caption
+              ? `<div class="zmm-canvas-detail-figure-caption">${escapeHtml(figure.caption)}</div>`
+              : ""
           }
         </div>
+      `,
+    )
+    .join("");
+}
+
+export function renderCanvasDetail(detail: CanvasDetailData) {
+  return `
+    <aside class="zmm-node-detail-panel zmm-canvas-detail" data-open="${detail.visible ? "true" : "false"}" aria-hidden="${detail.visible ? "false" : "true"}">
+      <div class="zmm-canvas-detail-title">${escapeHtml(detail.title)}</div>
+      <div class="zmm-canvas-detail-block">
+        <div class="zmm-canvas-detail-section-title">原文内容</div>
+        <div class="zmm-canvas-detail-text">${escapeHtml(detail.sourceTextZh || "暂无对应原文片段。")}</div>
       </div>
       <div class="zmm-canvas-detail-block">
-        <div class="zmm-canvas-detail-label">备注</div>
-        <div class="zmm-canvas-detail-text" style="color:#94a3b8;">点击输入备注内容...</div>
+        <div class="zmm-canvas-detail-section-title">关联图像</div>
+        <div class="zmm-canvas-detail-gallery">${renderFigures(detail.figures)}</div>
       </div>
     </aside>
   `;

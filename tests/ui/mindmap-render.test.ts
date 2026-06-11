@@ -141,7 +141,8 @@ describe("renderMindMapShell", () => {
     expect(html).toContain('class="zmm-app-shell"');
     expect(html).toContain('class="zmm-canvas-viewport"');
     expect(html).toContain('class="zmm-left-paper-drawer"');
-    expect(html).not.toContain('class="zmm-node-detail-panel zmm-canvas-detail"');
+    expect(html).toContain('class="zmm-node-detail-panel zmm-canvas-detail"');
+    expect(html).toContain('data-open="false"');
     expect(html).toContain('class="zmm-floating-toolbar zmm-canvas-toolbar"');
     expect(html).toContain('class="zmm-canvas-minimap"');
     expect(html).toContain('class="zmm-canvas-hint-bar zmm-canvas-statusbar"');
@@ -248,6 +249,10 @@ describe("renderMindMapShell", () => {
                 type: "insight",
                 title: "Leaf",
                 summary: "Detail",
+                detail: {
+                  sourceTextZh: "这是对应论文原文的中文翻译。",
+                  figures: [],
+                },
                 children: [],
                 anchor: { zoteroItemID: 1 },
               },
@@ -263,6 +268,11 @@ describe("renderMindMapShell", () => {
     const detailHtml = renderMindMapShell(viewState.tree);
 
     expect(detailHtml).toContain('class="zmm-node-detail-panel zmm-canvas-detail"');
+    expect(detailHtml).toContain("原文内容");
+    expect(detailHtml).toContain("关联图像");
+    expect(detailHtml).toContain("这是对应论文原文的中文翻译。");
+    expect(detailHtml).not.toContain("节点信息");
+    expect(detailHtml).not.toContain("备注");
     expect(detailHtml).toContain('class="zmm-canvas-world"');
     expect(detailHtml.indexOf('class="zmm-canvas-world"')).toBeLessThan(
       detailHtml.indexOf('class="zmm-node-detail-panel zmm-canvas-detail"'),
@@ -310,10 +320,11 @@ describe("renderMindMapShell", () => {
       },
     });
 
-    expect(html).not.toContain('class="zmm-node-detail-panel zmm-canvas-detail"');
+    expect(html).toContain('class="zmm-node-detail-panel zmm-canvas-detail"');
+    expect(html).toContain('data-open="false"');
   });
 
-  it("renders a collapsed drawer trigger when the paper drawer is hidden", () => {
+  it("keeps the paper drawer trigger inside the floating toolbar when the drawer is hidden", () => {
     setPaperDrawerOpen(false);
 
     const html = renderMindMapShell({
@@ -337,9 +348,9 @@ describe("renderMindMapShell", () => {
       },
     });
 
-    expect(html).not.toContain('class="zmm-left-paper-drawer"');
-    expect(html).toContain('class="zmm-left-drawer-toggle"');
-    expect(html).toContain('data-action="open-paper-drawer"');
+    expect(html).toContain('class="zmm-left-paper-drawer"');
+    expect(html).toContain('data-open="false"');
+    expect(html).toContain('data-action="toggle-paper-drawer"');
     expect(html).toContain("文献");
   });
 

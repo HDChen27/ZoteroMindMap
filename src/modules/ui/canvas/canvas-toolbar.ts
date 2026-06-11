@@ -5,6 +5,7 @@ interface ToolbarTool {
   label: string;
   icon: string;
   disabled?: boolean;
+  active?: boolean;
 }
 
 const TOOLS: ToolbarTool[] = [
@@ -19,7 +20,7 @@ const TOOLS: ToolbarTool[] = [
 ];
 
 function renderTool(tool: ToolbarTool, toolMode: CanvasToolMode): string {
-  const active = tool.action === toolMode;
+  const active = tool.active ?? tool.action === toolMode;
   const disabled = tool.disabled ? "true" : "false";
   const activeAttr = active ? "true" : "false";
   const tabIndex = tool.disabled ? "-1" : "0";
@@ -42,10 +43,17 @@ function renderTool(tool: ToolbarTool, toolMode: CanvasToolMode): string {
   `;
 }
 
-export function renderCanvasToolbar(toolMode: CanvasToolMode): string {
+export function renderCanvasToolbar(
+  toolMode: CanvasToolMode,
+  paperDrawerOpen: boolean,
+) {
+  const tools: ToolbarTool[] = [
+    { action: "toggle-paper-drawer", label: "文献", icon: "▤", active: paperDrawerOpen },
+    ...TOOLS,
+  ];
   return `
     <div class="zmm-floating-toolbar zmm-canvas-toolbar" aria-label="画布工具栏" data-tool-mode="${toolMode}">
-      ${TOOLS.map((tool) => renderTool(tool, toolMode)).join("")}
+      ${tools.map((tool) => renderTool(tool, toolMode)).join("")}
     </div>
   `;
 }

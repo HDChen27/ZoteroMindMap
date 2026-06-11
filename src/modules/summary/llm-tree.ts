@@ -2,6 +2,10 @@ import type { MindMapNode, MindMapTree, PaperIR } from "../domain/types";
 import type { SummaryLanguage, SummaryPrefsState } from "../prefs";
 import type { PaperMetadata } from "../zotero/paper-metadata";
 import { summarizeMindMapText } from "../parser/mindmap-highlights";
+import {
+  buildNodeFigures,
+  buildNodeShortTitle,
+} from "../parser/mindmap-node-detail";
 import { getSummaryChatCompletionsURL } from "./endpoint";
 import { buildLLMSummaryInput } from "./llm-input";
 import {
@@ -12,7 +16,7 @@ import {
   type SupportedSectionId,
 } from "./llm-normalize";
 
-export const LLM_SUMMARY_PROMPT_VERSION = "llm-v4";
+export const LLM_SUMMARY_PROMPT_VERSION = "llm-v5";
 
 function normalizeInteger(value: string, fallback: number, min: number, max: number) {
   const parsed = Number.parseInt(value, 10);
@@ -71,6 +75,10 @@ function buildPrompt(ir: PaperIR, metadata: PaperMetadata, prefs: SummaryPrefsSt
     `每个 section 最多输出 ${maxPoints} 个 point。`,
     "Research 结构必须使用 innovation / method / conclusion。",
     "Review 结构必须使用 topic / problems / outlook。",
+    "每个 point 必须包含 title、shortTitle、summary、sourceTextZh、sourceSectionId。",
+    "shortTitle 必须使用简体中文，长度不超过 20 个中文字符，适合思维导图节点单行展示。",
+    "sourceTextZh 必须是对应原文片段的中文翻译，不是重新总结。",
+    "sourceSectionId 必须从输入 sections[].id 中选择最匹配的一项。",
     "创新点和主要结论不要重复；实验方法只写方法名和一句流程；Review 的主题尽量收敛成一个词或短语。",
     '只返回 JSON，格式为 {"documentType":"research|review","paperSummary":"...","sections":{...}}。',
     JSON.stringify(input, null, 2),
@@ -78,6 +86,7 @@ function buildPrompt(ir: PaperIR, metadata: PaperMetadata, prefs: SummaryPrefsSt
 }
 
 function buildCategoryNodes(
+  ir: PaperIR,
   payload: LLMSummaryPayload,
   source: { zoteroItemID: number; attachmentItemID?: number },
   language: SummaryLanguage,
@@ -85,6 +94,7 @@ function buildCategoryNodes(
   const sectionTitles = getSectionTitles(language);
   if (payload.documentType === "review") {
     return buildTypedCategoryNodes(
+      ir,
       ["topic", "problems", "outlook"],
       sectionTitles.review,
       payload,
@@ -92,6 +102,7 @@ function buildCategoryNodes(
     );
   }
   return buildTypedCategoryNodes(
+    ir,
     ["innovation", "method", "conclusion"],
     sectionTitles.research,
     payload,
@@ -100,6 +111,7 @@ function buildCategoryNodes(
 }
 
 function buildTypedCategoryNodes<T extends SupportedSectionId>(
+  ir: PaperIR,
   ids: T[],
   titles: Record<T, string>,
   payload: LLMSummaryPayload,
@@ -111,12 +123,22 @@ function buildTypedCategoryNodes<T extends SupportedSectionId>(
       id: `llm-${id}-${pointIndex}`,
       type: "insight",
       title: point.title.trim(),
+      shortTitle: buildNodeShortTitle(point.shortTitle || point.title),
       summary: point.summary.trim(),
       highlights: [point.summary.trim()],
+      detail: {
+        sourceTextZh: (point.sourceTextZh || point.summary).trim(),
+        figures: buildNodeFigures(ir, {
+          zoteroItemID: source.zoteroItemID,
+          attachmentItemID: source.attachmentItemID,
+          markdownSectionId: point.sourceSectionId || undefined,
+        }),
+      },
       children: [],
       anchor: {
         zoteroItemID: source.zoteroItemID,
         attachmentItemID: source.attachmentItemID,
+        markdownSectionId: point.sourceSectionId || undefined,
       },
       meta: { generatedBy: "llm", importance: pointIndex === 0 ? 1 : 2 },
     }));
@@ -125,6 +147,7 @@ function buildTypedCategoryNodes<T extends SupportedSectionId>(
       id: `category-${id}`,
       type: "section" as const,
       title: titles[id],
+      shortTitle: buildNodeShortTitle(titles[id]),
       summary: summarizeMindMapText(children.map((child) => child.summary || child.title).join(" "), 140),
       highlights: children.map((child) => child.summary || child.title).slice(0, 3),
       children,
@@ -185,7 +208,7 @@ export async function buildLLMMindMapTree(
   }
 
   const payload = normalizeLLMSummaryPayload(parseJsonContent(getMessageContent(await response.json())));
-  const categoryNodes = buildCategoryNodes(payload, source, prefs.language);
+  const categoryNodes = buildCategoryNodes(ir, payload, source, prefs.language);
   const highlights = categoryNodes.flatMap((node) => node.highlights || []).slice(0, 5);
 
   return {
@@ -206,6 +229,7 @@ export async function buildLLMMindMapTree(
       id: "paper-root",
       type: "paper",
       title: metadata.title || ir.frontmatter.title,
+      shortTitle: buildNodeShortTitle(metadata.title || ir.frontmatter.title),
       summary: payload.paperSummary?.trim(),
       highlights,
       keywords: metadata.keywords,
