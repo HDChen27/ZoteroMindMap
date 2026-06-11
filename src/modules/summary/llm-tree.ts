@@ -111,8 +111,10 @@ async function requestModelContent(
   prefs: SummaryPrefsState,
   prompt: string,
   retryOnFailure: boolean,
+  minimumMaxTokens = 4096,
 ) {
   const doRequest = async () => {
+    const configuredMaxTokens = normalizeInteger(prefs.maxOutputTokens, 4096, 256, 8192);
     let response: Response;
     try {
       response = await fetch(getSummaryChatCompletionsURL(prefs.apiUrl), {
@@ -124,7 +126,7 @@ async function requestModelContent(
         body: JSON.stringify({
           model: prefs.model.trim(),
           temperature: normalizeTemperature(prefs.temperature, 0.7),
-          max_tokens: normalizeInteger(prefs.maxOutputTokens, 2048, 256, 8192),
+          max_tokens: Math.max(configuredMaxTokens, minimumMaxTokens),
           response_format: { type: "json_object" },
           messages: [
             {
@@ -304,25 +306,27 @@ export async function buildLLMMindMapTree(
   let categoryNodes: MindMapNode[];
   let rawContent = "";
 
+  rawContent = await requestModelContent(prefs, prompt, true);
   try {
-    rawContent = await requestModelContent(prefs, prompt, true);
     payload = normalizeLLMSummaryPayload(parseLLMSummaryPayload(rawContent));
-    categoryNodes = buildCategoryNodes(ir, payload, source, prefs.language);
   } catch (error) {
     if (
       error instanceof MindMapPipelineError &&
       (error.code === "LLM_JSON_PARSE_FAILED" || error.code === "LLM_SCHEMA_INVALID")
     ) {
+      const repairedRaw = await requestModelContent(
+        prefs,
+        buildLLMRepairPrompt(rawContent, error.detail || error.code, ir, metadata, prefs),
+        false,
+        4096,
+      );
+      rawContent = repairedRaw;
+      payload = normalizeLLMSummaryPayload(parseLLMSummaryPayload(repairedRaw));
+    } else {
       throw error;
     }
-    if (
-      error instanceof MindMapPipelineError &&
-      (error.code === "LLM_REQUEST_FAILED" || error.code === "LLM_RESPONSE_EMPTY")
-    ) {
-      throw error;
-    }
-    throw error;
   }
+  categoryNodes = buildCategoryNodes(ir, payload, source, prefs.language);
   const highlights = categoryNodes.flatMap((node) => node.highlights || []).slice(0, 5);
 
   let tree: MindMapTree = {

@@ -39,7 +39,7 @@ const SUMMARY_DEFAULTS = {
   model: "",
   language: "zh-CN",
   temperature: "0.7",
-  maxOutputTokens: "2048",
+  maxOutputTokens: "4096",
   maxInputChars: "12000",
   maxPointsPerCategory: "4",
   maxEvidencePerCategory: "5",
