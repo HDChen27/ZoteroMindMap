@@ -85,7 +85,7 @@ function renderNode(node: CanvasNode, selectedNodeId: string): string {
         box-shadow:${selected ? `0 0 0 3px ${palette.glow}` : "0 10px 24px rgba(15,23,42,0.06)"};
       "
     >
-      <span class="${titleClass}">${escapeHtml(node.title)}</span>
+      <span class="${titleClass}">${escapeHtml(node.label)}</span>
     </div>
   `;
 }
@@ -96,7 +96,7 @@ export function renderCanvas(
   frame: CanvasViewportFrame,
   paperDrawerOpen: boolean,
   selectedNodeId: string,
-  _detail?: unknown,
+  minimapMenuOpen = false,
   toolMode: CanvasToolMode = "select",
 ): string {
   const width = Math.max(layout.bounds.width + 520, 1680);
@@ -104,7 +104,7 @@ export function renderCanvas(
 
   return `
     <div class="zmm-canvas-shell">
-      ${renderCanvasToolbar(toolMode)}
+      ${renderCanvasToolbar(toolMode, paperDrawerOpen)}
       <div class="zmm-canvas-stage zmm-canvas-viewport-shell">
         <div class="zmm-canvas-viewport">
           <div class="zmm-canvas-world" style="width:${width}px;height:${height}px;transform: translate(${viewport.x}px, ${viewport.y}px) scale(${viewport.scale});">
@@ -129,7 +129,7 @@ export function renderCanvas(
           </div>
         </div>
       </div>
-      ${renderCanvasMinimap(layout, viewport, frame, paperDrawerOpen)}
+      ${renderCanvasMinimap(layout, viewport, frame, paperDrawerOpen, minimapMenuOpen)}
       ${renderCanvasStatusBar(toolMode)}
     </div>
   `;

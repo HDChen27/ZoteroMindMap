@@ -94,7 +94,10 @@ describe("llm summary", () => {
                     innovation: [
                       {
                         title: "新的界面设计",
+                        shortTitle: "界面设计",
                         summary: "提出新的界面设计以提升稳定性。",
+                        sourceTextZh: "原文指出通过新的界面设计提升锌负极稳定性。",
+                        sourceSectionId: "s3",
                       },
                     ],
                     method: [
@@ -155,6 +158,9 @@ describe("llm summary", () => {
       "主要结论",
     ]);
     expect(tree.root.children[1].children[0].title).toBe("水热法");
+    expect(tree.root.children[0].children[0].shortTitle).toBe("界面设计");
+    expect(tree.root.children[0].children[0].detail?.sourceTextZh).toContain("原文指出");
+    expect(tree.root.children[0].children[0].anchor?.markdownSectionId).toBe("s3");
   });
 
   it("builds a review tree with review-specific sections", async () => {

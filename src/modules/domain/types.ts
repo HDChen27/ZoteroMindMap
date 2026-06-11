@@ -17,8 +17,11 @@ export interface PaperIRSection {
 export interface PaperIRBlock {
   id: string;
   sectionId: string;
-  type: "paragraph" | "list" | "table" | "figureCaption" | "quote";
+  type: "paragraph" | "list" | "table" | "figureCaption" | "quote" | "figure";
   text: string;
+  assetPath?: string;
+  page?: number;
+  bbox?: [number, number, number, number];
 }
 
 export interface PaperIR {
@@ -53,9 +56,21 @@ export interface MindMapNode {
   id: string;
   type: MindMapNodeType;
   title: string;
+  shortTitle?: string;
   summary?: string;
   highlights?: string[];
   keywords?: string[];
+  detail?: {
+    sourceTextZh?: string;
+    figures?: Array<{
+      id: string;
+      src?: string;
+      localPath?: string;
+      page?: number;
+      bbox?: [number, number, number, number];
+      caption?: string;
+    }>;
+  };
   children: MindMapNode[];
   anchor?: MindMapAnchor;
   meta?: {

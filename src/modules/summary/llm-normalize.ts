@@ -6,7 +6,10 @@ export type SupportedSectionId = ResearchSectionId | ReviewSectionId;
 
 export interface LLMSummaryPoint {
   title: string;
+  shortTitle?: string;
   summary: string;
+  sourceTextZh?: string;
+  sourceSectionId?: string;
 }
 
 export interface LLMSummaryPayload {
@@ -93,7 +96,10 @@ function coercePoint(point: unknown, categoryTitle: string): LLMSummaryPoint | n
   ) {
     return {
       title: (point as LLMSummaryPoint).title.trim(),
+      shortTitle: normalizeString((point as LLMSummaryPoint).shortTitle),
       summary: (point as LLMSummaryPoint).summary.trim(),
+      sourceTextZh: normalizeString((point as LLMSummaryPoint).sourceTextZh),
+      sourceSectionId: normalizeString((point as LLMSummaryPoint).sourceSectionId),
     };
   }
 
@@ -101,6 +107,7 @@ function coercePoint(point: unknown, categoryTitle: string): LLMSummaryPoint | n
     const summary = point.trim();
     return {
       title: truncateTitle(summary),
+      shortTitle: truncateTitle(summary, 20),
       summary,
     };
   }
@@ -130,12 +137,26 @@ function coercePoint(point: unknown, categoryTitle: string): LLMSummaryPoint | n
     normalizeString(record.process) ||
     normalizeString(record.procedure) ||
     normalizeString(record.statement);
+  const shortTitle =
+    normalizeString(record.shortTitle) ||
+    normalizeString(record.short_label) ||
+    normalizeString(record.short_label_zh) ||
+    normalizeString(record.labelShort);
+  const sourceTextZh =
+    normalizeString(record.sourceTextZh) ||
+    normalizeString(record.source_text_zh) ||
+    normalizeString(record.evidenceZh) ||
+    normalizeString(record.quoteZh);
+  const sourceSectionId =
+    normalizeString(record.sourceSectionId) ||
+    normalizeString(record.source_section_id) ||
+    normalizeString(record.sectionId);
 
   if (title && summary) {
-    return { title, summary };
+    return { title, shortTitle, summary, sourceTextZh, sourceSectionId };
   }
   if (title) {
-    return { title, summary: title };
+    return { title, shortTitle, summary: title, sourceTextZh, sourceSectionId };
   }
   if (summary) {
     return {
@@ -143,7 +164,10 @@ function coercePoint(point: unknown, categoryTitle: string): LLMSummaryPoint | n
         categoryTitle === "实验方法" || categoryTitle === "Experimental Methods"
           ? truncateTitle(summary)
           : truncateTitle(summary),
+      shortTitle: shortTitle || truncateTitle(summary, 20),
       summary,
+      sourceTextZh,
+      sourceSectionId,
     };
   }
   return null;

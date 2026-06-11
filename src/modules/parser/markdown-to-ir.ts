@@ -8,9 +8,25 @@ import { extractKeywordsFromKeywordLine } from "./paper-keywords";
 
 function nodeText(node: any): string {
   if (!node) return "";
+  if (node.type === "image") {
+    return String(node.alt || "").trim();
+  }
   if (typeof node.value === "string") return node.value;
   if (!Array.isArray(node.children)) return "";
   return node.children.map((child: any) => nodeText(child)).join("");
+}
+
+function getImageNodes(node: any) {
+  if (!node) {
+    return [];
+  }
+  if (node.type === "image" && typeof node.url === "string" && node.url.trim()) {
+    return [node];
+  }
+  if (!Array.isArray(node.children)) {
+    return [];
+  }
+  return node.children.flatMap((child: any) => getImageNodes(child));
 }
 
 export async function markdownToPaperIR(
@@ -50,6 +66,19 @@ export async function markdownToPaperIR(
 
     if (node.type === "paragraph") {
       const text = nodeText(node).trim();
+      const images = getImageNodes(node);
+      if (images.length) {
+        images.forEach((image: any, index: number) => {
+          blockCount += 1;
+          blocks.push({
+            id: `block-${blockCount}`,
+            sectionId: currentSectionId,
+            type: "figure",
+            text: String(image.alt || `Figure ${index + 1}`).trim(),
+            assetPath: String(image.url || "").trim() || undefined,
+          });
+        });
+      }
       if (!text) return;
 
       const keywordLine = extractKeywordsFromKeywordLine(text);

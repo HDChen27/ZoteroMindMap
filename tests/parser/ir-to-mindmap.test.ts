@@ -58,6 +58,11 @@ describe("paperIRToMindMapTree", () => {
     expect(tree.root.children[0].children[0].type).toBe("insight");
     expect(tree.root.children[1].children[0].summary).toContain("prepared");
     expect(tree.root.children[2].highlights?.length).toBeGreaterThan(0);
+    expect(tree.root.children[0].children[0].shortTitle).toBeTruthy();
+    expect(
+      Array.from(tree.root.children[0].children[0].shortTitle || "").length,
+    ).toBeLessThanOrEqual(20);
+    expect(tree.root.children[0].children[0].detail?.sourceTextZh).toContain("stable interface");
   });
 
   it("uses english category titles when english generation is selected", () => {

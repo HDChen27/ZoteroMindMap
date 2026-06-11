@@ -1,5 +1,6 @@
 import type { MindMapTree } from "../domain/types";
 import { fitViewportToVisibleFrame } from "./canvas/canvas-controls";
+import type { CanvasViewport } from "./canvas/canvas-types";
 import { getCanvasFrameBounds } from "./canvas/canvas-overlay";
 import { treeToCanvasLayout } from "./canvas/tree-to-canvas";
 import {
@@ -33,6 +34,10 @@ export function getMindMapStageSize(root: HTMLElement | null) {
 }
 
 export function fitTreeViewport(root: HTMLElement | null, tree: MindMapTree) {
+  setMindMapViewport(getFittedTreeViewport(root, tree));
+}
+
+export function getFittedTreeViewport(root: HTMLElement | null, tree: MindMapTree) {
   const layout = treeToCanvasLayout(tree);
   const stage = getMindMapStageSize(root);
   setCanvasStageSize(stage);
@@ -43,7 +48,57 @@ export function fitTreeViewport(root: HTMLElement | null, tree: MindMapTree) {
     nodeDetailOpen: isNodeDetailOpen(),
   });
 
-  setMindMapViewport(fitViewportToVisibleFrame(layout.bounds, frame));
+  return fitViewportToVisibleFrame(layout.bounds, frame);
+}
+
+export function getViewportFrame(root: HTMLElement | null) {
+  const stage = getMindMapStageSize(root);
+  setCanvasStageSize(stage);
+  return getCanvasFrameBounds({
+    stageWidth: stage.width,
+    stageHeight: stage.height,
+    paperDrawerOpen: isPaperDrawerOpen(),
+    nodeDetailOpen: isNodeDetailOpen(),
+  });
+}
+
+function easeOutCubic(value: number) {
+  return 1 - Math.pow(1 - value, 3);
+}
+
+export function animateViewportTo(options: {
+  durationMs?: number;
+  from: CanvasViewport;
+  onUpdate: (viewport: CanvasViewport) => void;
+  root: HTMLElement | null;
+  to: CanvasViewport;
+}) {
+  const frameWindow = options.root?.ownerDocument?.defaultView as Window | null;
+  const requestFrame =
+    frameWindow?.requestAnimationFrame?.bind(frameWindow) ||
+    ((callback: FrameRequestCallback) => setTimeout(() => callback(Date.now()), 16));
+  const cancelFrame =
+    frameWindow?.cancelAnimationFrame?.bind(frameWindow) ||
+    ((handle: number) => clearTimeout(handle));
+  const durationMs = options.durationMs ?? 260;
+  const startTime = Date.now();
+  let frameHandle = 0 as number;
+
+  const tick = () => {
+    const progress = Math.min(1, (Date.now() - startTime) / durationMs);
+    const eased = easeOutCubic(progress);
+    options.onUpdate({
+      x: options.from.x + (options.to.x - options.from.x) * eased,
+      y: options.from.y + (options.to.y - options.from.y) * eased,
+      scale: options.from.scale + (options.to.scale - options.from.scale) * eased,
+    });
+    if (progress < 1) {
+      frameHandle = requestFrame(tick as FrameRequestCallback) as unknown as number;
+    }
+  };
+
+  frameHandle = requestFrame(tick as FrameRequestCallback) as unknown as number;
+  return () => cancelFrame(frameHandle as unknown as number);
 }
 
 export function closestElementWithAttribute(
