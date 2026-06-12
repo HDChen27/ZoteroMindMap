@@ -1,5 +1,6 @@
 import type { MindMapNode, MindMapTree } from "../domain/types";
 import { getNodeDisplayTitle } from "../domain/mindmap-node-display";
+import { getDetailSourceLanguageMode } from "../prefs";
 import type { CanvasDetailData } from "./canvas/canvas-detail";
 
 function escapeHtml(value: string) {
@@ -37,12 +38,30 @@ function getSourceLabel() {
   return "LLM";
 }
 
+function looksLikeChineseText(value?: string) {
+  return Boolean(value && /[\u3400-\u9fff]/u.test(value));
+}
+
 export function buildPanelDetail(selectedNode: MindMapNode | null): CanvasDetailData {
   const detail = selectedNode?.detail;
+  const sourceTextOriginal = detail?.sourceTextOriginal || detail?.sourceTextZh;
+  const sourceTextCn = detail?.sourceTextCn;
+  const hasTranslatedSource = Boolean(
+    sourceTextOriginal &&
+      sourceTextCn &&
+      sourceTextOriginal.trim() &&
+      sourceTextCn.trim() &&
+      sourceTextOriginal.trim() !== sourceTextCn.trim() &&
+      !looksLikeChineseText(sourceTextOriginal),
+  );
+  const preferredMode = getDetailSourceLanguageMode();
   return {
     title: selectedNode ? getNodeDisplayTitle(selectedNode) : "",
-    sourceTextZh: detail?.sourceTextZh,
-    figures: detail?.figures || [],
+    sourceTextOriginal,
+    sourceTextCn,
+    sourceLanguageMode: hasTranslatedSource ? preferredMode : "original",
+    showSourceLanguageToggle: hasTranslatedSource,
+    canLocateSource: Boolean(selectedNode?.anchor?.attachmentItemID || selectedNode?.anchor?.zoteroItemID),
     visible: Boolean(selectedNode),
   };
 }

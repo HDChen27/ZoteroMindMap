@@ -37,8 +37,8 @@ export function buildLLMPrompt(
   const input = buildLLMSummaryInput(ir, metadata, prefs);
   const languageRule =
     prefs.language === "en"
-      ? "输出语言为英文。即使字段名为 root_summary_cn 和 summary_cn，字段值也必须使用英文。source_text 必须保留论文原文语言，不要翻译。"
-      : "输出语言为简体中文。root_summary_cn 和 summary_cn 必须使用简体中文。source_text 必须保留论文原文语言，不要翻译。";
+      ? "输出语言为英文。即使字段名为 root_summary_cn 和 summary_cn，字段值也必须使用英文。source_text 必须保留论文原文语言，不要翻译；若原文不是中文，source_text_cn 必须提供对应的简体中文翻译。"
+      : "输出语言为简体中文。root_summary_cn 和 summary_cn 必须使用简体中文。source_text 必须保留论文原文语言，不要翻译；若原文不是中文，source_text_cn 必须提供对应的简体中文翻译。";
 
   return [
     "你是一个严谨的学术论文结构化分析助手。你的任务是把输入论文解析为适合 Zotero 插件展示的结构化 JSON。",
@@ -85,6 +85,7 @@ export function buildLLMPrompt(
     "- title：节点标题，中文不超过 20 个字",
     "- summary_cn：中文或英文解释，用于右侧详情卡片",
     "- source_text：该节点对应的原文内容，必须来自论文",
+    "- source_text_cn：如果 source_text 不是中文，这里必须给出对应的简体中文翻译；如果 source_text 本身就是中文，可以省略或与 source_text 相同",
     "- source_section：原文所在章节，优先使用输入里已有章节标题",
     '- evidence_type：可选值为 "abstract"、"introduction"、"method"、"result"、"discussion"、"conclusion"、"figure_caption"、"review_analysis"、"outlook"',
     "- related_figures：与该节点相关的图片数组",
@@ -115,6 +116,7 @@ export function buildLLMPrompt(
     '          "title": "第三级节点标题",',
     '          "summary_cn": "该节点对应内容的解释",',
     '          "source_text": "论文原文依据",',
+    '          "source_text_cn": "原文不是中文时的简体中文翻译",',
     '          "source_section": "章节名",',
     '          "evidence_type": "abstract/introduction/method/result/discussion/conclusion/figure_caption/review_analysis/outlook",',
     '          "related_figures": [',
@@ -161,6 +163,7 @@ export function buildLLMRepairPrompt(
     "review 的二级节点必须固定为：主题、当前问题、展望。",
     "缺失的二级节点必须补成 children: []。",
     "第三级节点必须保留 title、summary_cn、source_text、source_section、evidence_type、related_figures、confidence。",
+    "如果 source_text 不是中文，必须补 source_text_cn。",
     "【论文正文开始】",
     buildPaperTextBlock(ir, metadata, prefs),
     "【论文正文结束】",

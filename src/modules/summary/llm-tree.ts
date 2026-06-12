@@ -21,7 +21,7 @@ import {
   type SupportedSectionId,
 } from "./llm-normalize";
 
-export const LLM_SUMMARY_PROMPT_VERSION = "llm-v7";
+export const LLM_SUMMARY_PROMPT_VERSION = "llm-v8";
 
 function normalizeInteger(value: string, fallback: number, min: number, max: number) {
   const parsed = Number.parseInt(value, 10);
@@ -231,7 +231,9 @@ function buildTypedCategoryNodes<T extends SupportedSectionId>(
         highlights: [point.summary.trim()],
         detail: {
           summaryCn: point.summary.trim(),
-          sourceTextZh: point.sourceTextZh.trim(),
+          sourceTextOriginal: point.sourceTextOriginal.trim(),
+          sourceTextCn: point.sourceTextCn?.trim(),
+          sourceTextZh: point.sourceTextCn?.trim() || point.sourceTextOriginal.trim(),
           sourceSection: resolvedSection?.title,
           evidenceType: point.evidenceType,
           confidence: point.confidence,

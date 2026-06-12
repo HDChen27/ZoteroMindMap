@@ -97,6 +97,7 @@ function buildResearchMindmapPayload(overrides: Record<string, unknown> = {}) {
             title: "新的界面设计策略并显著提升沉积均匀性和长期循环稳定性",
             summary_cn: "提出新的界面设计策略以提升锌负极稳定性。",
             source_text: "A new interfacial design strategy improves Zn anode stability.",
+            source_text_cn: "新的界面设计策略提升了锌负极稳定性。",
             source_section: "Results",
             evidence_type: "result",
             related_figures: [
@@ -129,6 +130,7 @@ function buildResearchMindmapPayload(overrides: Record<string, unknown> = {}) {
             title: "水热制备",
             summary_cn: "采用水热法制备样品并进行退火。",
             source_text: "The materials were prepared by a hydrothermal route and annealed.",
+            source_text_cn: "样品通过水热路线制备并进行退火。",
             source_section: "Methods",
             evidence_type: "method",
             related_figures: [],
@@ -155,6 +157,7 @@ function buildResearchMindmapPayload(overrides: Record<string, unknown> = {}) {
             title: "循环稳定性提升",
             summary_cn: "循环寿命和倍率性能显著提升。",
             source_text: "The cycle life and rate capability improved significantly.",
+            source_text_cn: "循环寿命和倍率性能显著提升。",
             source_section: "Conclusion",
             evidence_type: "conclusion",
             related_figures: [{ figure_id: "Figure 2", caption: "Electrochemical stability results.", reason: "性能结果" }],
@@ -263,6 +266,12 @@ describe("llm summary", () => {
     expect(tree.root.children[0].children[0].detail?.sourceSection).toBe("Results");
     expect(tree.root.children[0].children[0].detail?.evidenceType).toBe("result");
     expect(tree.root.children[0].children[0].detail?.confidence).toBe(0.93);
+    expect(tree.root.children[0].children[0].detail?.sourceTextOriginal).toBe(
+      "A new interfacial design strategy improves Zn anode stability.",
+    );
+    expect(tree.root.children[0].children[0].detail?.sourceTextCn).toBe(
+      "新的界面设计策略提升了锌负极稳定性。",
+    );
     expect(tree.root.children[0].children[0].detail?.figures?.map((figure) => figure.id)).toEqual(["Figure 1"]);
     expect(tree.root.children[1].children.map((node) => node.title)).toEqual(["水热制备"]);
     expect(validateMindMapTree(tree)).toEqual([]);

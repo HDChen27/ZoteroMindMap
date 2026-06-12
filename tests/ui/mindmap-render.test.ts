@@ -250,11 +250,12 @@ describe("renderMindMapShell", () => {
                 title: "Leaf",
                 summary: "Detail",
                 detail: {
-                  sourceTextZh: "这是对应论文原文的中文翻译。",
-                  figures: [],
+                  sourceTextOriginal:
+                    "This is the original evidence sentence from the paper.",
+                  sourceTextCn: "这是对应论文原文的中文翻译。",
                 },
                 children: [],
-                anchor: { zoteroItemID: 1 },
+                anchor: { zoteroItemID: 1, attachmentItemID: 2, pageStart: 5 },
               },
             ],
             anchor: { zoteroItemID: 1 },
@@ -269,7 +270,9 @@ describe("renderMindMapShell", () => {
 
     expect(detailHtml).toContain('class="zmm-node-detail-panel zmm-canvas-detail"');
     expect(detailHtml).toContain("原文内容");
-    expect(detailHtml).toContain("关联图像");
+    expect(detailHtml).toContain("定位到原文");
+    expect(detailHtml).toContain("原文");
+    expect(detailHtml).toContain("中文");
     expect(detailHtml).toContain("这是对应论文原文的中文翻译。");
     expect(detailHtml).not.toContain("节点信息");
     expect(detailHtml).not.toContain("备注");
