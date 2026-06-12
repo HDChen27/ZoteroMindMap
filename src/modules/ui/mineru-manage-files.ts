@@ -1,8 +1,8 @@
 import { getMinerUAPIKey, isMinerUEnabled } from "../prefs";
-import { clearAllMindMapCache, repairAllMindMapCache } from "../mineru/cache-admin";
-import { getMindMapCachePath, readMindMapCache, writeMindMapCache } from "../mineru/cache";
 import { createMinerUClient } from "../mineru/client";
-import { buildMindMapForResolvedAttachment } from "../mineru/orchestrator";
+import { clearAllCaches, repairAllCaches } from "../mineru/cache-maintenance";
+import { hasParsedDocumentCache } from "../mineru/parsed-document-cache";
+import { parseAttachmentWithMinerU } from "../mineru/parse-service";
 import { appendManagerLog, formatManagerLogs } from "./mineru-debug-log";
 import {
   createManagerContextMenu,
@@ -90,12 +90,10 @@ async function refresh(window: Window) {
     const chunk = state.rows.slice(i, i + chunkSize);
     await Promise.all(
       chunk.map(async (row) => {
-        row.hasCache = await IOUtils.exists(
-          getMindMapCachePath({
+        row.hasCache = await hasParsedDocumentCache({
             zoteroItemID: row.itemID,
             attachmentItemID: row.attachmentItemID,
-          }),
-        );
+        });
       }),
     );
     state.done = Math.min(state.rows.length, i + chunk.length);
@@ -129,7 +127,7 @@ async function parseOne(window: Window, row: ManagerRow) {
     window,
     `开始解析：item=${row.itemID} attachment=${row.attachmentItemID} title=${row.title}`,
   );
-  await buildMindMapForResolvedAttachment(
+  await parseAttachmentWithMinerU(
     {
       zoteroItemID: row.itemID,
       attachmentItemID: row.attachmentItemID,
@@ -137,9 +135,7 @@ async function parseOne(window: Window, row: ManagerRow) {
       attachmentTitle: row.attachmentTitle,
     },
     {
-      readAttachmentCache: readMindMapCache,
-      writeAttachmentCache: writeMindMapCache,
-      writeItemCache: writeMindMapCache,
+      readBinaryFile: async (filePath: string) => IOUtils.read(filePath),
       parsePDFWithMinerU: (pdfPath: string, onProgress) =>
         client.parsePDF(pdfPath, apiKey, onProgress),
       onProgress: (event) => {
@@ -149,9 +145,6 @@ async function parseOne(window: Window, row: ManagerRow) {
         );
         setManagerStatus(window, event.message);
       },
-    },
-    {
-      mirrorToItemCache: row.isPrimary,
     },
   );
 }
@@ -298,7 +291,7 @@ async function repair(window: Window) {
   setManagerButtonsDisabled(window, true);
   setManagerStatus(window, "正在修复缓存...");
   try {
-    const result = await repairAllMindMapCache();
+    const result = await repairAllCaches();
     await refresh(window);
     setManagerStatus(
       window,
@@ -319,7 +312,7 @@ async function clear(window: Window) {
   setManagerButtonsDisabled(window, true);
   setManagerStatus(window, "正在删除缓存...");
   try {
-    const result = await clearAllMindMapCache();
+    const result = await clearAllCaches();
     await refresh(window);
     setManagerStatus(window, `删除完成：${result.removed}/${result.total}`);
   } catch (error) {

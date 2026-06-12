@@ -1,0 +1,189 @@
+import { describe, expect, it, vi } from "vitest";
+
+import { MindMapPipelineError } from "../../src/modules/domain/pipeline-error";
+import type { MindMapTree } from "../../src/modules/domain/types";
+import type { ParsedDocument } from "../../src/modules/mineru/parsed-document-types";
+import { openMindMapFromParsedDocument } from "../../src/modules/summary/open-mindmap-service";
+
+function buildParsedDocument(): ParsedDocument {
+  return {
+    schemaVersion: "parsed-document-v1",
+    itemId: 10,
+    attachmentItemId: 101,
+    pdfPath: "paper.pdf",
+    pdfFileName: "paper.pdf",
+    markdown: "# Parsed Title\n\n## Abstract\n\nBody.\n",
+    sections: [
+      {
+        id: "section-1",
+        title: "Abstract",
+        level: 2,
+        sectionType: "abstract",
+      },
+    ],
+    blocks: [
+      {
+        id: "block-1",
+        sectionId: "section-1",
+        type: "paragraph",
+        text: "Body.",
+      },
+    ],
+    figures: [],
+    pages: [],
+    parsedAt: "2026-06-12T00:00:00.000Z",
+    sourceHash: "hash-1",
+  };
+}
+
+function buildTree(): MindMapTree {
+  return {
+    version: "1.0",
+    generatedAt: "2026-06-12T00:00:00.000Z",
+    source: {
+      zoteroItemID: 10,
+      attachmentItemID: 101,
+      summaryMode: "llm",
+      summaryLanguage: "zh-CN",
+      summaryPromptVersion: "llm-v8",
+      documentType: "research",
+      contentSource: "mineru-markdown",
+      markdownHash: "hash-1",
+      paperMeta: {
+        title: "Parsed Title",
+        authors: [],
+        keywords: [],
+        tags: [],
+      },
+    },
+    root: {
+      id: "paper-root",
+      type: "paper",
+      title: "Parsed Title",
+      children: [
+        {
+          id: "category-innovation",
+          type: "section",
+          title: "创新点",
+          children: [],
+        },
+        {
+          id: "category-method",
+          type: "section",
+          title: "实验方法",
+          children: [],
+        },
+        {
+          id: "category-conclusion",
+          type: "section",
+          title: "主要结论",
+          children: [],
+        },
+      ],
+      meta: {
+        generatedBy: "llm",
+      },
+    },
+  };
+}
+
+describe("openMindMapFromParsedDocument", () => {
+  it("throws when parsed document cache is missing and does not call llm", async () => {
+    const generateMindMap = vi.fn();
+
+    await expect(
+      openMindMapFromParsedDocument({
+        zoteroItemID: 10,
+        attachmentItemID: 101,
+        loadParsedDocument: vi.fn().mockResolvedValue(null),
+        loadMindMapCache: vi.fn(),
+        saveMindMapCache: vi.fn(),
+        generateMindMap,
+      }),
+    ).rejects.toMatchObject<Partial<MindMapPipelineError>>({
+      code: "PARSED_DOCUMENT_NOT_FOUND",
+    });
+
+    expect(generateMindMap).not.toHaveBeenCalled();
+  });
+
+  it("reuses valid llm mind map cache when parsed document exists", async () => {
+    const tree = buildTree();
+    const generateMindMap = vi.fn();
+
+    const result = await openMindMapFromParsedDocument({
+      zoteroItemID: 10,
+      attachmentItemID: 101,
+      loadParsedDocument: vi.fn().mockResolvedValue(buildParsedDocument()),
+      loadMindMapCache: vi.fn().mockResolvedValue(tree),
+      saveMindMapCache: vi.fn(),
+      generateMindMap,
+    });
+
+    expect(result).toBe(tree);
+    expect(generateMindMap).not.toHaveBeenCalled();
+  });
+
+  it("generates and saves mind map only after parsed document cache is available", async () => {
+    const tree = buildTree();
+    const saveMindMapCache = vi.fn();
+    const generateMindMap = vi.fn().mockResolvedValue(tree);
+
+    const result = await openMindMapFromParsedDocument({
+      zoteroItemID: 10,
+      attachmentItemID: 101,
+      loadParsedDocument: vi.fn().mockResolvedValue(buildParsedDocument()),
+      loadMindMapCache: vi.fn().mockResolvedValue(null),
+      saveMindMapCache,
+      generateMindMap,
+    });
+
+    expect(result).toBe(tree);
+    expect(generateMindMap).toHaveBeenCalledTimes(1);
+    expect(saveMindMapCache).toHaveBeenCalledWith(tree);
+  });
+
+  it("regenerates when cached mind map source hash is stale", async () => {
+    const cachedTree = buildTree();
+    const freshTree = buildTree();
+    freshTree.generatedAt = "2026-06-12T00:01:00.000Z";
+    const generateMindMap = vi.fn().mockResolvedValue(freshTree);
+    const saveMindMapCache = vi.fn();
+
+    const result = await openMindMapFromParsedDocument({
+      zoteroItemID: 10,
+      attachmentItemID: 101,
+      loadParsedDocument: vi.fn().mockResolvedValue(buildParsedDocument()),
+      loadMindMapCache: vi.fn().mockResolvedValue({
+        ...cachedTree,
+        source: {
+          ...cachedTree.source,
+          markdownHash: "stale-hash",
+        },
+      }),
+      saveMindMapCache,
+      generateMindMap,
+    });
+
+    expect(result).toBe(freshTree);
+    expect(generateMindMap).toHaveBeenCalledTimes(1);
+    expect(saveMindMapCache).toHaveBeenCalledWith(freshTree);
+  });
+
+  it("accepts compatible legacy tree cache when hash and prompt version still match", async () => {
+    const tree = buildTree();
+    const generateMindMap = vi.fn();
+
+    const result = await openMindMapFromParsedDocument({
+      zoteroItemID: 10,
+      attachmentItemID: 101,
+      loadParsedDocument: vi.fn().mockResolvedValue(buildParsedDocument()),
+      loadMindMapCache: vi.fn().mockResolvedValue(tree),
+      saveMindMapCache: vi.fn(),
+      generateMindMap,
+    });
+
+    expect(result).toBe(tree);
+    expect(generateMindMap).not.toHaveBeenCalled();
+  });
+});
