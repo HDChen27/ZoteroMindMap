@@ -21,7 +21,8 @@ export interface LLMSummaryPoint {
   title: string;
   shortTitle?: string;
   summary: string;
-  sourceTextZh: string;
+  sourceTextOriginal: string;
+  sourceTextCn?: string;
   sourceSection?: string;
   sourceSectionId?: string;
   evidenceType?: LLMEvidenceType;
@@ -127,7 +128,7 @@ export function normalizeRelatedFigures(value: unknown) {
 
 export function isLowValuePoint(point: LLMSummaryPoint) {
   const title = point.title.trim();
-  const combined = `${title} ${point.summary} ${point.sourceTextZh}`.toLowerCase();
+  const combined = `${title} ${point.summary} ${point.sourceTextOriginal} ${point.sourceTextCn || ""}`.toLowerCase();
   if (!title) {
     return true;
   }

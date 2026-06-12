@@ -380,8 +380,15 @@ export function renderCanvasStyles(): string {
       margin-top: 24px;
     }
 
-    .zmm-canvas-detail-section-title {
+    .zmm-canvas-detail-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
       margin-bottom: 8px;
+    }
+
+    .zmm-canvas-detail-section-title {
       color: #334155;
       font-size: 13px;
       font-weight: 700;
@@ -393,41 +400,52 @@ export function renderCanvasStyles(): string {
       line-height: 1.8;
     }
 
-    .zmm-canvas-detail-gallery {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
+    .zmm-canvas-detail-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px;
+      border: 1px solid #e2e8f0;
+      border-radius: 999px;
+      background: #f8fafc;
     }
 
-    .zmm-canvas-detail-figure,
-    .zmm-canvas-detail-gallery-empty {
-      border: 1px solid #e2e8f0;
-      border-radius: 12px;
-      background: #f8fafc;
-      padding: 8px;
+    .zmm-canvas-detail-toggle-item {
+      padding: 6px 12px;
+      border: none;
+      border-radius: 999px;
+      background: transparent;
+      color: #64748b;
+      font-size: 12px;
+      font-weight: 700;
       cursor: pointer;
     }
 
-    .zmm-canvas-detail-gallery-thumb,
-    .zmm-canvas-detail-figure-image {
-      display: block;
-      width: 100%;
-      height: 90px;
-      border-radius: 8px;
-      background: linear-gradient(135deg, #dbeafe 0%, #eef2ff 100%);
-      border: 1px solid #dbe3ee;
-      object-fit: cover;
+    .zmm-canvas-detail-toggle-item[data-active="true"] {
+      background: #ffffff;
+      color: #2563eb;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
     }
 
-    .zmm-canvas-detail-figure-caption,
-    .zmm-canvas-detail-gallery-empty {
+    .zmm-canvas-detail-source-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 40px;
+      padding: 0 16px;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .zmm-canvas-detail-source-empty {
       color: #64748b;
-      font-size: 12px;
-      line-height: 1.4;
-    }
-
-    .zmm-canvas-detail-figure-caption {
-      margin-top: 6px;
+      font-size: 13px;
+      line-height: 1.5;
     }
   `;
 }

@@ -6,6 +6,7 @@ export const PREFS = {
   mineruAPIKey: `${PREFS_PREFIX}.mineru.apiKey`,
   mineruEnabled: `${PREFS_PREFIX}.mineru.enabled`,
   mindMapDebugLogging: `${PREFS_PREFIX}.mindmap.debugLogging`,
+  detailSourceLanguageMode: `${PREFS_PREFIX}.mindmap.detailSourceLanguageMode`,
   summaryAPIKey: `${PREFS_PREFIX}.summary.apiKey`,
   summaryAPIUrl: `${PREFS_PREFIX}.summary.baseUrl`,
   summaryModel: `${PREFS_PREFIX}.summary.model`,
@@ -18,6 +19,7 @@ export const PREFS = {
 } as const;
 
 export type SummaryLanguage = "zh-CN" | "en";
+export type DetailSourceLanguageMode = "original" | "zh";
 
 export interface SummaryPrefsState {
   apiKey: string;
@@ -45,6 +47,10 @@ const SUMMARY_DEFAULTS = {
   maxEvidencePerCategory: "5",
 };
 
+function hasZoteroPrefs() {
+  return typeof Zotero !== "undefined" && Boolean(Zotero.Prefs);
+}
+
 export function getMinerUAPIKey(): string {
   return String(Zotero.Prefs.get(PREFS.mineruAPIKey, true) || "");
 }
@@ -69,6 +75,21 @@ export function setMinerUEnabled(value: boolean) {
 
 export function setMindMapDebugLoggingEnabled(value: boolean) {
   return Zotero.Prefs.set(PREFS.mindMapDebugLogging, value, true);
+}
+
+export function getDetailSourceLanguageMode(): DetailSourceLanguageMode {
+  if (!hasZoteroPrefs()) {
+    return "zh";
+  }
+  const value = String(Zotero.Prefs.get(PREFS.detailSourceLanguageMode, true) || "zh");
+  return value === "original" ? "original" : "zh";
+}
+
+export function setDetailSourceLanguageMode(mode: DetailSourceLanguageMode) {
+  if (!hasZoteroPrefs()) {
+    return;
+  }
+  return Zotero.Prefs.set(PREFS.detailSourceLanguageMode, mode, true);
 }
 
 function getStringPref(key: string, fallback: string) {

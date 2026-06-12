@@ -63,6 +63,8 @@ export interface MindMapNode {
   detail?: {
     summaryCn?: string;
     sourceTextZh?: string;
+    sourceTextOriginal?: string;
+    sourceTextCn?: string;
     sourceSection?: string;
     evidenceType?:
       | "abstract"

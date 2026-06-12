@@ -1,4 +1,5 @@
 import type { MindMapTree } from "../domain/types";
+import { setDetailSourceLanguageMode, type DetailSourceLanguageMode } from "../prefs";
 import { panViewportBy, zoomViewportAt } from "./canvas/canvas-controls";
 import { renderMindMapLoadingShell } from "./mindmap-loading-render";
 import { renderMindMapShell } from "./mindmap-render";
@@ -148,13 +149,7 @@ export function createMindMapWindowController(options: {
     if (state.loading.showDebug) {
       appendLog(`选中节点：${nodeId}`);
       if (nextNodeDetailOpen) {
-        const figureCount = node.detail?.figures?.length || 0;
-        appendLog(
-          figureCount
-            ? `节点关联图像：${figureCount} 张`
-            : node.detail?.figureDebug ||
-                "FIGURE_DATA_MISSING: 节点未命中 figures 数据，详情面板将显示“暂无关联图像”",
-        );
+        appendLog("节点详情已打开");
       }
     }
     render();
@@ -235,16 +230,22 @@ export function createMindMapWindowController(options: {
           });
           return;
         }
-        if (action === "open-node-figure") {
-          const figurePageValue = element?.getAttribute("data-figure-page");
-          const figurePage = figurePageValue ? Number(figurePageValue) : undefined;
+        if (action === "toggle-source-language") {
+          const nextMode = element?.getAttribute("data-source-language-mode");
+          if (nextMode === "original" || nextMode === "zh") {
+            setDetailSourceLanguageMode(nextMode as DetailSourceLanguageMode);
+            rerenderTree();
+          }
+          return;
+        }
+        if (action === "open-node-source") {
           const selectedNode = getSelectedMindMapNode();
           const anchor = selectedNode?.anchor;
           if (anchor) {
             await openAttachmentOrSelectItem({
               zoteroItemID: anchor.zoteroItemID,
               attachmentItemID: anchor.attachmentItemID,
-              page: Number.isFinite(figurePage) ? figurePage : anchor.pageStart,
+              page: anchor.pageStart,
             });
           }
           return;

@@ -8,6 +8,8 @@ const EXPECTED_CATEGORY_TITLES = {
 function leafHasDetail(node: MindMapNode) {
   return Boolean(
     node.summary?.trim() ||
+      node.detail?.sourceTextOriginal?.trim() ||
+      node.detail?.sourceTextCn?.trim() ||
       node.detail?.sourceTextZh?.trim() ||
       node.highlights?.some((item) => item.trim()),
   );
@@ -58,7 +60,7 @@ export function validateMindMapTree(tree: MindMapTree) {
         issues.push(`leaf ${leaf.id} 缺少 title/shortTitle`);
       }
       if (!leafHasDetail(leaf)) {
-        issues.push(`leaf ${leaf.title || leaf.id} 缺少 detail/sourceTextZh/summary`);
+        issues.push(`leaf ${leaf.title || leaf.id} 缺少 detail/sourceText/summary`);
       }
     });
   });

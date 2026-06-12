@@ -30,6 +30,10 @@ export interface LLMSummaryPayload {
 
 type SectionValue = unknown;
 
+function looksLikeChineseText(value: string) {
+  return /[\u3400-\u9fff]/u.test(value);
+}
+
 const ZH_ALIASES: Record<SupportedSectionId, string[]> = {
   innovation: ["创新点"],
   method: ["实验方法", "主要方法"],
@@ -97,7 +101,8 @@ function coercePoint(point: unknown, categoryTitle: string): LLMSummaryPoint | n
       title: truncateTitle(summary),
       shortTitle: truncateTitle(summary, 20),
       summary,
-      sourceTextZh: summary,
+      sourceTextOriginal: summary,
+      sourceTextCn: looksLikeChineseText(summary) ? summary : undefined,
       relatedFigures: [],
     };
   }
@@ -122,9 +127,17 @@ function coercePoint(point: unknown, categoryTitle: string): LLMSummaryPoint | n
     normalizeString(record.detail) ||
     normalizeString(record.description) ||
     normalizeString(record.statement);
-  const sourceTextZh =
+  const sourceTextOriginal =
     normalizeString(record.source_text) ||
+    normalizeString(record.source_text_original) ||
+    normalizeString(record.sourceTextOriginal) ||
+    normalizeString(record.source_text_en) ||
+    normalizeString(record.sourceTextEn) ||
     normalizeString(record.sourceTextZh) ||
+    normalizeString(record.sourceText);
+  const sourceTextCn =
+    normalizeString(record.source_text_cn) ||
+    normalizeString(record.sourceTextCn) ||
     normalizeString(record.source_text_zh) ||
     normalizeString(record.evidenceZh) ||
     normalizeString(record.quoteZh);
@@ -140,10 +153,13 @@ function coercePoint(point: unknown, categoryTitle: string): LLMSummaryPoint | n
     normalizeString(record.source_section_id) ||
     normalizeString(record.sectionId);
 
-  const rawTitle = title || truncateTitle(summary || sourceTextZh || categoryTitle);
+  const rawTitle = title || truncateTitle(summary || sourceTextOriginal || sourceTextCn || categoryTitle);
   const normalizedTitle = clampPointTitle(rawTitle);
-  const normalizedSummary = summary || sourceTextZh || normalizedTitle;
-  const normalizedSourceText = sourceTextZh || summary || normalizedTitle;
+  const normalizedSummary = summary || sourceTextCn || sourceTextOriginal || normalizedTitle;
+  const normalizedSourceTextOriginal = sourceTextOriginal || sourceTextCn || summary || normalizedTitle;
+  const normalizedSourceTextCn =
+    sourceTextCn ||
+    (looksLikeChineseText(normalizedSourceTextOriginal) ? normalizedSourceTextOriginal : undefined);
   if (!normalizedTitle || !normalizedSummary) {
     return null;
   }
@@ -152,7 +168,8 @@ function coercePoint(point: unknown, categoryTitle: string): LLMSummaryPoint | n
     title: normalizedTitle,
     shortTitle: shortTitle || clampPointTitle(normalizedTitle),
     summary: normalizedSummary,
-    sourceTextZh: normalizedSourceText,
+    sourceTextOriginal: normalizedSourceTextOriginal,
+    sourceTextCn: normalizedSourceTextCn,
     sourceSection: sourceSection || undefined,
     sourceSectionId: sourceSectionId || undefined,
     evidenceType: normalizeEvidenceType(record.evidence_type || record.evidenceType),
