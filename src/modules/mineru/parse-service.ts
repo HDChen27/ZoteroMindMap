@@ -14,6 +14,7 @@ interface ParseDeps {
   ) => Promise<{ markdownText: string; taskId?: string }>;
   saveParsedDocument?: (document: ParsedDocument) => Promise<void>;
   onProgress?: (event: { message: string; progress: number }) => void;
+  onMetric?: (name: "mineruParseMs", value: number) => void;
 }
 
 function bytesToHex(bytes: Uint8Array) {
@@ -111,10 +112,12 @@ export async function parseAttachmentWithMinerU(
     );
   }
 
+  const mineruStartedAt = Date.now();
   const parsed = await deps.parsePDFWithMinerU(
     attachment.pdfPath,
     deps.onProgress,
   );
+  deps.onMetric?.("mineruParseMs", Math.max(0, Date.now() - mineruStartedAt));
   const markdown = ensureNonEmptyMarkdown(parsed.markdownText);
   deps.onProgress?.({
     message: "正在整理文章结构",
