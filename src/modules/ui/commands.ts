@@ -67,6 +67,28 @@ function getElapsedMs(startMs: number) {
   return Math.max(0, Date.now() - startMs);
 }
 
+function logOpenMindMapDiagnostic(
+  controller: ReturnType<typeof createMindMapWindowController>,
+  event: {
+    stage: "parsed-document" | "mindmap-cache";
+    status: "hit" | "miss" | "invalid" | "stale";
+    code?: string;
+    detail: string;
+  },
+) {
+  controller.log(
+    [
+      "缓存诊断：",
+      `stage=${event.stage}`,
+      `status=${event.status}`,
+      event.code ? `code=${event.code}` : "",
+      `detail=${event.detail}`,
+    ]
+      .filter(Boolean)
+      .join(" "),
+  );
+}
+
 function logAttachmentSelection(
   controller: ReturnType<typeof createMindMapWindowController>,
   itemID: number,
@@ -166,6 +188,9 @@ async function openMindMapWithCache(
       zoteroItemID,
       attachmentItemID,
       loadParsedDocument: async () => parsedDocument,
+      onDiagnostic: (event) => {
+        logOpenMindMapDiagnostic(controller, event);
+      },
       loadMindMapCache: async () =>
         loadMindMapCache({
           zoteroItemID,
@@ -184,6 +209,11 @@ async function openMindMapWithCache(
           document,
           getSummaryPrefs(),
           getPaperMetadata(document.itemId),
+          {
+            onMetric: (name, value) => {
+              controller.log(`生成导图：${name}=${value}`);
+            },
+          },
         );
         controller.log("写入缓存：正在写入思维导图缓存");
         controller.showLoading({

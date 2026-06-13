@@ -379,4 +379,129 @@ describe("openMindMapForItem", () => {
       secondLogs.some((message) => message.includes("复用进行中的条目任务")),
     ).toBe(true);
   });
+
+  it("forwards cache diagnostics and llm metrics into the open logs", async () => {
+    const controller = {
+      log: vi.fn(),
+      showLoading: vi.fn(),
+      showTree: vi.fn(),
+      showError: vi.fn(),
+    };
+    const resolvePrimaryItemPDF = vi.fn().mockResolvedValue({
+      attachment: {
+        zoteroItemID: 30,
+        attachmentItemID: 302,
+        pdfPath: "E:/full-text.pdf",
+        attachmentTitle: "Full Text PDF",
+      },
+      otherAttachmentCount: 0,
+      reason: "single readable pdf",
+      ignoredAttachments: [],
+    });
+    const openMindMapFromParsedDocument = vi.fn().mockImplementation(
+      async (deps) => {
+        deps.onDiagnostic?.({
+          stage: "mindmap-cache",
+          status: "invalid",
+          code: "MINDMAP_CACHE_INCOMPLETE",
+          detail: "tree has no leaf nodes",
+        });
+        const parsedDocument = await deps.loadParsedDocument();
+        return deps.generateMindMap(parsedDocument);
+      },
+    );
+    const generateMindMapFromParsedDocument = vi.fn().mockImplementation(
+      async (_document, _prefs, _metadata, telemetry) => {
+        telemetry?.onMetric?.("promptBuildMs", 12);
+        telemetry?.onMetric?.("llmRequestMs", 48);
+        return buildTree();
+      },
+    );
+
+    vi.doMock("../../src/modules/prefs", () => ({
+      isMindMapDebugLoggingEnabled: () => false,
+      getSummaryPrefs: () => ({
+        apiUrl: "https://api.example.com/v1",
+        model: "gpt-4.1",
+      }),
+    }));
+    vi.doMock("../../src/modules/summary/mindmap-cache", () => ({
+      clearMindMapCacheEntry: vi.fn(),
+      loadMindMapCache: vi.fn().mockResolvedValue(null),
+      saveMindMapCache: vi.fn().mockResolvedValue(undefined),
+    }));
+    vi.doMock("../../src/modules/mineru/parsed-document-cache", () => ({
+      loadParsedDocumentCache: vi.fn().mockResolvedValue({
+        itemId: 30,
+        attachmentItemId: 302,
+        sourceHash: "hash-1",
+      }),
+    }));
+    vi.doMock("../../src/modules/summary/open-mindmap-service", () => ({
+      openMindMapFromParsedDocument,
+    }));
+    vi.doMock("../../src/modules/summary/generate-mindmap-service", () => ({
+      generateMindMapFromParsedDocument,
+    }));
+    vi.doMock("../../src/modules/domain/pipeline-error", async () => {
+      const actual = await vi.importActual<
+        typeof import("../../src/modules/domain/pipeline-error")
+      >("../../src/modules/domain/pipeline-error");
+      return actual;
+    });
+    vi.doMock("../../src/modules/zotero/item-resolver", () => ({
+      resolvePrimaryItemPDF,
+      resolveItemPDF: vi.fn(),
+    }));
+    vi.doMock("../../src/modules/zotero/paper-metadata", () => ({
+      getPaperMetadata: vi.fn().mockReturnValue({
+        title: "Paper A",
+        authors: [],
+        keywords: [],
+        tags: [],
+      }),
+    }));
+    vi.doMock("../../src/modules/ui/mindmap-view", () => ({
+      createMindMapWindowController: vi.fn().mockReturnValue(controller),
+    }));
+
+    vi.stubGlobal("Zotero", {
+      Items: {
+        get: vi.fn().mockReturnValue({
+          getDisplayTitle: () => "Paper A",
+        }),
+      },
+    });
+    vi.stubGlobal("ztoolkit", {
+      log: vi.fn(),
+      ProgressWindow: class {
+        createLine() {
+          return this;
+        }
+
+        show() {
+          return this;
+        }
+      },
+    });
+
+    const { openMindMapForItem } = await import("../../src/modules/ui/commands");
+
+    await openMindMapForItem(30);
+
+    const logs = controller.log.mock.calls.map(([message]) => String(message));
+    expect(
+      logs.some(
+        (message) =>
+          message.includes("stage=mindmap-cache") &&
+          message.includes("code=MINDMAP_CACHE_INCOMPLETE"),
+      ),
+    ).toBe(true);
+    expect(logs.some((message) => message.includes("promptBuildMs=12"))).toBe(
+      true,
+    );
+    expect(logs.some((message) => message.includes("llmRequestMs=48"))).toBe(
+      true,
+    );
+  });
 });

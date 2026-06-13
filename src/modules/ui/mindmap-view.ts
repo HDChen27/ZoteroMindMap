@@ -124,8 +124,16 @@ export function createMindMapWindowController(options: {
       setNodeDetailOpen(false);
       setMinimapMenuOpen(false);
       setMindMapToolMode("select");
+      const layoutStartedAt = Date.now();
       setViewportForTree(tree);
+      const layoutMs = Math.max(0, Date.now() - layoutStartedAt);
+      const renderStartedAt = Date.now();
       render();
+      const renderMs = Math.max(0, Date.now() - renderStartedAt);
+      appendLog(`渲染视图：layoutMs=${layoutMs} renderMs=${renderMs}`);
+      if (state.loading.showDebug) {
+        render();
+      }
     },
     showError(message) {
       state.mode = "loading";

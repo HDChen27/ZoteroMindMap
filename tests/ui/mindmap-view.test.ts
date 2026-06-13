@@ -51,4 +51,94 @@ describe("mindmap-view", () => {
       }),
     );
   });
+
+  it("logs layoutMs and renderMs when the tree is displayed", async () => {
+    const log = vi.fn();
+    const root = {
+      innerHTML: "",
+      dataset: {},
+      querySelector: vi.fn().mockReturnValue(null),
+      querySelectorAll: vi.fn().mockReturnValue([]),
+      addEventListener: vi.fn(),
+    };
+
+    class FakeDialog {
+      window = {
+        document: {
+          getElementById: () => root,
+        },
+      };
+
+      private dialogData: Record<string, () => void> = {};
+
+      addCell() {
+        return this;
+      }
+
+      setDialogData(data: Record<string, () => void>) {
+        this.dialogData = data;
+        return this;
+      }
+
+      open() {
+        this.dialogData.loadCallback?.();
+      }
+    }
+
+    vi.stubGlobal("ztoolkit", {
+      Dialog: FakeDialog,
+      log,
+    });
+    vi.spyOn(Date, "now")
+      .mockImplementationOnce(() => 1000)
+      .mockImplementationOnce(() => 1008)
+      .mockImplementationOnce(() => 1008)
+      .mockImplementationOnce(() => 1016);
+
+    const { createMindMapWindowController } = await import(
+      "../../src/modules/ui/mindmap-view"
+    );
+
+    const controller = createMindMapWindowController({
+      title: "Paper A",
+      showDebug: true,
+    });
+    controller.showTree({
+      version: "1.0",
+      generatedAt: "2026-06-13T00:00:00.000Z",
+      source: {
+        zoteroItemID: 1,
+        attachmentItemID: 2,
+        summaryMode: "llm",
+        summaryLanguage: "zh-CN",
+        summaryPromptVersion: "llm-v9",
+        summaryModel: "gpt-4.1",
+        documentType: "research",
+        contentSource: "mineru-markdown",
+        paperMeta: {
+          title: "Paper A",
+          authors: [],
+          keywords: [],
+          tags: [],
+        },
+      },
+      root: {
+        id: "paper-root",
+        type: "paper",
+        title: "Paper A",
+        children: [],
+        meta: {
+          generatedBy: "llm",
+        },
+      },
+    });
+
+    expect(
+      log.mock.calls.some(
+        ([scope, message]) =>
+          scope === "ZoteroMindMap" &&
+          String(message).includes("layoutMs=8 renderMs=8"),
+      ),
+    ).toBe(true);
+  });
 });

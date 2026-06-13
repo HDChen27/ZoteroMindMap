@@ -1,6 +1,7 @@
 import type { MindMapTree, PaperIR } from "../domain/types";
 import { MindMapPipelineError } from "../domain/pipeline-error";
 import type { SummaryPrefsState } from "../prefs";
+import type { LLMBuildTelemetry } from "./llm-observability";
 import { buildLLMMindMapTree, shouldUseLLMSummary } from "./llm-tree";
 import type { ParsedDocument } from "../mineru/parsed-document-types";
 import type { PaperMetadata } from "../zotero/paper-metadata";
@@ -27,6 +28,7 @@ export async function generateMindMapFromParsedDocument(
   parsedDocument: ParsedDocument,
   prefs: SummaryPrefsState,
   metadata?: PaperMetadata | null,
+  telemetry?: LLMBuildTelemetry,
 ): Promise<MindMapTree> {
   if (!shouldUseLLMSummary(prefs)) {
     throw new MindMapPipelineError(
@@ -44,6 +46,7 @@ export async function generateMindMapFromParsedDocument(
     },
     metadata || buildFallbackMetadata(parsedDocument),
     prefs,
+    telemetry,
   );
 
   tree.source = {

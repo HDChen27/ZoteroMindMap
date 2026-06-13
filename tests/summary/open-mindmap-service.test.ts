@@ -222,4 +222,93 @@ describe("openMindMapFromParsedDocument", () => {
     expect(result).toBe(freshTree);
     expect(generateMindMap).toHaveBeenCalledTimes(1);
   });
+
+  it("throws PARSE_CACHE_INVALID when parsed document cache is structurally invalid", async () => {
+    const generateMindMap = vi.fn();
+    const invalidDocument = {
+      ...buildParsedDocument(),
+      sourceHash: "",
+    };
+
+    await expect(
+      openMindMapFromParsedDocument({
+        zoteroItemID: 10,
+        attachmentItemID: 101,
+        loadParsedDocument: vi.fn().mockResolvedValue(invalidDocument),
+        loadMindMapCache: vi.fn(),
+        saveMindMapCache: vi.fn(),
+        generateMindMap,
+      }),
+    ).rejects.toMatchObject<Partial<MindMapPipelineError>>({
+      code: "PARSE_CACHE_INVALID",
+    });
+
+    expect(generateMindMap).not.toHaveBeenCalled();
+  });
+
+  it("reports incomplete llm cache before regenerating from parsed markdown", async () => {
+    const diagnostics: Array<Record<string, string>> = [];
+    const cachedTree = buildTree();
+    cachedTree.root.children.forEach((category) => {
+      category.children = [];
+    });
+    const freshTree = buildTree();
+    const generateMindMap = vi.fn().mockResolvedValue(freshTree);
+
+    const result = await openMindMapFromParsedDocument({
+      zoteroItemID: 10,
+      attachmentItemID: 101,
+      loadParsedDocument: vi.fn().mockResolvedValue(buildParsedDocument()),
+      loadMindMapCache: vi.fn().mockResolvedValue(cachedTree),
+      saveMindMapCache: vi.fn(),
+      generateMindMap,
+      onDiagnostic: (event) => {
+        diagnostics.push(event as Record<string, string>);
+      },
+    });
+
+    expect(result).toBe(freshTree);
+    expect(generateMindMap).toHaveBeenCalledTimes(1);
+    expect(diagnostics).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          stage: "mindmap-cache",
+          status: "invalid",
+          code: "MINDMAP_CACHE_INCOMPLETE",
+        }),
+      ]),
+    );
+  });
+
+  it("rejects old rule-mode tree caches and rebuilds llm output", async () => {
+    const diagnostics: Array<Record<string, string>> = [];
+    const cachedTree = buildTree();
+    cachedTree.source.summaryMode = "rule";
+    const freshTree = buildTree();
+    const generateMindMap = vi.fn().mockResolvedValue(freshTree);
+
+    const result = await openMindMapFromParsedDocument({
+      zoteroItemID: 10,
+      attachmentItemID: 101,
+      loadParsedDocument: vi.fn().mockResolvedValue(buildParsedDocument()),
+      loadMindMapCache: vi.fn().mockResolvedValue(cachedTree),
+      saveMindMapCache: vi.fn(),
+      generateMindMap,
+      onDiagnostic: (event) => {
+        diagnostics.push(event as Record<string, string>);
+      },
+    });
+
+    expect(result).toBe(freshTree);
+    expect(generateMindMap).toHaveBeenCalledTimes(1);
+    expect(diagnostics).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          stage: "mindmap-cache",
+          status: "invalid",
+          detail: expect.stringContaining("summaryMode=rule"),
+        }),
+      ]),
+    );
+  });
 });
