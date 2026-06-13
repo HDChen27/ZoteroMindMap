@@ -63,6 +63,53 @@ function resolveSectionReference(
   return ir.sections.find((section) => normalizeSectionKey(section.title) === normalizedTitle);
 }
 
+function normalizeAnchorText(text?: string) {
+  return (text || "")
+    .toLowerCase()
+    .replace(/[^0-9a-z\u3400-\u9fff]+/giu, "")
+    .trim();
+}
+
+function resolveLeafAnchor(
+  ir: PaperIR,
+  source: { zoteroItemID: number; attachmentItemID?: number },
+  options: {
+    sectionId?: string;
+    sourceTextOriginal?: string;
+    sourceTextCn?: string;
+  },
+) {
+  const sectionBlocks = options.sectionId
+    ? ir.blocks.filter((block) => block.sectionId === options.sectionId && block.text.trim())
+    : [];
+  const textBlocks = sectionBlocks.filter((block) => block.type !== "figure");
+  const normalizedNeedles = [
+    normalizeAnchorText(options.sourceTextOriginal),
+    normalizeAnchorText(options.sourceTextCn),
+  ].filter((value) => value.length >= 12);
+
+  const matchedBlock = textBlocks.find((block) => {
+    const haystack = normalizeAnchorText(block.text);
+    return normalizedNeedles.some((needle) =>
+      haystack.includes(needle) || needle.includes(haystack),
+    );
+  });
+  const pageBlock = matchedBlock || sectionBlocks.find((block) => Number.isFinite(block.page));
+  const page =
+    pageBlock && typeof pageBlock.page === "number" && Number.isFinite(pageBlock.page)
+      ? pageBlock.page
+      : undefined;
+
+  return {
+    zoteroItemID: source.zoteroItemID,
+    attachmentItemID: source.attachmentItemID,
+    markdownSectionId: options.sectionId,
+    sourceBlockId: matchedBlock?.id,
+    pageStart: page,
+    pageEnd: page,
+  };
+}
+
 function buildCategoryNodes(
   ir: PaperIR,
   payload: LLMSummaryPayload,
@@ -105,6 +152,11 @@ function buildTypedCategoryNodes<T extends SupportedSectionId>(
       );
       const figureData = buildExplicitFigureData(ir, point.relatedFigures);
       const anchorSectionId = resolvedSection?.id || point.sourceSectionId || undefined;
+      const anchor = resolveLeafAnchor(ir, source, {
+        sectionId: anchorSectionId,
+        sourceTextOriginal: point.sourceTextOriginal,
+        sourceTextCn: point.sourceTextCn,
+      });
       return {
         id: `llm-${id}-${pointIndex}`,
         type: "insight",
@@ -124,11 +176,7 @@ function buildTypedCategoryNodes<T extends SupportedSectionId>(
           figures: figureData.figures,
         },
         children: [],
-        anchor: {
-          zoteroItemID: source.zoteroItemID,
-          attachmentItemID: source.attachmentItemID,
-          markdownSectionId: anchorSectionId,
-        },
+        anchor,
         meta: { generatedBy: "llm", importance: pointIndex === 0 ? 1 : 2 },
       };
     });
@@ -207,7 +255,7 @@ export async function buildLLMMindMapTree(
             metadata,
             prefs,
           ),
-          false,
+          true,
           4096,
         ),
       );
@@ -273,7 +321,7 @@ export async function buildLLMMindMapTree(
           metadata,
           prefs,
         ),
-        false,
+        true,
       ),
     );
     payload = metrics.measureSync("normalizeMs", () =>

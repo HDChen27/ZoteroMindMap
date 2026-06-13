@@ -23,9 +23,10 @@ const ir = {
     { id: "s5", title: "Conclusion", level: 1, sectionType: "conclusion" as const },
   ],
   blocks: [
-    { id: "b1", sectionId: "s1", type: "paragraph" as const, text: "We propose a new strategy for stable Zn anodes." },
-    { id: "b2", sectionId: "s3", type: "paragraph" as const, text: "The materials were prepared by a hydrothermal route and annealed before testing." },
-    { id: "b3", sectionId: "s4", type: "paragraph" as const, text: "The cycle life and rate capability improved significantly." },
+    { id: "b1", sectionId: "s1", type: "paragraph" as const, text: "We propose a new strategy for stable Zn anodes.", page: 1 },
+    { id: "b2", sectionId: "s3", type: "paragraph" as const, text: "The materials were prepared by a hydrothermal route and annealed before testing.", page: 3 },
+    { id: "b3", sectionId: "s4", type: "paragraph" as const, text: "A new interfacial design strategy improves Zn anode stability and guides uniform deposition.", page: 4 },
+    { id: "b4", sectionId: "s5", type: "paragraph" as const, text: "The cycle life and rate capability improved significantly.", page: 5 },
     {
       id: "f1",
       sectionId: "s4",
@@ -57,7 +58,7 @@ const summaryPrefs = {
   maxEvidencePerCategory: "5",
 };
 
-function stubFetchWith(...contents: string[]) {
+function stubFetchPayloads(...contents: unknown[]) {
   vi.stubGlobal(
     "fetch",
     vi.fn().mockImplementation(async () => ({
@@ -67,6 +68,10 @@ function stubFetchWith(...contents: string[]) {
       }),
     })),
   );
+}
+
+function stubFetchWith(...contents: string[]) {
+  stubFetchPayloads(...contents);
 }
 
 function buildMetadata(title = "Paper A") {
@@ -367,6 +372,36 @@ describe("llm summary", () => {
     expect(validateMindMapTree(tree)).toEqual([]);
   });
 
+  it("builds source anchors with page numbers from matched sections and blocks", async () => {
+    stubFetchWith(JSON.stringify(buildResearchMindmapPayload()));
+
+    const tree = await buildLLMMindMapTree(
+      ir,
+      { zoteroItemID: 18, attachmentItemID: 19 },
+      buildMetadata("Anchor Pages"),
+      summaryPrefs,
+    );
+
+    expect(tree.root.children[0].children[0].anchor).toMatchObject({
+      markdownSectionId: "s4",
+      sourceBlockId: "b3",
+      pageStart: 4,
+      pageEnd: 4,
+    });
+    expect(tree.root.children[1].children[0].anchor).toMatchObject({
+      markdownSectionId: "s3",
+      sourceBlockId: "b2",
+      pageStart: 3,
+      pageEnd: 3,
+    });
+    expect(tree.root.children[2].children[0].anchor).toMatchObject({
+      markdownSectionId: "s5",
+      sourceBlockId: "b4",
+      pageStart: 5,
+      pageEnd: 5,
+    });
+  });
+
   it("builds a research tree from root.children schema and keeps third-level leaves", async () => {
     stubFetchWith(JSON.stringify(buildRootSchemaPayload()));
 
@@ -442,6 +477,39 @@ describe("llm summary", () => {
     expect(validateMindMapTree(tree)).toEqual([]);
   });
 
+  it("repairs research trees when the conclusion category has no third-level nodes", async () => {
+    stubFetchWith(
+      JSON.stringify(
+        buildResearchMindmapPayload({
+          mindmap: [
+            {
+              level: 2,
+              title: "创新点",
+              children: buildResearchMindmapPayload().mindmap[0].children,
+            },
+            {
+              level: 2,
+              title: "实验方法",
+              children: buildResearchMindmapPayload().mindmap[1].children,
+            },
+            { level: 2, title: "主要结论", children: [] },
+          ],
+        }),
+      ),
+      JSON.stringify(buildRootSchemaPayload()),
+    );
+
+    const tree = await buildLLMMindMapTree(
+      ir,
+      { zoteroItemID: 16 },
+      buildMetadata("Missing Conclusion Leaves"),
+      summaryPrefs,
+    );
+
+    expect(tree.root.children.map((node) => node.children.length)).toEqual([2, 2, 2]);
+    expect(validateMindMapTree(tree)).toEqual([]);
+  });
+
   it("fails with LLM_TREE_INCOMPLETE when repair still has no leaf nodes", async () => {
     stubFetchWith(
       JSON.stringify(
@@ -473,6 +541,39 @@ describe("llm summary", () => {
       ),
     ).rejects.toMatchObject<Partial<MindMapPipelineError>>({
       code: "LLM_TREE_INCOMPLETE",
+    });
+  });
+
+  it("fails when a research tree still lacks conclusion third-level nodes after repair", async () => {
+    const incompleteConclusionPayload = JSON.stringify(
+      buildResearchMindmapPayload({
+        mindmap: [
+          {
+            level: 2,
+            title: "创新点",
+            children: buildResearchMindmapPayload().mindmap[0].children,
+          },
+          {
+            level: 2,
+            title: "实验方法",
+            children: buildResearchMindmapPayload().mindmap[1].children,
+          },
+          { level: 2, title: "主要结论", children: [] },
+        ],
+      }),
+    );
+    stubFetchWith(incompleteConclusionPayload, incompleteConclusionPayload);
+
+    await expect(
+      buildLLMMindMapTree(
+        ir,
+        { zoteroItemID: 17 },
+        buildMetadata("Still Missing Conclusion Leaves"),
+        summaryPrefs,
+      ),
+    ).rejects.toMatchObject<Partial<MindMapPipelineError>>({
+      code: "LLM_TREE_INCOMPLETE",
+      detail: "研究论文分类 主要结论 缺少三级节点",
     });
   });
 
@@ -563,6 +664,103 @@ describe("llm summary", () => {
     ).rejects.toMatchObject<Partial<MindMapPipelineError>>({
       code: "LLM_JSON_PARSE_FAILED",
     });
+  });
+
+  it("treats whitespace-only repaired content as an empty llm response", async () => {
+    stubFetchPayloads(
+      "```json\n{\"paper_type\":\"research_article\",\"title\":\"Paper A\"",
+      [{ type: "text", text: "   \n\t  " }],
+    );
+
+    await expect(
+      buildLLMMindMapTree(
+        ir,
+        { zoteroItemID: 10 },
+        buildMetadata("Whitespace Repair"),
+        summaryPrefs,
+      ),
+    ).rejects.toMatchObject<Partial<MindMapPipelineError>>({
+      code: "LLM_RESPONSE_EMPTY",
+    });
+  });
+
+  it("retries once when the repair response is empty and then succeeds", async () => {
+    stubFetchPayloads(
+      "```json\n{\"paper_type\":\"research_article\",\"title\":\"Paper A\"",
+      [{ type: "text", text: "   \n\t  " }],
+      JSON.stringify(buildResearchMindmapPayload()),
+    );
+
+    const tree = await buildLLMMindMapTree(
+      ir,
+      { zoteroItemID: 12 },
+      buildMetadata("Retry Empty Repair"),
+      summaryPrefs,
+    );
+
+    expect(tree.root.children.map((node) => node.title)).toEqual(["创新点", "实验方法", "主要结论"]);
+  });
+
+  it("falls back without response_format when json mode repeatedly returns empty content", async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          choices: [{ finish_reason: "stop", message: { content: "" } }],
+          usage: { prompt_tokens: 9800, completion_tokens: 0 },
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          choices: [{ finish_reason: "stop", message: { content: "" } }],
+          usage: { prompt_tokens: 9800, completion_tokens: 0 },
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          choices: [{ finish_reason: "stop", message: { content: JSON.stringify(buildResearchMindmapPayload()) } }],
+        }),
+      });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const tree = await buildLLMMindMapTree(
+      ir,
+      { zoteroItemID: 15 },
+      buildMetadata("Fallback JSON Mode"),
+      summaryPrefs,
+    );
+
+    const thirdBody = JSON.parse(fetchMock.mock.calls[2][1].body);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(thirdBody.response_format).toBeUndefined();
+    expect(tree.root.children.map((node) => node.title)).toEqual(["创新点", "实验方法", "主要结论"]);
+  });
+
+  it("parses fenced json even when the model adds leading explanation text", async () => {
+    stubFetchPayloads(
+      [
+        { type: "text", text: "先给出结构化结果：\n\n" },
+        {
+          type: "text",
+          text: `\`\`\`json
+${JSON.stringify(buildResearchMindmapPayload())}
+\`\`\`
+
+以上是最终结果。`,
+        },
+      ],
+    );
+
+    const tree = await buildLLMMindMapTree(
+      ir,
+      { zoteroItemID: 11 },
+      buildMetadata("Fenced JSON"),
+      summaryPrefs,
+    );
+
+    expect(tree.root.children.map((node) => node.title)).toEqual(["创新点", "实验方法", "主要结论"]);
   });
 
   it("throws config error when llm config is incomplete", async () => {
