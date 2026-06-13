@@ -250,4 +250,113 @@ describe("item-resolver", () => {
       pdfPath: "E:/child.pdf",
     });
   });
+
+  it("prefers the main full-text PDF over supporting information attachments", async () => {
+    const itemMap = new Map<number, any>([
+      [
+        30,
+        {
+          getAttachments: () => [301, 302, 303],
+          getField: (field: string) =>
+            field === "title"
+              ? "Multifunctional etching strategy for passivation-Free Zn Anode"
+              : field === "DOI"
+                ? "10.1016/j.ensm.2025.104350"
+                : "",
+        },
+      ],
+      [
+        301,
+        {
+          isPDFAttachment: () => true,
+          getFilePath: () => "E:/si.pdf",
+          getDisplayTitle: () => "Supporting Information",
+          attachmentFilename: "supporting-information.pdf",
+        },
+      ],
+      [
+        302,
+        {
+          isPDFAttachment: () => true,
+          getFilePath: () => "E:/full-text.pdf",
+          getDisplayTitle: () => "Full Text PDF",
+          attachmentFilename: "full-text.pdf",
+        },
+      ],
+      [
+        303,
+        {
+          isPDFAttachment: () => false,
+        },
+      ],
+    ]);
+
+    vi.stubGlobal("Zotero", {
+      Items: {
+        get: (id: number) => itemMap.get(id),
+      },
+    });
+
+    const { resolveItemPDF, selectPrimaryFullTextAttachment } = await import(
+      "../../src/modules/zotero/item-resolver"
+    );
+
+    const candidates = await (await import("../../src/modules/zotero/item-resolver")).resolveItemPDFs(30);
+    const selected = selectPrimaryFullTextAttachment(candidates, itemMap.get(30));
+
+    expect(selected.attachment.attachmentItemID).toBe(302);
+    expect(selected.reason).toContain("full text");
+    await expect(resolveItemPDF(30)).resolves.toEqual({
+      zoteroItemID: 30,
+      attachmentItemID: 302,
+      pdfPath: "E:/full-text.pdf",
+    });
+  });
+
+  it("keeps the only PDF when an item has a single readable pdf attachment", async () => {
+    const itemMap = new Map<number, any>([
+      [
+        40,
+        {
+          getAttachments: () => [401, 402],
+        },
+      ],
+      [
+        401,
+        {
+          isPDFAttachment: () => false,
+        },
+      ],
+      [
+        402,
+        {
+          isPDFAttachment: () => true,
+          getFilePath: () => "E:/only.pdf",
+          getDisplayTitle: () => "Only PDF",
+          attachmentFilename: "only.pdf",
+        },
+      ],
+    ]);
+
+    vi.stubGlobal("Zotero", {
+      Items: {
+        get: (id: number) => itemMap.get(id),
+      },
+    });
+
+    const { resolveItemPDF, resolveItemPDFs, selectPrimaryFullTextAttachment } = await import(
+      "../../src/modules/zotero/item-resolver"
+    );
+
+    const candidates = await resolveItemPDFs(40);
+    const selected = selectPrimaryFullTextAttachment(candidates, itemMap.get(40));
+
+    expect(selected.attachment.attachmentItemID).toBe(402);
+    expect(selected.reason).toContain("single readable pdf");
+    await expect(resolveItemPDF(40)).resolves.toEqual({
+      zoteroItemID: 40,
+      attachmentItemID: 402,
+      pdfPath: "E:/only.pdf",
+    });
+  });
 });

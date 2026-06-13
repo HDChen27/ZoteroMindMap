@@ -1,4 +1,3 @@
-import { validateMindMapTree } from "../domain/mindmap-tree-schema";
 import {
   MindMapPipelineError,
 } from "../domain/pipeline-error";
@@ -11,6 +10,7 @@ import {
   buildNodeShortTitle,
 } from "../parser/mindmap-node-detail";
 import { getSummaryChatCompletionsURL } from "./endpoint";
+import { validateBuiltTree } from "./llm-tree-validation";
 import { buildLLMRepairPrompt, buildLLMPrompt } from "./llm-prompt";
 import {
   collectSectionPoints,
@@ -21,7 +21,7 @@ import {
   type SupportedSectionId,
 } from "./llm-normalize";
 
-export const LLM_SUMMARY_PROMPT_VERSION = "llm-v8";
+export const LLM_SUMMARY_PROMPT_VERSION = "llm-v9";
 
 function normalizeInteger(value: string, fallback: number, min: number, max: number) {
   const parsed = Number.parseInt(value, 10);
@@ -279,20 +279,6 @@ export function shouldUseLLMSummary(prefs: SummaryPrefsState | null | undefined)
   );
 }
 
-function validateBuiltTree(tree: MindMapTree) {
-  const issues = validateMindMapTree(tree);
-  if (!issues.length) {
-    return tree;
-  }
-  throw new MindMapPipelineError(
-    "LLM_SCHEMA_INVALID",
-    "LLM 生成失败，请检查模型配置或网络连接",
-    {
-      detail: issues.join("；"),
-    },
-  );
-}
-
 export async function buildLLMMindMapTree(
   ir: PaperIR,
   source: { zoteroItemID: number; attachmentItemID?: number },
@@ -314,7 +300,11 @@ export async function buildLLMMindMapTree(
   } catch (error) {
     if (
       error instanceof MindMapPipelineError &&
-      (error.code === "LLM_JSON_PARSE_FAILED" || error.code === "LLM_SCHEMA_INVALID")
+      (
+        error.code === "LLM_JSON_PARSE_FAILED" ||
+        error.code === "LLM_SCHEMA_INVALID" ||
+        error.code === "LLM_TREE_INCOMPLETE"
+      )
     ) {
       const repairedRaw = await requestModelContent(
         prefs,
@@ -364,7 +354,10 @@ export async function buildLLMMindMapTree(
   try {
     return validateBuiltTree(tree);
   } catch (error) {
-    if (!(error instanceof MindMapPipelineError) || error.code !== "LLM_SCHEMA_INVALID") {
+    if (
+      !(error instanceof MindMapPipelineError) ||
+      (error.code !== "LLM_SCHEMA_INVALID" && error.code !== "LLM_TREE_INCOMPLETE")
+    ) {
       throw error;
     }
     const repairedRaw = await requestModelContent(

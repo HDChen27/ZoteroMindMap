@@ -3,6 +3,7 @@ import { MindMapPipelineError } from "../domain/pipeline-error";
 import type { MindMapTree } from "../domain/types";
 import type { ParsedDocument } from "../mineru/parsed-document-types";
 import { LLM_SUMMARY_PROMPT_VERSION } from "./llm-tree";
+import { hasMindMapLeafNodes } from "./llm-tree-validation";
 import type { MindMapCacheEntry } from "./mindmap-cache";
 
 interface OpenMindMapDeps {
@@ -38,6 +39,9 @@ function validateMindMapCache(
     return null;
   }
   if (validateMindMapTree(entry.tree).length) {
+    return null;
+  }
+  if (!hasMindMapLeafNodes(entry.tree)) {
     return null;
   }
   return entry.tree;

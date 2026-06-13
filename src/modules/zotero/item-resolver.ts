@@ -5,6 +5,32 @@ export interface ResolvedPDFAttachment {
   attachmentTitle: string;
 }
 
+export interface PrimaryPDFAttachmentSelection {
+  attachment: ResolvedPDFAttachment;
+  otherAttachmentCount: number;
+  reason: string;
+}
+
+const PREFERRED_ATTACHMENT_PATTERNS = [
+  /full[\s-_]*text/i,
+  /main[\s-_]*article/i,
+  /\barticle\b/i,
+  /正文/u,
+  /全文/u,
+];
+
+const DEPRIORITIZED_ATTACHMENT_PATTERNS = [
+  /supporting/i,
+  /supplementary/i,
+  /supplement/i,
+  /\bsi\b/i,
+  /\besi\b/i,
+  /appendix/i,
+  /snapshot/i,
+  /html/i,
+  /cover/i,
+];
+
 function getParentItemID(item: Zotero.Item) {
   const parentID = Number(item?.parentID);
   return Number.isFinite(parentID) && parentID > 0 ? parentID : null;
@@ -30,6 +56,83 @@ function getAttachmentTitle(attachment: Zotero.Item, attachmentID: number) {
     attachment.getField?.("title") ||
     `PDF ${attachmentID}`
   );
+}
+
+function tokenizeValue(value: string) {
+  return value
+    .toLowerCase()
+    .split(/[^a-z0-9\u3400-\u9fff]+/u)
+    .map((token) => token.trim())
+    .filter((token) => token.length >= 3 || /[\u3400-\u9fff]/u.test(token));
+}
+
+function computeTitleOverlapScore(attachment: ResolvedPDFAttachment, item: Zotero.Item | null) {
+  const itemTitle = String(item?.getField?.("title") || "").trim();
+  if (!itemTitle) {
+    return 0;
+  }
+  const itemTokens = new Set(tokenizeValue(itemTitle));
+  if (!itemTokens.size) {
+    return 0;
+  }
+  const attachmentTokens = new Set(
+    tokenizeValue(`${attachment.attachmentTitle} ${attachment.pdfPath}`),
+  );
+  let overlap = 0;
+  itemTokens.forEach((token) => {
+    if (attachmentTokens.has(token)) {
+      overlap += 1;
+    }
+  });
+  return Math.min(overlap * 5, 30);
+}
+
+function computeAttachmentScore(attachment: ResolvedPDFAttachment, item: Zotero.Item | null) {
+  const haystack = `${attachment.attachmentTitle} ${attachment.pdfPath}`;
+  let score = computeTitleOverlapScore(attachment, item);
+
+  if (PREFERRED_ATTACHMENT_PATTERNS.some((pattern) => pattern.test(haystack))) {
+    score += 100;
+  }
+  if (DEPRIORITIZED_ATTACHMENT_PATTERNS.some((pattern) => pattern.test(haystack))) {
+    score -= 100;
+  }
+
+  return score;
+}
+
+export function selectPrimaryFullTextAttachment(
+  attachments: ResolvedPDFAttachment[],
+  item?: Zotero.Item | null,
+): PrimaryPDFAttachmentSelection {
+  if (!attachments.length) {
+    throw new Error("No readable PDF attachments available");
+  }
+  if (attachments.length === 1) {
+    return {
+      attachment: attachments[0],
+      otherAttachmentCount: 0,
+      reason: "single readable pdf",
+    };
+  }
+
+  const scored = attachments.map((attachment) => ({
+    attachment,
+    score: computeAttachmentScore(attachment, item || null),
+  }));
+  scored.sort((left, right) => right.score - left.score);
+  const selected = scored[0];
+
+  return {
+    attachment: selected.attachment,
+    otherAttachmentCount: attachments.length - 1,
+    reason:
+      selected.score >= 100
+        ? "matched full text attachment heuristics"
+        : selected.score > 0
+          ? "matched parent item title most closely"
+          : "defaulted to highest ranked readable pdf",
+  };
 }
 
 export async function getAttachmentFilePath(attachment: Zotero.Item) {
@@ -113,7 +216,9 @@ export async function resolveItemPDFs(
 }
 
 export async function resolveItemPDF(itemID: number) {
-  const [attachment] = await resolveItemPDFs(itemID);
+  const attachments = await resolveItemPDFs(itemID);
+  const item = Zotero.Items.get(itemID);
+  const { attachment } = selectPrimaryFullTextAttachment(attachments, item);
 
   return {
     zoteroItemID: attachment.zoteroItemID,
