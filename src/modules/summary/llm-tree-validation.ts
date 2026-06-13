@@ -32,6 +32,16 @@ export function hasMindMapLeafNodes(tree: MindMapTree) {
   return getMindMapTreeShapeStats(tree).leafCount > 0;
 }
 
+function getMissingRequiredResearchCategories(tree: MindMapTree) {
+  if (tree.source.documentType !== "research") {
+    return [];
+  }
+  return tree.root.children
+    .filter((category) => !category.children.length)
+    .map((category) => category.title?.trim() || category.id)
+    .filter(Boolean);
+}
+
 export function getMindMapLeafEvidenceIssue(tree: MindMapTree) {
   for (const category of tree.root.children) {
     for (const leaf of category.children) {
@@ -56,6 +66,18 @@ export function validateBuiltTree(tree: MindMapTree) {
       "LLM 生成失败，请检查模型配置或网络连接",
       {
         detail: issues.join("；"),
+      },
+    );
+  }
+
+  const missingResearchCategories = getMissingRequiredResearchCategories(tree);
+  if (missingResearchCategories.length) {
+    throw new MindMapPipelineError(
+      "LLM_TREE_INCOMPLETE",
+      "LLM 生成失败，请检查模型配置或网络连接",
+      {
+        detail: `研究论文分类 ${missingResearchCategories.join("、")} 缺少三级节点`,
+        retryable: true,
       },
     );
   }
