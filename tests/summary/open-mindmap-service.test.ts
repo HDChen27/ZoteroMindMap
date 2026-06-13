@@ -45,7 +45,7 @@ function buildTree(): MindMapTree {
       attachmentItemID: 101,
       summaryMode: "llm",
       summaryLanguage: "zh-CN",
-      summaryPromptVersion: "llm-v8",
+      summaryPromptVersion: "llm-v9",
       documentType: "research",
       contentSource: "mineru-markdown",
       markdownHash: "hash-1",
@@ -65,7 +65,22 @@ function buildTree(): MindMapTree {
           id: "category-innovation",
           type: "section",
           title: "创新点",
-          children: [],
+          children: [
+            {
+              id: "leaf-innovation-1",
+              type: "insight",
+              title: "富氟界面层设计",
+              shortTitle: "富氟界面层设计",
+              summary: "构建富氟界面层以调控锌沉积。",
+              detail: {
+                sourceTextOriginal:
+                  "A fluorine-rich interphase was designed to regulate Zn deposition.",
+                sourceTextCn: "构建富氟界面层以调控锌沉积。",
+                sourceTextZh: "构建富氟界面层以调控锌沉积。",
+              },
+              children: [],
+            },
+          ],
         },
         {
           id: "category-method",
@@ -185,5 +200,26 @@ describe("openMindMapFromParsedDocument", () => {
 
     expect(result).toBe(tree);
     expect(generateMindMap).not.toHaveBeenCalled();
+  });
+
+  it("regenerates when cached mind map has no leaf nodes", async () => {
+    const cachedTree = buildTree();
+    cachedTree.root.children.forEach((category) => {
+      category.children = [];
+    });
+    const freshTree = buildTree();
+    const generateMindMap = vi.fn().mockResolvedValue(freshTree);
+
+    const result = await openMindMapFromParsedDocument({
+      zoteroItemID: 10,
+      attachmentItemID: 101,
+      loadParsedDocument: vi.fn().mockResolvedValue(buildParsedDocument()),
+      loadMindMapCache: vi.fn().mockResolvedValue(cachedTree),
+      saveMindMapCache: vi.fn(),
+      generateMindMap,
+    });
+
+    expect(result).toBe(freshTree);
+    expect(generateMindMap).toHaveBeenCalledTimes(1);
   });
 });

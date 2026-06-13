@@ -1,6 +1,8 @@
 export type MindMapPipelineErrorCode =
   | "PARSED_DOCUMENT_NOT_FOUND"
+  | "PARSE_CACHE_INVALID"
   | "PDF_ATTACHMENT_NOT_FOUND"
+  | "PRIMARY_PDF_SELECTION_FAILED"
   | "PDF_FILE_NOT_FOUND"
   | "PDF_INVALID"
   | "PDF_ENCRYPTED"
@@ -18,8 +20,10 @@ export type MindMapPipelineErrorCode =
   | "LLM_RESPONSE_EMPTY"
   | "LLM_JSON_PARSE_FAILED"
   | "LLM_SCHEMA_INVALID"
+  | "LLM_TREE_INCOMPLETE"
   | "LLM_REPAIR_FAILED"
   | "CACHE_SCHEMA_INVALID"
+  | "MINDMAP_CACHE_INCOMPLETE"
   | "FIGURE_DATA_MISSING";
 
 export class MindMapPipelineError extends Error {

@@ -24,6 +24,7 @@ export interface LLMSummaryPayload {
   paperSummary?: string;
   paperTypeConfidence?: number;
   title?: string;
+  root?: unknown;
   sections?: unknown;
   mindmap?: unknown;
 }
@@ -153,7 +154,10 @@ function coercePoint(point: unknown, categoryTitle: string): LLMSummaryPoint | n
     normalizeString(record.source_section_id) ||
     normalizeString(record.sectionId);
 
-  const rawTitle = title || truncateTitle(summary || sourceTextOriginal || sourceTextCn || categoryTitle);
+  const rawTitle =
+    title ||
+    shortTitle ||
+    truncateTitle(summary || sourceTextOriginal || sourceTextCn || categoryTitle);
   const normalizedTitle = clampPointTitle(rawTitle);
   const normalizedSummary = summary || sourceTextCn || sourceTextOriginal || normalizedTitle;
   const normalizedSourceTextOriginal = sourceTextOriginal || sourceTextCn || summary || normalizedTitle;
@@ -220,6 +224,28 @@ function extractSectionValuesFromMindmap(mindmap: unknown, aliases: string[]) {
   });
 }
 
+function extractSectionValuesFromRoot(root: unknown, aliases: string[]) {
+  if (!root || typeof root !== "object" || Array.isArray(root)) {
+    return [];
+  }
+  const children = (root as Record<string, unknown>).children;
+  if (!Array.isArray(children)) {
+    return [];
+  }
+  return children.flatMap((entry) => {
+    if (!entry || typeof entry !== "object") {
+      return [];
+    }
+    const record = entry as Record<string, unknown>;
+    const id = normalizeString(record.id);
+    const title = normalizeString(record.title);
+    if (!aliases.includes(id) && !aliases.includes(title)) {
+      return [];
+    }
+    return [record.children ?? record.points ?? record.items ?? record.list ?? []];
+  });
+}
+
 export function normalizeLLMSummaryPayload(payload: unknown): LLMSummaryPayload {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
     throw new MindMapPipelineError(
@@ -238,7 +264,11 @@ export function normalizeLLMSummaryPayload(payload: unknown): LLMSummaryPayload 
       normalizeString(record.paperSummary) ||
       undefined,
     paperTypeConfidence: clampConfidence(record.paper_type_confidence),
-    title: normalizeString(record.title) || undefined,
+    title:
+      normalizeString(record.title) ||
+      normalizeString((record.root as Record<string, unknown> | undefined)?.title) ||
+      undefined,
+    root: record.root,
     sections: record.sections,
     mindmap: record.mindmap,
   };
@@ -264,6 +294,7 @@ export function collectSectionPoints(
       const topLevelValue = payloadRecord[alias];
       return topLevelValue !== undefined ? [topLevelValue] : [];
     }),
+    ...extractSectionValuesFromRoot(payload.root, aliases),
     ...extractSectionValuesFromArray(payload.sections, aliases),
     ...extractSectionValuesFromMindmap(payload.mindmap, aliases),
   ];

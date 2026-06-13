@@ -170,6 +170,96 @@ function buildResearchMindmapPayload(overrides: Record<string, unknown> = {}) {
   };
 }
 
+function buildRootSchemaPayload(overrides: Record<string, unknown> = {}) {
+  return {
+    paper_type: "research_article",
+    paper_type_confidence: 0.94,
+    title: "Paper A",
+    root_summary_cn: "围绕锌负极界面与沉积行为开展研究。",
+    root: {
+      title: "Paper A",
+      children: [
+        {
+          title: "创新点",
+          children: [
+            {
+              shortTitle: "富氟界面层设计",
+              summary_cn: "构建富氟界面层以调控锌沉积。",
+              source_text: "A fluorine-rich interphase was designed to regulate Zn deposition.",
+              source_text_cn: "构建富氟界面层以调控锌沉积。",
+              source_section: "Results",
+              evidence_type: "result",
+              related_figures: [],
+              confidence: 0.92,
+            },
+            {
+              shortTitle: "定向晶面暴露",
+              summary_cn: "通过刻蚀暴露特定晶面以优化界面稳定性。",
+              source_text: "Selective etching exposes a preferred crystal plane and stabilizes the interface.",
+              source_text_cn: "通过刻蚀暴露特定晶面以优化界面稳定性。",
+              source_section: "Results",
+              evidence_type: "result",
+              related_figures: [],
+              confidence: 0.88,
+            },
+          ],
+        },
+        {
+          title: "实验方法",
+          children: [
+            {
+              shortTitle: "刻蚀构筑界面",
+              summary_cn: "采用刻蚀步骤构筑三维界面结构。",
+              source_text: "A controlled etching step was used to build the three-dimensional interface.",
+              source_text_cn: "采用刻蚀步骤构筑三维界面结构。",
+              source_section: "Methods",
+              evidence_type: "method",
+              related_figures: [],
+              confidence: 0.87,
+            },
+            {
+              shortTitle: "电化学测试",
+              summary_cn: "通过对称电池和全电池测试验证性能。",
+              source_text: "Symmetric and full-cell electrochemical tests were performed.",
+              source_text_cn: "通过对称电池和全电池测试验证性能。",
+              source_section: "Methods",
+              evidence_type: "method",
+              related_figures: [],
+              confidence: 0.84,
+            },
+          ],
+        },
+        {
+          title: "主要结论",
+          children: [
+            {
+              shortTitle: "沉积更均匀",
+              summary_cn: "界面调控显著提升锌沉积均匀性。",
+              source_text: "The interfacial regulation significantly improved Zn deposition uniformity.",
+              source_text_cn: "界面调控显著提升锌沉积均匀性。",
+              source_section: "Conclusion",
+              evidence_type: "conclusion",
+              related_figures: [],
+              confidence: 0.9,
+            },
+            {
+              shortTitle: "循环寿命提升",
+              summary_cn: "循环稳定性得到明显提升。",
+              source_text: "Cycling stability was markedly improved.",
+              source_text_cn: "循环稳定性得到明显提升。",
+              source_section: "Conclusion",
+              evidence_type: "conclusion",
+              related_figures: [],
+              confidence: 0.89,
+            },
+          ],
+        },
+      ],
+    },
+    ...overrides,
+  };
+}
+
 function buildLegacyResearchPayload(overrides: Record<string, unknown> = {}) {
   return {
     documentType: "research",
@@ -277,6 +367,24 @@ describe("llm summary", () => {
     expect(validateMindMapTree(tree)).toEqual([]);
   });
 
+  it("builds a research tree from root.children schema and keeps third-level leaves", async () => {
+    stubFetchWith(JSON.stringify(buildRootSchemaPayload()));
+
+    const tree = await buildLLMMindMapTree(
+      ir,
+      { zoteroItemID: 11, attachmentItemID: 12 },
+      buildMetadata("Root Schema Paper"),
+      summaryPrefs,
+    );
+
+    expect(tree.root.children.map((node) => node.children.length)).toEqual([2, 2, 2]);
+    expect(tree.root.children[0].children[0].title).toBe("富氟界面层设计");
+    expect(tree.root.children[1].children[0].detail?.sourceTextOriginal).toContain(
+      "controlled etching step",
+    );
+    expect(validateMindMapTree(tree)).toEqual([]);
+  });
+
   it("normalizes old schema payloads and keeps legacy trees displayable", async () => {
     stubFetchWith(JSON.stringify(buildLegacyResearchPayload()));
 
@@ -309,8 +417,42 @@ describe("llm summary", () => {
     expect(validateMindMapTree(tree)).toEqual([]);
   });
 
-  it("keeps empty children without crashing validation", async () => {
+  it("repairs incomplete category-only trees before returning success", async () => {
     stubFetchWith(
+      JSON.stringify(
+        buildResearchMindmapPayload({
+          mindmap: [
+            { level: 2, title: "创新点", children: [] },
+            { level: 2, title: "实验方法", children: [] },
+            { level: 2, title: "主要结论", children: [] },
+          ],
+        }),
+      ),
+      JSON.stringify(buildRootSchemaPayload()),
+    );
+
+    const tree = await buildLLMMindMapTree(
+      ir,
+      { zoteroItemID: 6 },
+      buildMetadata("Incomplete Children"),
+      summaryPrefs,
+    );
+
+    expect(tree.root.children.map((node) => node.children.length)).toEqual([2, 2, 2]);
+    expect(validateMindMapTree(tree)).toEqual([]);
+  });
+
+  it("fails with LLM_TREE_INCOMPLETE when repair still has no leaf nodes", async () => {
+    stubFetchWith(
+      JSON.stringify(
+        buildResearchMindmapPayload({
+          mindmap: [
+            { level: 2, title: "创新点", children: [] },
+            { level: 2, title: "实验方法", children: [] },
+            { level: 2, title: "主要结论", children: [] },
+          ],
+        }),
+      ),
       JSON.stringify(
         buildResearchMindmapPayload({
           mindmap: [
@@ -322,15 +464,16 @@ describe("llm summary", () => {
       ),
     );
 
-    const tree = await buildLLMMindMapTree(
-      ir,
-      { zoteroItemID: 6 },
-      buildMetadata("Empty Children"),
-      summaryPrefs,
-    );
-
-    expect(tree.root.children.every((node) => node.children.length === 0)).toBe(true);
-    expect(validateMindMapTree(tree)).toEqual([]);
+    await expect(
+      buildLLMMindMapTree(
+        ir,
+        { zoteroItemID: 6 },
+        buildMetadata("Incomplete Children"),
+        summaryPrefs,
+      ),
+    ).rejects.toMatchObject<Partial<MindMapPipelineError>>({
+      code: "LLM_TREE_INCOMPLETE",
+    });
   });
 
   it("repairs truncated json responses instead of failing the main chain", async () => {
