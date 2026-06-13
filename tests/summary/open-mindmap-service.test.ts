@@ -352,4 +352,38 @@ describe("openMindMapFromParsedDocument", () => {
       ]),
     );
   });
+
+  it("regenerates when cached leaf evidence is truncated with ellipsis", async () => {
+    const diagnostics: Array<Record<string, string>> = [];
+    const cachedTree = buildTree();
+    cachedTree.root.children[0].children[0].detail!.sourceTextOriginal =
+      "A fluorine-rich interphase was designed to regulate Zn deposition......";
+    const freshTree = buildTree();
+    const generateMindMap = vi.fn().mockResolvedValue(freshTree);
+
+    const result = await openMindMapFromParsedDocument({
+      zoteroItemID: 10,
+      attachmentItemID: 101,
+      loadParsedDocument: vi.fn().mockResolvedValue(buildParsedDocument()),
+      loadMindMapCache: vi.fn().mockResolvedValue(cachedTree),
+      saveMindMapCache: vi.fn(),
+      generateMindMap,
+      onDiagnostic: (event) => {
+        diagnostics.push(event as Record<string, string>);
+      },
+    });
+
+    expect(result).toBe(freshTree);
+    expect(generateMindMap).toHaveBeenCalledTimes(1);
+    expect(diagnostics).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          stage: "mindmap-cache",
+          status: "invalid",
+          code: "MINDMAP_CACHE_INCOMPLETE",
+          detail: expect.stringContaining("省略号"),
+        }),
+      ]),
+    );
+  });
 });

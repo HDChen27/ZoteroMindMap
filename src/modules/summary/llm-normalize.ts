@@ -160,10 +160,12 @@ function coercePoint(point: unknown, categoryTitle: string): LLMSummaryPoint | n
     truncateTitle(summary || sourceTextOriginal || sourceTextCn || categoryTitle);
   const normalizedTitle = clampPointTitle(rawTitle);
   const normalizedSummary = summary || sourceTextCn || sourceTextOriginal || normalizedTitle;
-  const normalizedSourceTextOriginal = sourceTextOriginal || sourceTextCn || summary || normalizedTitle;
+  const normalizedSourceTextOriginal = sourceTextOriginal || sourceTextCn || "";
   const normalizedSourceTextCn =
     sourceTextCn ||
-    (looksLikeChineseText(normalizedSourceTextOriginal) ? normalizedSourceTextOriginal : undefined);
+    (looksLikeChineseText(normalizedSourceTextOriginal)
+      ? normalizedSourceTextOriginal
+      : undefined);
   if (!normalizedTitle || !normalizedSummary) {
     return null;
   }

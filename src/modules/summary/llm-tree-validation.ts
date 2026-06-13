@@ -8,6 +8,13 @@ export interface MindMapTreeShapeStats {
   leafCount: number;
 }
 
+function hasEllipsis(text?: string) {
+  if (!text) {
+    return false;
+  }
+  return /(\.\.\.|……|…)/u.test(text);
+}
+
 export function getMindMapTreeShapeStats(tree: MindMapTree): MindMapTreeShapeStats {
   const categoryCount = tree.root.children.length;
   const leafCount = tree.root.children.reduce(
@@ -25,6 +32,22 @@ export function hasMindMapLeafNodes(tree: MindMapTree) {
   return getMindMapTreeShapeStats(tree).leafCount > 0;
 }
 
+export function getMindMapLeafEvidenceIssue(tree: MindMapTree) {
+  for (const category of tree.root.children) {
+    for (const leaf of category.children) {
+      const original = leaf.detail?.sourceTextOriginal?.trim() || "";
+      const translated = leaf.detail?.sourceTextCn?.trim() || "";
+      if (!original && !translated) {
+        return `节点 ${leaf.id} 缺少完整原文句子`;
+      }
+      if (hasEllipsis(original) || hasEllipsis(translated)) {
+        return `节点 ${leaf.id} 的原文句子仍包含省略号`;
+      }
+    }
+  }
+  return null;
+}
+
 export function validateBuiltTree(tree: MindMapTree) {
   const issues = validateMindMapTree(tree);
   if (issues.length) {
@@ -38,7 +61,18 @@ export function validateBuiltTree(tree: MindMapTree) {
   }
 
   if (hasMindMapLeafNodes(tree)) {
-    return tree;
+    const evidenceIssue = getMindMapLeafEvidenceIssue(tree);
+    if (!evidenceIssue) {
+      return tree;
+    }
+    throw new MindMapPipelineError(
+      "LLM_TREE_INCOMPLETE",
+      "LLM 生成失败，请检查模型配置或网络连接",
+      {
+        detail: evidenceIssue,
+        retryable: true,
+      },
+    );
   }
 
   throw new MindMapPipelineError(

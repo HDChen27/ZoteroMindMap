@@ -32,15 +32,16 @@ function renderSourceLanguageToggle(detail: CanvasDetailData) {
       ${items
         .map(
           (item) => `
-            <button
-              type="button"
+            <div
               class="zmm-canvas-detail-toggle-item"
               data-action="toggle-source-language"
               data-source-language-mode="${item.mode}"
               data-active="${detail.sourceLanguageMode === item.mode ? "true" : "false"}"
               role="tab"
+              tabindex="0"
+              aria-label="${item.label}"
               aria-selected="${detail.sourceLanguageMode === item.mode ? "true" : "false"}"
-            >${item.label}</button>
+            >${item.label}</div>
           `,
         )
         .join("")}
@@ -72,11 +73,13 @@ export function renderCanvasDetail(detail: CanvasDetailData) {
         ${
           detail.canLocateSource
             ? `
-              <button
-                type="button"
+              <div
+                role="button"
+                tabindex="0"
                 class="zmm-canvas-detail-source-link"
                 data-action="open-node-source"
-              >定位到原文</button>
+                aria-label="定位到原文"
+              >定位到原文</div>
             `
             : `<div class="zmm-canvas-detail-source-empty">暂无原文定位信息</div>`
         }

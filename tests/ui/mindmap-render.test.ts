@@ -274,6 +274,10 @@ describe("renderMindMapShell", () => {
     expect(detailHtml).toContain("原文");
     expect(detailHtml).toContain("中文");
     expect(detailHtml).toContain("这是对应论文原文的中文翻译。");
+    expect(detailHtml).toContain('data-action="toggle-source-language"');
+    expect(detailHtml).toContain('data-action="open-node-source"');
+    expect(detailHtml).toContain('role="button"');
+    expect(detailHtml).not.toContain("<button");
     expect(detailHtml).not.toContain("节点信息");
     expect(detailHtml).not.toContain("备注");
     expect(detailHtml).toContain('class="zmm-canvas-world"');
@@ -416,5 +420,36 @@ describe("renderMindMapShell", () => {
     expect(html).toContain('class="zmm-canvas-shell"');
     expect(html).toContain('class="zmm-canvas-node zmm-canvas-node-point');
     expect(html).not.toContain("repeat(2,minmax(0,1fr))");
+  });
+
+  it("uses larger node typography and lets detail source text wrap without clipping", () => {
+    const html = renderMindMapShell({
+      version: "1.0",
+      generatedAt: "2026-06-06T00:00:00.000Z",
+      source: {
+        zoteroItemID: 1,
+        contentSource: "cached-markdown",
+        paperMeta: {
+          title: "Paper A",
+          authors: ["Author A"],
+        },
+      },
+      root: {
+        id: "paper-root",
+        type: "paper",
+        title: "Paper A",
+        children: [],
+        anchor: { zoteroItemID: 1 },
+        meta: { generatedBy: "llm" },
+      },
+    });
+
+    expect(html).toContain(".zmm-canvas-node-title {");
+    expect(html).toContain("font-size: 16px;");
+    expect(html).toContain(".zmm-canvas-point-title {");
+    expect(html).toContain("font-size: 15px;");
+    expect(html).toContain(".zmm-canvas-detail-text {");
+    expect(html).toContain("white-space: pre-wrap;");
+    expect(html).toContain("word-break: break-word;");
   });
 });

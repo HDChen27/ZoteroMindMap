@@ -7,7 +7,10 @@ import { validateParsedDocument } from "../mineru/parse-service";
 import type { MindMapTree } from "../domain/types";
 import type { ParsedDocument } from "../mineru/parsed-document-types";
 import { LLM_SUMMARY_PROMPT_VERSION } from "./llm-tree";
-import { hasMindMapLeafNodes } from "./llm-tree-validation";
+import {
+  getMindMapLeafEvidenceIssue,
+  hasMindMapLeafNodes,
+} from "./llm-tree-validation";
 import type { MindMapCacheEntry } from "./mindmap-cache";
 
 export interface OpenMindMapDiagnostic {
@@ -130,6 +133,18 @@ function validateMindMapCache(
         status: "invalid" as const,
         code: "MINDMAP_CACHE_INCOMPLETE" as const,
         detail: "tree has no leaf nodes",
+      },
+    };
+  }
+  const evidenceIssue = getMindMapLeafEvidenceIssue(entry.tree);
+  if (evidenceIssue) {
+    return {
+      tree: null,
+      diagnostic: {
+        stage: "mindmap-cache" as const,
+        status: "invalid" as const,
+        code: "MINDMAP_CACHE_INCOMPLETE" as const,
+        detail: evidenceIssue,
       },
     };
   }
