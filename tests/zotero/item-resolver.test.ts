@@ -359,4 +359,80 @@ describe("item-resolver", () => {
       pdfPath: "E:/only.pdf",
     });
   });
+
+  it("returns selection details for the chosen primary pdf and ignored attachments", async () => {
+    const itemMap = new Map<number, any>([
+      [
+        50,
+        {
+          getAttachments: () => [501, 502, 503],
+          getField: (field: string) =>
+            field === "title"
+              ? "Electrolyte Regulation for Zinc Anodes"
+              : "",
+        },
+      ],
+      [
+        501,
+        {
+          isPDFAttachment: () => true,
+          getFilePath: () => "E:/si.pdf",
+          getDisplayTitle: () => "Supporting Information",
+          attachmentFilename: "supporting-information.pdf",
+        },
+      ],
+      [
+        502,
+        {
+          isPDFAttachment: () => true,
+          getFilePath: () => "E:/main.pdf",
+          getDisplayTitle: () => "Full Text PDF",
+          attachmentFilename: "full-text.pdf",
+        },
+      ],
+      [
+        503,
+        {
+          isPDFAttachment: () => true,
+          getFilePath: () => "E:/snapshot.pdf",
+          getDisplayTitle: () => "Snapshot",
+          attachmentFilename: "snapshot.pdf",
+        },
+      ],
+    ]);
+
+    vi.stubGlobal("Zotero", {
+      Items: {
+        get: (id: number) => itemMap.get(id),
+      },
+    });
+
+    const itemResolver = await import("../../src/modules/zotero/item-resolver");
+
+    expect(typeof itemResolver.resolvePrimaryItemPDF).toBe("function");
+    if (typeof itemResolver.resolvePrimaryItemPDF !== "function") {
+      return;
+    }
+
+    await expect(itemResolver.resolvePrimaryItemPDF(50)).resolves.toMatchObject({
+      attachment: {
+        zoteroItemID: 50,
+        attachmentItemID: 502,
+        pdfPath: "E:/main.pdf",
+        attachmentTitle: "Full Text PDF",
+      },
+      otherAttachmentCount: 2,
+      reason: expect.stringContaining("full text"),
+      ignoredAttachments: [
+        expect.objectContaining({
+          attachmentItemID: 501,
+          attachmentTitle: "Supporting Information",
+        }),
+        expect.objectContaining({
+          attachmentItemID: 503,
+          attachmentTitle: "Snapshot",
+        }),
+      ],
+    });
+  });
 });

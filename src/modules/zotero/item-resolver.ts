@@ -9,6 +9,14 @@ export interface PrimaryPDFAttachmentSelection {
   attachment: ResolvedPDFAttachment;
   otherAttachmentCount: number;
   reason: string;
+  ignoredAttachments: IgnoredPDFAttachment[];
+}
+
+export interface IgnoredPDFAttachment {
+  attachmentItemID: number;
+  attachmentTitle: string;
+  pdfPath: string;
+  reason: string;
 }
 
 const PREFERRED_ATTACHMENT_PATTERNS = [
@@ -101,6 +109,32 @@ function computeAttachmentScore(attachment: ResolvedPDFAttachment, item: Zotero.
   return score;
 }
 
+function describeAttachmentReason(
+  attachment: ResolvedPDFAttachment,
+  item: Zotero.Item | null,
+) {
+  const haystack = `${attachment.attachmentTitle} ${attachment.pdfPath}`;
+  const preferred = PREFERRED_ATTACHMENT_PATTERNS.some((pattern) =>
+    pattern.test(haystack),
+  );
+  if (preferred) {
+    return "matched full text attachment heuristics";
+  }
+
+  const deprioritized = DEPRIORITIZED_ATTACHMENT_PATTERNS.some((pattern) =>
+    pattern.test(haystack),
+  );
+  if (deprioritized) {
+    return "deprioritized supporting or supplementary attachment";
+  }
+
+  if (computeTitleOverlapScore(attachment, item) > 0) {
+    return "matched parent item title most closely";
+  }
+
+  return "defaulted to highest ranked readable pdf";
+}
+
 export function selectPrimaryFullTextAttachment(
   attachments: ResolvedPDFAttachment[],
   item?: Zotero.Item | null,
@@ -113,25 +147,31 @@ export function selectPrimaryFullTextAttachment(
       attachment: attachments[0],
       otherAttachmentCount: 0,
       reason: "single readable pdf",
+      ignoredAttachments: [],
     };
   }
 
-  const scored = attachments.map((attachment) => ({
+  const scored = attachments.map((attachment, index) => ({
     attachment,
     score: computeAttachmentScore(attachment, item || null),
+    reason: describeAttachmentReason(attachment, item || null),
+    index,
   }));
-  scored.sort((left, right) => right.score - left.score);
+  scored.sort(
+    (left, right) => right.score - left.score || left.index - right.index,
+  );
   const selected = scored[0];
 
   return {
     attachment: selected.attachment,
     otherAttachmentCount: attachments.length - 1,
-    reason:
-      selected.score >= 100
-        ? "matched full text attachment heuristics"
-        : selected.score > 0
-          ? "matched parent item title most closely"
-          : "defaulted to highest ranked readable pdf",
+    reason: selected.reason,
+    ignoredAttachments: scored.slice(1).map(({ attachment, reason }) => ({
+      attachmentItemID: attachment.attachmentItemID,
+      attachmentTitle: attachment.attachmentTitle,
+      pdfPath: attachment.pdfPath,
+      reason,
+    })),
   };
 }
 
@@ -216,13 +256,17 @@ export async function resolveItemPDFs(
 }
 
 export async function resolveItemPDF(itemID: number) {
-  const attachments = await resolveItemPDFs(itemID);
-  const item = Zotero.Items.get(itemID);
-  const { attachment } = selectPrimaryFullTextAttachment(attachments, item);
+  const { attachment } = await resolvePrimaryItemPDF(itemID);
 
   return {
     zoteroItemID: attachment.zoteroItemID,
     attachmentItemID: attachment.attachmentItemID,
     pdfPath: attachment.pdfPath,
   };
+}
+
+export async function resolvePrimaryItemPDF(itemID: number) {
+  const attachments = await resolveItemPDFs(itemID);
+  const item = Zotero.Items.get(itemID);
+  return selectPrimaryFullTextAttachment(attachments, item);
 }
