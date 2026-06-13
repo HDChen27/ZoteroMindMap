@@ -15,7 +15,7 @@ import {
   formatMindMapPipelineError,
   getMindMapPipelineUserMessage,
 } from "../domain/pipeline-error";
-import { resolveItemPDF } from "../zotero/item-resolver";
+import { resolveItemPDF, resolvePrimaryItemPDF } from "../zotero/item-resolver";
 import { LLM_SUMMARY_PROMPT_VERSION } from "../summary/llm-tree";
 import { getPaperMetadata } from "../zotero/paper-metadata";
 import { createMindMapWindowController } from "./mindmap-view";
@@ -27,6 +27,7 @@ function showMindMapMessage(text: string, type: "default" | "success" | "error")
 }
 
 const openTaskMap = new Map<string, Promise<MindMapTree>>();
+const openItemTaskMap = new Map<number, Promise<MindMapTree>>();
 type MindMapStage =
   | "read-cache"
   | "resolve-pdf"
@@ -60,6 +61,42 @@ function getProviderLabel(apiUrl: string) {
   } catch {
     return apiUrl.trim();
   }
+}
+
+function getElapsedMs(startMs: number) {
+  return Math.max(0, Date.now() - startMs);
+}
+
+function logAttachmentSelection(
+  controller: ReturnType<typeof createMindMapWindowController>,
+  itemID: number,
+  selection: Awaited<ReturnType<typeof resolvePrimaryItemPDF>>,
+) {
+  const { attachment, otherAttachmentCount, reason, ignoredAttachments } =
+    selection;
+  controller.log(
+    [
+      "定位 PDF：主正文选择完成",
+      `itemId=${itemID}`,
+      `selectedAttachmentId=${attachment.attachmentItemID}`,
+      `selectedAttachmentTitle=${attachment.attachmentTitle}`,
+      `selectedPdfPath=${attachment.pdfPath}`,
+      `otherAttachmentCount=${otherAttachmentCount}`,
+      `selectionReason=${reason}`,
+    ].join(" "),
+  );
+
+  ignoredAttachments.forEach((ignored) => {
+    controller.log(
+      [
+        "定位 PDF：ignored attachment",
+        `attachmentId=${ignored.attachmentItemID}`,
+        `attachmentTitle=${ignored.attachmentTitle}`,
+        `pdfPath=${ignored.pdfPath}`,
+        `reason=${ignored.reason}`,
+      ].join(" "),
+    );
+  });
 }
 
 function buildMindMapCacheEntry(
@@ -99,10 +136,14 @@ async function openMindMapWithCache(
       message: "正在读取缓存",
       progress: 0.08,
     });
+    const cacheReadStartMs = Date.now();
     const parsedDocument = await loadParsedDocumentCache({
       zoteroItemID,
       attachmentItemID,
     });
+    controller.log(
+      `读取缓存：cacheReadMs=${getElapsedMs(cacheReadStartMs)} parsedDocumentCache=${parsedDocument ? "hit" : "miss"}`,
+    );
     controller.log("读取缓存：正在读取附件缓存");
     if (!parsedDocument) {
       controller.log("解析 PDF：未找到 MinerU 解析缓存");
@@ -161,6 +202,31 @@ async function openMindMapWithCache(
   return task;
 }
 
+async function buildMindMapForItemOpen(
+  zoteroItemID: number,
+  controller: ReturnType<typeof createMindMapWindowController>,
+) {
+  controller.log("定位 PDF：正在定位 PDF 附件");
+  controller.showLoading({
+    stage: "定位 PDF",
+    message: "正在定位 PDF 附件",
+    progress: 0.16,
+  });
+  const attachmentSelectionStartMs = Date.now();
+  const selection = await resolvePrimaryItemPDF(zoteroItemID);
+  controller.log(
+    `定位 PDF：attachmentSelectionMs=${getElapsedMs(attachmentSelectionStartMs)}`,
+  );
+  logAttachmentSelection(controller, zoteroItemID, selection);
+  const { attachment } = selection;
+
+  return openMindMapWithCache(
+    attachment.zoteroItemID,
+    attachment.attachmentItemID,
+    controller,
+  );
+}
+
 export async function openMindMapForItem(zoteroItemID: number) {
   const item = Zotero.Items.get(zoteroItemID);
   const title = item?.getDisplayTitle?.() || `Item ${zoteroItemID}`;
@@ -175,26 +241,27 @@ export async function openMindMapForItem(zoteroItemID: number) {
     message: "正在准备思维导图",
     progress: 0.03,
   });
+  const totalStartMs = Date.now();
 
   try {
-    controller.log("定位 PDF：正在定位 PDF 附件");
-    controller.showLoading({
-      stage: "定位 PDF",
-      message: "正在定位 PDF 附件",
-      progress: 0.16,
-    });
-    const attachment = await resolveItemPDF(zoteroItemID);
-    const tree = await openMindMapWithCache(
-      attachment.zoteroItemID,
-      attachment.attachmentItemID,
-      controller,
-    );
+    let task = openItemTaskMap.get(zoteroItemID);
+    if (task) {
+      controller.log(`复用进行中的条目任务：item ${zoteroItemID}`);
+    } else {
+      task = buildMindMapForItemOpen(zoteroItemID, controller).finally(() => {
+        openItemTaskMap.delete(zoteroItemID);
+      });
+      openItemTaskMap.set(zoteroItemID, task);
+    }
+    const tree = await task;
+    controller.log(`打开链路完成：itemId=${zoteroItemID} totalMs=${getElapsedMs(totalStartMs)}`);
     controller.log(
       `思维导图已就绪，来源：${tree.source.contentSource || "unknown"}`,
     );
     controller.showTree(tree);
   } catch (error) {
     ztoolkit.log("ZoteroMindMap openMindMapForItem failed", error);
+    controller.log(`打开链路失败：itemId=${zoteroItemID} totalMs=${getElapsedMs(totalStartMs)}`);
     controller.log(
       `主链路失败：${formatMindMapPipelineError(error)}`,
     );
