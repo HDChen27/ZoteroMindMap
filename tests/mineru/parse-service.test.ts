@@ -54,6 +54,35 @@ describe("parseAttachmentWithMinerU", () => {
       "Results",
     ]);
   });
+
+  it("reports mineruParseMs when parse telemetry is requested", async () => {
+    const metrics: Record<string, number> = {};
+    vi.spyOn(Date, "now")
+      .mockImplementationOnce(() => 1000)
+      .mockImplementationOnce(() => 1015);
+
+    await parseAttachmentWithMinerU(
+      {
+        zoteroItemID: 10,
+        attachmentItemID: 101,
+        pdfPath: "paper.pdf",
+        attachmentTitle: "Full Text PDF",
+      },
+      {
+        readBinaryFile: vi.fn().mockResolvedValue(new Uint8Array([1, 2, 3, 4])),
+        parsePDFWithMinerU: vi.fn().mockResolvedValue({
+          markdownText: buildParsedMarkdown(),
+          taskId: "task-1",
+        }),
+        saveParsedDocument: vi.fn(),
+        onMetric: (name, value) => {
+          metrics[name] = value;
+        },
+      },
+    );
+
+    expect(metrics.mineruParseMs).toBe(15);
+  });
 });
 
 describe("validateParsedDocument", () => {
