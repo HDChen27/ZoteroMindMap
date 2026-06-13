@@ -20,6 +20,7 @@ export interface OpenMindMapDiagnostic {
 interface OpenMindMapDeps {
   zoteroItemID: number;
   attachmentItemID: number;
+  currentModel?: string;
   loadParsedDocument: () => Promise<ParsedDocument | null>;
   loadMindMapCache: () => Promise<MindMapCacheEntry | MindMapTree | null>;
   saveMindMapCache: (tree: MindMapTree) => Promise<void>;
@@ -30,6 +31,7 @@ interface OpenMindMapDeps {
 function validateMindMapCache(
   cached: MindMapCacheEntry | MindMapTree | null,
   parsedDocument: ParsedDocument,
+  currentModel?: string,
 ) {
   if (!cached) {
     return {
@@ -46,6 +48,7 @@ function validateMindMapCache(
     : {
         sourceHash: cached.source.markdownHash,
         promptVersion: cached.source.summaryPromptVersion,
+        model: cached.source.summaryModel,
         tree: cached,
       };
   if (!entry.tree) {
@@ -90,6 +93,20 @@ function validateMindMapCache(
         stage: "mindmap-cache" as const,
         status: "stale" as const,
         detail: "prompt version mismatch",
+      },
+    };
+  }
+  if (
+    currentModel?.trim() &&
+    entry.model?.trim() &&
+    entry.model.trim() !== currentModel.trim()
+  ) {
+    return {
+      tree: null,
+      diagnostic: {
+        stage: "mindmap-cache" as const,
+        status: "stale" as const,
+        detail: `model mismatch cached=${entry.model.trim()} current=${currentModel.trim()}`,
       },
     };
   }
@@ -162,6 +179,7 @@ export async function openMindMapFromParsedDocument(deps: OpenMindMapDeps) {
   const cacheResult = validateMindMapCache(
     await deps.loadMindMapCache(),
     parsedDocument,
+    deps.currentModel,
   );
   deps.onDiagnostic?.(cacheResult.diagnostic);
   if (cacheResult.tree) {

@@ -311,4 +311,45 @@ describe("openMindMapFromParsedDocument", () => {
       ]),
     );
   });
+
+  it("treats cached llm trees from a different model as stale", async () => {
+    const diagnostics: Array<Record<string, string>> = [];
+    const cachedTree = buildTree();
+    const freshTree = buildTree();
+    const generateMindMap = vi.fn().mockResolvedValue(freshTree);
+
+    const result = await openMindMapFromParsedDocument({
+      zoteroItemID: 10,
+      attachmentItemID: 101,
+      currentModel: "gpt-4.1",
+      loadParsedDocument: vi.fn().mockResolvedValue(buildParsedDocument()),
+      loadMindMapCache: vi.fn().mockResolvedValue({
+        schemaVersion: "mindmap-cache-v1",
+        itemId: 10,
+        attachmentItemId: 101,
+        sourceHash: "hash-1",
+        promptVersion: "llm-v9",
+        model: "deepseek-chat",
+        generatedAt: "2026-06-12T00:00:00.000Z",
+        tree: cachedTree,
+      }),
+      saveMindMapCache: vi.fn(),
+      generateMindMap,
+      onDiagnostic: (event) => {
+        diagnostics.push(event as Record<string, string>);
+      },
+    });
+
+    expect(result).toBe(freshTree);
+    expect(generateMindMap).toHaveBeenCalledTimes(1);
+    expect(diagnostics).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          stage: "mindmap-cache",
+          status: "stale",
+          detail: expect.stringContaining("model mismatch"),
+        }),
+      ]),
+    );
+  });
 });
