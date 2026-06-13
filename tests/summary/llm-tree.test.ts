@@ -535,4 +535,45 @@ describe("llm summary", () => {
       code: "LLM_CONFIG_MISSING",
     });
   });
+
+  it("reports llm stage timings through the metrics callback", async () => {
+    const timings: Record<string, number> = {};
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          choices: [{
+            message: {
+              content: '{"paper_type":"research_article","title":"Paper A","root_summary_cn":"截断',
+            },
+          }],
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          choices: [{ message: { content: JSON.stringify(buildResearchMindmapPayload()) } }],
+        }),
+      });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await buildLLMMindMapTree(
+      ir,
+      { zoteroItemID: 9 },
+      buildMetadata("Timed JSON Repair"),
+      summaryPrefs,
+      {
+        onMetric: (name, value) => {
+          timings[name] = value;
+        },
+      },
+    );
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(timings.promptBuildMs).toBeTypeOf("number");
+    expect(timings.llmRequestMs).toBeTypeOf("number");
+    expect(timings.llmRepairMs).toBeTypeOf("number");
+    expect(timings.normalizeMs).toBeTypeOf("number");
+    expect(timings.figureMatchMs).toBeTypeOf("number");
+  });
 });
