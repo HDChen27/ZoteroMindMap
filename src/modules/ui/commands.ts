@@ -187,6 +187,7 @@ async function openMindMapWithCache(
     return openMindMapFromParsedDocument({
       zoteroItemID,
       attachmentItemID,
+      currentModel: getSummaryPrefs().model.trim(),
       loadParsedDocument: async () => parsedDocument,
       onDiagnostic: (event) => {
         logOpenMindMapDiagnostic(controller, event);
