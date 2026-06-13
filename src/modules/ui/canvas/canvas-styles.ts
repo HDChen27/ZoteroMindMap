@@ -155,7 +155,7 @@ export function renderCanvasStyles(): string {
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      font-size: 15px;
+      font-size: 16px;
       line-height: 1.2;
       font-weight: 700;
     }
@@ -172,8 +172,8 @@ export function renderCanvasStyles(): string {
 
     .zmm-canvas-point-title {
       width: 100%;
-      font-size: 14px;
-      line-height: 1.2;
+      font-size: 15px;
+      line-height: 1.25;
       font-weight: 700;
       text-align: left;
       overflow: hidden;
@@ -398,6 +398,8 @@ export function renderCanvasStyles(): string {
       color: #0f172a;
       font-size: 14px;
       line-height: 1.8;
+      white-space: pre-wrap;
+      word-break: break-word;
     }
 
     .zmm-canvas-detail-toggle {
@@ -411,14 +413,18 @@ export function renderCanvasStyles(): string {
     }
 
     .zmm-canvas-detail-toggle-item {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       padding: 6px 12px;
-      border: none;
       border-radius: 999px;
+      border: 1px solid transparent;
       background: transparent;
       color: #64748b;
       font-size: 12px;
       font-weight: 700;
       cursor: pointer;
+      user-select: none;
     }
 
     .zmm-canvas-detail-toggle-item[data-active="true"] {
