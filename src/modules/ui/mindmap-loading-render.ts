@@ -1,5 +1,9 @@
 import type { MindMapLoadingState } from "./mindmap-window-types";
 
+// 圆环进度条几何参数：74×74 SVG，半径 31，周长 = 2π×31 ≈ 194.78。
+const SPINNER_RADIUS = 31;
+const SPINNER_CIRCUMFERENCE = 2 * Math.PI * SPINNER_RADIUS;
+
 function escapeHtml(value: string): string {
   return value
     .replaceAll("&", "&amp;")
@@ -12,6 +16,8 @@ function escapeHtml(value: string): string {
 export function renderMindMapLoadingShell(
   state: MindMapLoadingState,
 ): string {
+  const clampedProgress = Math.max(0, Math.min(1, state.progress ?? 0));
+  const dashOffset = SPINNER_CIRCUMFERENCE * (1 - clampedProgress);
   return `
     <style>
       #mindmap-root {
@@ -44,11 +50,25 @@ export function renderMindMapLoadingShell(
       .zmm-loading-spinner {
         width: 74px;
         height: 74px;
-        box-sizing: border-box;
-        border: 7px solid rgba(32, 33, 36, 0.14);
-        border-top-color: #202124;
-        border-radius: 50%;
-        animation: zmm-loading-spin 1s linear infinite;
+        display: block;
+      }
+
+      .zmm-loading-spinner .zmm-loading-track {
+        fill: none;
+        stroke: rgba(32, 33, 36, 0.14);
+        stroke-width: 8;
+      }
+
+      .zmm-loading-spinner .zmm-loading-progress {
+        fill: none;
+        stroke: #202124;
+        stroke-width: 8;
+        stroke-linecap: round;
+        stroke-dasharray: 194.78;
+        stroke-dashoffset: 194.78;
+        transition: stroke-dashoffset 0.4s ease;
+        transform: rotate(-90deg);
+        transform-origin: 50% 50%;
       }
 
       .zmm-loading-title {
@@ -77,11 +97,11 @@ export function renderMindMapLoadingShell(
       }
 
       .zmm-loading-dot:nth-child(2) {
-        animation-delay: 160ms;
+        animation-delay: 200ms;
       }
 
       .zmm-loading-dot:nth-child(3) {
-        animation-delay: 320ms;
+        animation-delay: 400ms;
       }
 
       .zmm-loading-error {
@@ -95,18 +115,18 @@ export function renderMindMapLoadingShell(
         word-break: break-word;
       }
 
-      @keyframes zmm-loading-spin {
-        to { transform: rotate(360deg); }
-      }
-
       @keyframes zmm-loading-dot {
-        0%, 80%, 100% {
+        0%, 100% {
           background: rgba(32, 33, 36, 0.18);
           transform: scale(1);
         }
         40% {
           background: #202124;
-          transform: scale(1.08);
+          transform: scale(1.15);
+        }
+        60% {
+          background: rgba(32, 33, 36, 0.18);
+          transform: scale(1);
         }
       }
     </style>
@@ -115,7 +135,10 @@ export function renderMindMapLoadingShell(
         state.errorMessage
           ? `<div class="zmm-loading-error">${escapeHtml(state.errorMessage)}</div>`
           : `<div class="zmm-loading-content" aria-label="正在生成思维导图">
-              <div class="zmm-loading-spinner" aria-hidden="true"></div>
+              <svg class="zmm-loading-spinner" viewBox="0 0 74 74" aria-hidden="true">
+                <circle class="zmm-loading-track" cx="37" cy="37" r="${SPINNER_RADIUS}"></circle>
+                <circle class="zmm-loading-progress" cx="37" cy="37" r="${SPINNER_RADIUS}" style="stroke-dashoffset: ${dashOffset.toFixed(2)};"></circle>
+              </svg>
               <div class="zmm-loading-title">正在生成思维导图</div>
               <div class="zmm-loading-dots" aria-hidden="true">
                 <span class="zmm-loading-dot"></span>

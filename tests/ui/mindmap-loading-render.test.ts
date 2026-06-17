@@ -24,4 +24,66 @@ describe("renderMindMapLoadingShell", () => {
     expect(html).not.toContain("当前阶段");
     expect(html).not.toContain("Open Mind Map");
   });
+
+  it("renders the circular progress ring driven by state.progress", () => {
+    // progress=0 → 进度环全空，dashoffset 等于周长（≈194.78）。
+    const empty = renderMindMapLoadingShell({
+      title: "t",
+      stage: "s",
+      message: "m",
+      progress: 0,
+      logs: [],
+      showDebug: false,
+    });
+    expect(empty).toContain('class="zmm-loading-progress"');
+    expect(empty).toContain("stroke-dashoffset: 194.78");
+
+    // progress=1 → 进度环满圈，dashoffset 为 0。
+    const full = renderMindMapLoadingShell({
+      title: "t",
+      stage: "s",
+      message: "m",
+      progress: 1,
+      logs: [],
+      showDebug: false,
+    });
+    expect(full).toContain("stroke-dashoffset: 0.00");
+
+    // progress=0.5 → dashoffset 约为周长一半（≈97.39）。
+    const half = renderMindMapLoadingShell({
+      title: "t",
+      stage: "s",
+      message: "m",
+      progress: 0.5,
+      logs: [],
+      showDebug: false,
+    });
+    expect(half).toContain("stroke-dashoffset: 97.39");
+
+    // 进度环用 SVG circle，带 track 底环。
+    expect(half).toContain('<svg class="zmm-loading-spinner"');
+    expect(half).toContain('class="zmm-loading-track"');
+  });
+
+  it("clamps out-of-range progress values into the ring geometry", () => {
+    const overflow = renderMindMapLoadingShell({
+      title: "t",
+      stage: "s",
+      message: "m",
+      progress: 1.5,
+      logs: [],
+      showDebug: false,
+    });
+    expect(overflow).toContain("stroke-dashoffset: 0.00");
+
+    const negative = renderMindMapLoadingShell({
+      title: "t",
+      stage: "s",
+      message: "m",
+      progress: -0.3,
+      logs: [],
+      showDebug: false,
+    });
+    expect(negative).toContain("stroke-dashoffset: 194.78");
+  });
 });
