@@ -1,8 +1,14 @@
 import type { MindMapLoadingState } from "./mindmap-window-types";
 
 // 圆环进度条几何参数：74×74 SVG，半径 31，周长 = 2π×31 ≈ 194.78。
-const SPINNER_RADIUS = 31;
-const SPINNER_CIRCUMFERENCE = 2 * Math.PI * SPINNER_RADIUS;
+export const SPINNER_RADIUS = 31;
+export const SPINNER_CIRCUMFERENCE = 2 * Math.PI * SPINNER_RADIUS;
+
+// 把 0~1 的进度转成 stroke-dashoffset（progress=0 → 周长=空环，progress=1 → 0=满环）。
+export function progressToDashOffset(progress: number): number {
+  const clamped = Math.max(0, Math.min(1, progress ?? 0));
+  return SPINNER_CIRCUMFERENCE * (1 - clamped);
+}
 
 function escapeHtml(value: string): string {
   return value
@@ -16,8 +22,6 @@ function escapeHtml(value: string): string {
 export function renderMindMapLoadingShell(
   state: MindMapLoadingState,
 ): string {
-  const clampedProgress = Math.max(0, Math.min(1, state.progress ?? 0));
-  const dashOffset = SPINNER_CIRCUMFERENCE * (1 - clampedProgress);
   return `
     <style>
       #mindmap-root {
@@ -88,7 +92,8 @@ export function renderMindMapLoadingShell(
         width: 12px;
         height: 12px;
         border-radius: 999px;
-        background: rgba(32, 33, 36, 0.18);
+        background: #202124;
+        opacity: 0.18;
         animation: zmm-loading-dot 1.2s ease-in-out infinite;
       }
 
@@ -117,15 +122,15 @@ export function renderMindMapLoadingShell(
 
       @keyframes zmm-loading-dot {
         0%, 100% {
-          background: rgba(32, 33, 36, 0.18);
+          opacity: 0.18;
           transform: scale(1);
         }
         40% {
-          background: #202124;
+          opacity: 1;
           transform: scale(1.15);
         }
         60% {
-          background: rgba(32, 33, 36, 0.18);
+          opacity: 0.18;
           transform: scale(1);
         }
       }
@@ -137,7 +142,7 @@ export function renderMindMapLoadingShell(
           : `<div class="zmm-loading-content" aria-label="正在生成思维导图">
               <svg class="zmm-loading-spinner" viewBox="0 0 74 74" aria-hidden="true">
                 <circle class="zmm-loading-track" cx="37" cy="37" r="${SPINNER_RADIUS}"></circle>
-                <circle class="zmm-loading-progress" cx="37" cy="37" r="${SPINNER_RADIUS}" style="stroke-dashoffset: ${dashOffset.toFixed(2)};"></circle>
+                <circle class="zmm-loading-progress" data-zmm-progress-ring cx="37" cy="37" r="${SPINNER_RADIUS}"></circle>
               </svg>
               <div class="zmm-loading-title">正在生成思维导图</div>
               <div class="zmm-loading-dots" aria-hidden="true">
