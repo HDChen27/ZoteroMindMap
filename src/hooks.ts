@@ -1,5 +1,4 @@
 import { registerMindMapContextMenu } from "./modules/ui/context-menu";
-import { registerMindMapItemPaneSection } from "./modules/ui/item-pane";
 import { getMinerUAPIKey } from "./modules/prefs";
 import { initSettingsPage } from "./modules/ui/settings-page";
 import { initLocale } from "./utils/locale";
@@ -8,7 +7,6 @@ let initialized = false;
 const registrations = {
   locale: false,
   preferences: false,
-  itemPane: false,
   contextMenu: false,
 };
 
@@ -59,16 +57,6 @@ function ensureUIRegistered() {
     }
   }
 
-  if (!registrations.itemPane) {
-    try {
-      registerMindMapItemPaneSection();
-      registrations.itemPane = true;
-      setStartupMarker("itemPane", new Date().toISOString());
-    } catch (error) {
-      logRegistrationError("item pane", error);
-    }
-  }
-
   if (!registrations.contextMenu) {
     try {
       registerMindMapContextMenu();
@@ -92,12 +80,14 @@ async function onStartup() {
   setStartupMarker("onStartup.finish", new Date().toISOString());
 }
 
-async function onMainWindowLoad(_win: Window): Promise<void> {
+async function onMainWindowLoad(win: Window): Promise<void> {
+  void win;
   setStartupMarker("mainWindowLoad", new Date().toISOString());
   ensureUIRegistered();
 }
 
-async function onMainWindowUnload(_win: Window): Promise<void> {
+async function onMainWindowUnload(win: Window): Promise<void> {
+  void win;
   return;
 }
 
@@ -106,7 +96,6 @@ function onShutdown(): void {
   initialized = false;
   registrations.locale = false;
   registrations.preferences = false;
-  registrations.itemPane = false;
   registrations.contextMenu = false;
   // @ts-expect-error Plugin instance is attached dynamically
   delete Zotero[addon.data.config.addonInstance];

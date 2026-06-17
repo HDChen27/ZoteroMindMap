@@ -651,6 +651,48 @@ describe("llm summary", () => {
     expect(tree.root.children[0].children[0].detail?.sourceTextCn).not.toContain("...");
   });
 
+  it("uses matched block evidence when repaired content still contains ellipsis", async () => {
+    const ellipsisPayload = JSON.stringify(
+      buildResearchMindmapPayload({
+        mindmap: [
+          {
+            level: 2,
+            title: "创新点",
+            children: [
+              {
+                level: 3,
+                title: "新的界面设计策略",
+                summary_cn: "提出新的界面设计策略以提升锌负极稳定性。",
+                source_text: "A new interfacial design strategy improves Zn anode stability...",
+                source_text_cn: "新的界面设计策略提升了锌负极稳定性...",
+                source_section: "Results",
+                evidence_type: "result",
+                related_figures: [],
+                confidence: 0.93,
+              },
+            ],
+          },
+          buildResearchMindmapPayload().mindmap[1],
+          buildResearchMindmapPayload().mindmap[2],
+        ],
+      }),
+    );
+    stubFetchWith(ellipsisPayload, ellipsisPayload);
+
+    const tree = await buildLLMMindMapTree(
+      ir,
+      { zoteroItemID: 21, attachmentItemID: 22 },
+      buildMetadata("Repair Ellipsis From Block"),
+      summaryPrefs,
+    );
+
+    expect(tree.root.children[0].children[0].detail?.sourceTextOriginal).toBe(
+      "A new interfacial design strategy improves Zn anode stability and guides uniform deposition.",
+    );
+    expect(tree.root.children[0].children[0].detail?.sourceTextOriginal).not.toContain("...");
+    expect(validateMindMapTree(tree)).toEqual([]);
+  });
+
   it("throws a controlled error when json parsing fails", async () => {
     stubFetchWith("not a json payload", "still not a json payload");
 

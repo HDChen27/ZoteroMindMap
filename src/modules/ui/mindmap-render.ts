@@ -16,10 +16,11 @@ import { renderDebugLogPanel } from "./mindmap-debug-render";
 import {
   buildPanelDetail,
   renderPaperDrawer,
+  renderPaperDrawerTrigger,
 } from "./mindmap-shell-panels";
 import {
   getCanvasStageSize,
-  getMindMapToolMode,
+  getCanvasContextMenu,
   getMindMapViewport,
   isMinimapMenuOpen,
   getSelectedMindMapNode,
@@ -48,7 +49,7 @@ function renderStyles(): string {
         font: 13px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
         color: #0f172a;
         overflow: hidden;
-        background: #f6f8fc;
+        background: #ffffff;
       }
 
       .zmm-canvas-viewport {
@@ -58,10 +59,7 @@ function renderStyles(): string {
         min-width: 0;
         min-height: 0;
         overflow: hidden;
-        background:
-          linear-gradient(180deg, #f8fafc 0%, #eef3fb 100%),
-          radial-gradient(circle at 1px 1px, rgba(148, 163, 184, 0.28) 1.4px, transparent 0);
-        background-size: auto, 24px 24px;
+        background-color: #ffffff;
       }
 
       .zmm-left-paper-drawer {
@@ -102,33 +100,10 @@ function renderStyles(): string {
         gap: 12px;
       }
 
-      .zmm-left-drawer-close {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        border: 1px solid rgba(203, 213, 225, 0.9);
-        border-radius: 999px;
-        background: #f8fafc;
-        color: #64748b;
-        cursor: pointer;
-        user-select: none;
-        transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
-      }
-
-      .zmm-left-drawer-close:hover,
       .zmm-paper-drawer-open-zotero:hover {
         background: #eef2f7;
         border-color: #cbd5e1;
         color: #475569;
-      }
-
-      .zmm-left-drawer-close {
-        width: 28px;
-        height: 28px;
-        flex: 0 0 auto;
-        font-size: 15px;
-        font-weight: 700;
-        line-height: 1;
       }
 
       .zmm-block {
@@ -184,11 +159,10 @@ export function renderMindMapShell(
   const selectedNode = getSelectedMindMapNode();
   const canvasLayout = treeToCanvasLayout(tree);
   const viewport = getMindMapViewport();
-  const toolMode = getMindMapToolMode();
-  const paperMeta = tree.source.paperMeta;
   const paperDrawerOpen = isPaperDrawerOpen();
   const nodeDetailOpen = isNodeDetailOpen();
   const minimapMenuOpen = isMinimapMenuOpen();
+  const contextMenu = getCanvasContextMenu();
   const stageSize = getCanvasStageSize();
   const panelDetail = buildPanelDetail(nodeDetailOpen ? selectedNode : null);
 
@@ -197,6 +171,7 @@ export function renderMindMapShell(
     <div class="zmm-app-shell" data-scroll-id="shell">
       <div class="zmm-canvas-viewport" data-scroll-id="main">
         ${renderPaperDrawer(tree, paperDrawerOpen)}
+        ${renderPaperDrawerTrigger(paperDrawerOpen)}
 
         <div id="mindmap-tree">
           ${renderCanvas(
@@ -206,7 +181,7 @@ export function renderMindMapShell(
             paperDrawerOpen,
             selectedNode?.id ?? "",
             minimapMenuOpen,
-            toolMode,
+            contextMenu,
           )}
         </div>
         ${renderCanvasDetail(panelDetail)}

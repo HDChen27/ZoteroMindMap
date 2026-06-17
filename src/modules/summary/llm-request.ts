@@ -2,6 +2,8 @@ import { MindMapPipelineError } from "../domain/pipeline-error";
 import type { SummaryPrefsState } from "../prefs";
 import { getSummaryChatCompletionsURL } from "./endpoint";
 
+const HIGH_OUTPUT_TOKEN_BUDGET = 8192;
+
 function normalizeInteger(
   value: string,
   fallback: number,
@@ -63,31 +65,45 @@ function createEmptyResponseError(payload?: unknown) {
   );
 }
 
-function getMessageContent(payload: unknown): string {
-  const content = (payload as { choices?: Array<{ message?: { content?: unknown } }> })
-    ?.choices?.[0]?.message?.content;
-  if (typeof content === "string") {
-    const normalized = content.trim();
-    if (normalized) {
-      return normalized;
-    }
-    throw createEmptyResponseError(payload);
+function normalizeMessageField(value: unknown): string {
+  if (typeof value === "string") {
+    return value.trim();
   }
-  if (Array.isArray(content)) {
-    const normalized = content
-      .map((part) =>
-        typeof part === "string"
-          ? part
-          : typeof part?.text === "string"
-            ? part.text
-            : "",
-      )
-      .join("")
-      .trim();
-    if (normalized) {
-      return normalized;
-    }
-    throw createEmptyResponseError(payload);
+  if (!Array.isArray(value)) {
+    return "";
+  }
+  return value
+    .map((part) => {
+      if (typeof part === "string") {
+        return part;
+      }
+      if (!part || typeof part !== "object") {
+        return "";
+      }
+      const record = part as {
+        text?: unknown;
+        content?: unknown;
+        value?: unknown;
+      };
+      return normalizeMessageField(
+        record.text ?? record.content ?? record.value ?? "",
+      );
+    })
+    .join("")
+    .trim();
+}
+
+function getMessageContent(payload: unknown): string {
+  const message = (payload as {
+    choices?: Array<{
+      message?: {
+        content?: unknown;
+      };
+    }>;
+  })?.choices?.[0]?.message;
+  const content = normalizeMessageField(message?.content);
+  if (content) {
+    return content;
   }
   throw createEmptyResponseError(payload);
 }
@@ -107,17 +123,20 @@ export async function requestModelContent(
   retryOnFailure: boolean,
   minimumMaxTokens = 4096,
 ) {
-  const doRequest = async (useResponseFormat: boolean) => {
+  const doRequest = async (
+    useResponseFormat: boolean,
+    requestMinimumMaxTokens: number,
+  ) => {
     const configuredMaxTokens = normalizeInteger(
       prefs.maxOutputTokens,
       4096,
       256,
-      8192,
+      HIGH_OUTPUT_TOKEN_BUDGET,
     );
     const body: Record<string, unknown> = {
       model: prefs.model.trim(),
       temperature: normalizeTemperature(prefs.temperature, 0.7),
-      max_tokens: Math.max(configuredMaxTokens, minimumMaxTokens),
+      max_tokens: Math.max(configuredMaxTokens, requestMinimumMaxTokens),
       messages: [
         {
           role: "system",
@@ -167,8 +186,15 @@ export async function requestModelContent(
     return getMessageContent(await response.json());
   };
 
+  const resolveRetryBudget = (error: MindMapPipelineError, fallback: number) =>
+    error.code === "LLM_RESPONSE_EMPTY" &&
+      error.retryable &&
+      error.detail?.includes("finish_reason=length")
+      ? HIGH_OUTPUT_TOKEN_BUDGET
+      : fallback;
+
   try {
-    return await doRequest(true);
+    return await doRequest(true, minimumMaxTokens);
   } catch (error) {
     if (
       retryOnFailure &&
@@ -179,15 +205,19 @@ export async function requestModelContent(
       ) &&
       error.retryable
     ) {
+      const retryBudget = resolveRetryBudget(error, minimumMaxTokens);
       try {
-        return await doRequest(true);
+        return await doRequest(true, retryBudget);
       } catch (retryError) {
         if (
           retryError instanceof MindMapPipelineError &&
           retryError.code === "LLM_RESPONSE_EMPTY" &&
           retryError.retryable
         ) {
-          return doRequest(false);
+          return doRequest(
+            false,
+            resolveRetryBudget(retryError, retryBudget),
+          );
         }
         throw retryError;
       }

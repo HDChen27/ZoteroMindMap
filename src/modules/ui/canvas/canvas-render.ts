@@ -1,7 +1,6 @@
 import type {
   CanvasLayout,
   CanvasNode,
-  CanvasToolMode,
   CanvasTone,
   CanvasViewport,
   CanvasViewportFrame,
@@ -9,7 +8,10 @@ import type {
 import { renderCanvasStyles } from "./canvas-styles";
 import { renderCanvasMinimap } from "./canvas-minimap";
 import { renderCanvasStatusBar } from "./canvas-statusbar";
-import { renderCanvasToolbar } from "./canvas-toolbar";
+import {
+  renderCanvasContextMenu,
+  type CanvasContextMenuState,
+} from "./canvas-zoom-menu";
 
 function escapeHtml(value: string): string {
   return value
@@ -18,6 +20,20 @@ function escapeHtml(value: string): string {
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#39;");
+}
+
+function renderViewportGridStyle(viewport: CanvasViewport): string {
+  const gridSize = Math.max(8, Number((22 * viewport.scale).toFixed(2)));
+  const dotSize = Math.max(0.7, Number((1.15 * viewport.scale).toFixed(2)));
+  const dotOffset = Math.max(0.6, Number((viewport.scale).toFixed(2)));
+
+  return [
+    `--zmm-grid-offset-x:${viewport.x}px`,
+    `--zmm-grid-offset-y:${viewport.y}px`,
+    `--zmm-grid-size:${gridSize}px`,
+    `--zmm-grid-dot-size:${dotSize}px`,
+    `--zmm-grid-dot-offset:${dotOffset}px`,
+  ].join(";");
 }
 
 function tonePalette(tone: CanvasTone) {
@@ -101,16 +117,15 @@ export function renderCanvas(
   paperDrawerOpen: boolean,
   selectedNodeId: string,
   minimapMenuOpen = false,
-  toolMode: CanvasToolMode = "select",
+  contextMenu: CanvasContextMenuState = { open: false, x: 0, y: 0 },
 ): string {
   const width = Math.max(layout.bounds.width + 520, 1680);
   const height = Math.max(layout.bounds.height + 420, 1080);
 
   return `
     <div class="zmm-canvas-shell">
-      ${renderCanvasToolbar(toolMode, paperDrawerOpen)}
       <div class="zmm-canvas-stage zmm-canvas-viewport-shell">
-        <div class="zmm-canvas-viewport">
+        <div class="zmm-canvas-viewport" style="${renderViewportGridStyle(viewport)}">
           <div class="zmm-canvas-world" style="width:${width}px;height:${height}px;transform: translate(${viewport.x}px, ${viewport.y}px) scale(${viewport.scale});">
             <svg class="zmm-svg-edges-layer zmm-canvas-edges" viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMinYMin meet">
               ${layout.edges
@@ -134,7 +149,8 @@ export function renderCanvas(
         </div>
       </div>
       ${renderCanvasMinimap(layout, viewport, frame, paperDrawerOpen, minimapMenuOpen)}
-      ${renderCanvasStatusBar(toolMode)}
+      ${renderCanvasContextMenu(contextMenu)}
+      ${renderCanvasStatusBar("select")}
     </div>
   `;
 }

@@ -12,10 +12,13 @@ async function openAttachmentInReader(attachmentItemID: number, page?: number) {
 
   if (typeof reader?.open === "function") {
     try {
-      await reader.open(attachmentItemID, undefined, pageIndex != null ? { pageIndex } : undefined);
+      await reader.open(
+        attachmentItemID,
+        undefined,
+        pageIndex != null ? { pageIndex } : undefined,
+      );
       return true;
-    } catch {
-    }
+    } catch {}
   }
 
   const pane = (globalThis as any).Zotero?.getActiveZoteroPane?.();
@@ -27,8 +30,7 @@ async function openAttachmentInReader(attachmentItemID: number, page?: number) {
         pageIndex != null ? { location: { pageIndex } } : undefined,
       );
       return true;
-    } catch {
-    }
+    } catch {}
   }
 
   return false;
@@ -49,7 +51,10 @@ export async function openAttachmentOrSelectItem(options: {
   page?: number;
 }) {
   if (options.attachmentItemID != null) {
-    const opened = await openAttachmentInReader(options.attachmentItemID, options.page);
+    const opened = await openAttachmentInReader(
+      options.attachmentItemID,
+      options.page,
+    );
     if (opened) {
       return "attachment";
     }
@@ -58,12 +63,14 @@ export async function openAttachmentOrSelectItem(options: {
   if (options.attachmentItemID == null) {
     try {
       const [attachment] = await resolveItemPDFs(options.zoteroItemID);
-      const opened = await openAttachmentInReader(attachment.attachmentItemID, options.page);
+      const opened = await openAttachmentInReader(
+        attachment.attachmentItemID,
+        options.page,
+      );
       if (opened) {
         return "attachment";
       }
-    } catch {
-    }
+    } catch {}
   }
 
   selectLibraryItem(options.zoteroItemID);

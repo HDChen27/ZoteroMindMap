@@ -3,6 +3,7 @@ import { closestElementWithAttribute } from "./mindmap-view-helpers";
 interface BindMindMapRootEventsOptions {
   onAction: (action: string, element: Element | null) => void;
   onBlankCanvasClick: () => void;
+  onBlankCanvasContextMenu: (x: number, y: number) => void;
   onEscape: () => void;
   onNodeSelect: (nodeId: string) => void;
   onPan: (deltaX: number, deltaY: number) => void;
@@ -81,6 +82,26 @@ export function bindMindMapRootEvents(options: BindMindMapRootEventsOptions) {
     const mouseX = rect ? event.clientX - rect.left : 0;
     const mouseY = rect ? event.clientY - rect.top : 0;
     options.onWheelZoom(mouseX, mouseY, event.deltaY < 0);
+  });
+
+  options.root.addEventListener("contextmenu", (event: MouseEvent) => {
+    const shell = (event.target as Element | null)?.closest(".zmm-canvas-shell") as HTMLElement | null;
+    const node = (event.target as Element | null)?.closest("[data-node-id]");
+    const actionElement = closestElementWithAttribute(
+      options.root,
+      event.target,
+      "data-action",
+    );
+    if (!shell || node || actionElement) {
+      return;
+    }
+
+    event.preventDefault();
+    const rect = shell.getBoundingClientRect();
+    options.onBlankCanvasContextMenu(
+      event.clientX - rect.left,
+      event.clientY - rect.top,
+    );
   });
 
   options.root.addEventListener("pointerdown", (event: PointerEvent) => {

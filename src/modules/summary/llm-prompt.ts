@@ -3,7 +3,12 @@ import type { SummaryPrefsState } from "../prefs";
 import { buildLLMSummaryInput } from "./llm-input";
 import type { PaperIR } from "../domain/types";
 
-function normalizeInteger(value: string, fallback: number, min: number, max: number) {
+function normalizeInteger(
+  value: string,
+  fallback: number,
+  min: number,
+  max: number,
+) {
   const parsed = Number.parseInt(value, 10);
   if (!Number.isFinite(parsed)) {
     return fallback;
@@ -11,7 +16,11 @@ function normalizeInteger(value: string, fallback: number, min: number, max: num
   return Math.min(max, Math.max(min, parsed));
 }
 
-function buildPaperTextBlock(ir: PaperIR, metadata: PaperMetadata, prefs: SummaryPrefsState) {
+function buildPaperTextBlock(
+  ir: PaperIR,
+  metadata: PaperMetadata,
+  prefs: SummaryPrefsState,
+) {
   const input = buildLLMSummaryInput(ir, metadata, prefs);
   const header = [
     `标题：${input.title}`,
@@ -23,7 +32,9 @@ function buildPaperTextBlock(ir: PaperIR, metadata: PaperMetadata, prefs: Summar
   ].filter(Boolean);
 
   const sections = input.sections.map((section) =>
-    [`[${section.id}] ${section.title}`, section.snippet].filter(Boolean).join("\n"),
+    [`[${section.id}] ${section.title}`, section.snippet]
+      .filter(Boolean)
+      .join("\n"),
   );
 
   return [...header, ...sections].join("\n\n");
@@ -55,6 +66,8 @@ export function buildLLMPrompt(
     "8. 不要因为 shortTitle 简化而减少节点数量。",
     "9. 每个第三级节点都必须保留 summary_cn、source_text、source_text_cn（原文不是中文时）、source_section、evidence_type、related_figures、confidence。",
     "9.1 source_text 必须是论文里的完整原句或完整紧邻句组，不得使用省略号，不得截断，不得把 summary_cn 伪装成原文。",
+    "9.2 输入正文每个段落都有 [BLOCK_ID=...] 标记；每个第三级节点必须返回 source_block_ids，优先填写最直接支持该节点的 1 个 block id。",
+    "9.3 每个第三级节点必须返回 source_quote；source_quote 必须从对应 BLOCK 原文中逐字复制完整句子或完整紧邻句组，不得只给短语。",
     "10. 不要把普通背景、仪器型号、常规测试、作者信息、基金信息、期刊信息、图表编号本身作为节点。",
     "11. 每个第三级节点都要尽量匹配相关图片；只有当图片内容确实与该节点有关时才关联。",
     "12. 不要因为图片编号相近就强行关联图片。",
@@ -68,8 +81,8 @@ export function buildLLMPrompt(
     '- 如果论文主要总结已有研究、比较不同路线、讨论挑战和未来方向，判定为 "review"。',
     "- 判断时必须结合摘要、引言末段、正文结构和结论，不能只看标题。",
     "",
-    '如果是 research_article，第二级节点固定为：1. 创新点 2. 实验方法 3. 主要结论',
-    '如果是 review，第二级节点固定为：1. 主题 2. 当前问题 3. 展望',
+    "如果是 research_article，第二级节点固定为：1. 创新点 2. 实验方法 3. 主要结论",
+    "如果是 review，第二级节点固定为：1. 主题 2. 当前问题 3. 展望",
     "",
     "第三级节点筛选标准：",
     "",
@@ -92,6 +105,8 @@ export function buildLLMPrompt(
     "- summary_cn：中文或英文解释，用于右侧详情卡片",
     "- source_text：该节点对应的原文内容，必须来自论文",
     "- source_text_cn：如果 source_text 不是中文，这里必须给出对应的简体中文翻译；如果 source_text 本身就是中文，可以省略或与 source_text 相同；同样不得使用省略号或截断句子",
+    '- source_block_ids：数组，填写直接支持该节点的 BLOCK_ID，例如 ["p4-b18"]；不要填写页码或坐标',
+    "- source_quote：从 source_block_ids 对应正文块中逐字复制的完整原句或完整紧邻句组，不得只给短语",
     "- source_section：原文所在章节，优先使用输入里已有章节标题",
     '- evidence_type：可选值为 "abstract"、"introduction"、"method"、"result"、"discussion"、"conclusion"、"figure_caption"、"review_analysis"、"outlook"',
     "- related_figures：与该节点相关的图片数组",
@@ -124,6 +139,8 @@ export function buildLLMPrompt(
     '            "summary_cn": "该节点对应内容的解释",',
     '            "source_text": "论文原文依据",',
     '            "source_text_cn": "原文不是中文时的简体中文翻译",',
+    '            "source_block_ids": ["BLOCK_ID"],',
+    '            "source_quote": "从对应 BLOCK 逐字复制的完整原句或完整紧邻句组",',
     '            "source_section": "章节名",',
     '            "evidence_type": "abstract/introduction/method/result/discussion/conclusion/figure_caption/review_analysis/outlook",',
     '            "related_figures": [',
@@ -172,7 +189,8 @@ export function buildLLMRepairPrompt(
     "缺失的二级节点必须补成 children: []。",
     "禁止只返回分类节点；至少一个分类必须包含第三级叶子节点。",
     "第三级节点必须保留 shortTitle、summary_cn、source_text、source_section、evidence_type、related_figures、confidence。",
-    "source_text 和 source_text_cn 必须是完整句子，不得使用省略号，不得截断。",
+    "第三级节点必须保留 source_block_ids 和 source_quote；source_block_ids 来自输入正文的 [BLOCK_ID=...]，source_quote 必须从对应 BLOCK 逐字复制完整句子或完整紧邻句组。",
+    "source_text、source_text_cn、source_quote 必须是完整句子，不得使用省略号，不得截断。",
     "如果 source_text 不是中文，必须补 source_text_cn。",
     "【论文正文开始】",
     buildPaperTextBlock(ir, metadata, prefs),

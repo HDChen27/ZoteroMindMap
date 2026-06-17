@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { LLM_SUMMARY_PROMPT_VERSION } from "../../src/modules/summary/llm-tree";
 
 describe("mindmap-view", () => {
   afterEach(() => {
@@ -29,9 +30,8 @@ describe("mindmap-view", () => {
       log: vi.fn(),
     });
 
-    const { createMindMapWindowController } = await import(
-      "../../src/modules/ui/mindmap-view"
-    );
+    const { createMindMapWindowController } =
+      await import("../../src/modules/ui/mindmap-view");
 
     createMindMapWindowController({
       title: "Paper A",
@@ -95,9 +95,8 @@ describe("mindmap-view", () => {
       .mockImplementationOnce(() => 1008)
       .mockImplementationOnce(() => 1016);
 
-    const { createMindMapWindowController } = await import(
-      "../../src/modules/ui/mindmap-view"
-    );
+    const { createMindMapWindowController } =
+      await import("../../src/modules/ui/mindmap-view");
 
     const controller = createMindMapWindowController({
       title: "Paper A",
@@ -111,7 +110,7 @@ describe("mindmap-view", () => {
         attachmentItemID: 2,
         summaryMode: "llm",
         summaryLanguage: "zh-CN",
-        summaryPromptVersion: "llm-v9",
+        summaryPromptVersion: LLM_SUMMARY_PROMPT_VERSION,
         summaryModel: "gpt-4.1",
         documentType: "research",
         contentSource: "mineru-markdown",
@@ -140,5 +139,110 @@ describe("mindmap-view", () => {
           String(message).includes("layoutMs=8 renderMs=8"),
       ),
     ).toBe(true);
+  });
+
+  it("collapses floating detail cards on blank canvas click without changing zoom", async () => {
+    const eventHandlers: Record<string, (event: any) => void> = {};
+    const root = {
+      innerHTML: "",
+      dataset: {},
+      ownerDocument: {
+        defaultView: {
+          requestAnimationFrame: vi.fn(),
+          cancelAnimationFrame: vi.fn(),
+        },
+      },
+      querySelector: vi.fn().mockReturnValue(null),
+      querySelectorAll: vi.fn().mockReturnValue([]),
+      addEventListener: vi.fn((name: string, handler: (event: any) => void) => {
+        eventHandlers[name] = handler;
+      }),
+    };
+
+    class FakeDialog {
+      window = {
+        document: {
+          getElementById: () => root,
+        },
+      };
+
+      private dialogData: Record<string, () => void> = {};
+
+      addCell() {
+        return this;
+      }
+
+      setDialogData(data: Record<string, () => void>) {
+        this.dialogData = data;
+        return this;
+      }
+
+      open() {
+        this.dialogData.loadCallback?.();
+      }
+    }
+
+    vi.stubGlobal("ztoolkit", {
+      Dialog: FakeDialog,
+      log: vi.fn(),
+    });
+
+    const { createMindMapWindowController } =
+      await import("../../src/modules/ui/mindmap-view");
+    const {
+      isNodeDetailOpen,
+      isPaperDrawerOpen,
+      setMindMapViewport,
+      setNodeDetailOpen,
+      setPaperDrawerOpen,
+      viewState,
+    } = await import("../../src/modules/ui/view-state");
+
+    const controller = createMindMapWindowController({
+      title: "Paper A",
+      showDebug: false,
+    });
+    controller.showTree({
+      version: "1.0",
+      generatedAt: "2026-06-13T00:00:00.000Z",
+      source: {
+        zoteroItemID: 1,
+        contentSource: "cached-markdown",
+        paperMeta: {
+          title: "Paper A",
+          authors: [],
+          keywords: [],
+          tags: [],
+        },
+      },
+      root: {
+        id: "paper-root",
+        type: "paper",
+        title: "Paper A",
+        children: [],
+        meta: {
+          generatedBy: "llm",
+        },
+      },
+    });
+
+    const viewport = { x: 120, y: 48, scale: 1.33 };
+    setMindMapViewport(viewport);
+    setPaperDrawerOpen(true);
+    setNodeDetailOpen(true);
+
+    eventHandlers.click?.({
+      target: {
+        getAttribute: () => null,
+        parentElement: root,
+        closest: (selector: string) =>
+          selector === ".zmm-canvas-shell" ? {} : null,
+      },
+      preventDefault: vi.fn(),
+    });
+
+    expect(isPaperDrawerOpen()).toBe(false);
+    expect(isNodeDetailOpen()).toBe(false);
+    expect(viewState.viewport).toEqual(viewport);
   });
 });

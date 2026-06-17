@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { MindMapPipelineError } from "../../src/modules/domain/pipeline-error";
 import type { MindMapTree } from "../../src/modules/domain/types";
 import type { ParsedDocument } from "../../src/modules/mineru/parsed-document-types";
+import { LLM_SUMMARY_PROMPT_VERSION } from "../../src/modules/summary/llm-tree";
 import { openMindMapFromParsedDocument } from "../../src/modules/summary/open-mindmap-service";
 
 function buildParsedDocument(): ParsedDocument {
@@ -45,7 +46,7 @@ function buildTree(): MindMapTree {
       attachmentItemID: 101,
       summaryMode: "llm",
       summaryLanguage: "zh-CN",
-      summaryPromptVersion: "llm-v9",
+      summaryPromptVersion: LLM_SUMMARY_PROMPT_VERSION,
       documentType: "research",
       contentSource: "mineru-markdown",
       markdownHash: "hash-1",
@@ -328,7 +329,7 @@ describe("openMindMapFromParsedDocument", () => {
         itemId: 10,
         attachmentItemId: 101,
         sourceHash: "hash-1",
-        promptVersion: "llm-v9",
+        promptVersion: LLM_SUMMARY_PROMPT_VERSION,
         model: "deepseek-chat",
         generatedAt: "2026-06-12T00:00:00.000Z",
         tree: cachedTree,

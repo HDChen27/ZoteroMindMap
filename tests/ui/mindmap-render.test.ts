@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { renderMindMapShell } from "../../src/modules/ui/mindmap-render";
 import {
+  closeCanvasContextMenu,
   setCanvasStageSize,
   selectMindMapNode,
   setNodeDetailOpen,
@@ -17,6 +18,7 @@ afterEach(() => {
   setPaperDrawerOpen(true);
   setMindMapToolMode("select");
   setMindMapViewport({ x: 0, y: 0, scale: 1 });
+  closeCanvasContextMenu();
   setCanvasStageSize({ width: 1280, height: 820 });
 });
 
@@ -90,6 +92,7 @@ describe("renderMindMapShell", () => {
     expect(html).toContain("锌电");
     expect(html).toContain("综述");
     expect(html).toContain("基本信息");
+    expect(html).not.toContain('class="zmm-left-drawer-close"');
     expect(html).not.toContain(">Title<");
     expect(html).not.toContain("Main summary");
     expect(html).not.toContain(">Tags<");
@@ -143,7 +146,7 @@ describe("renderMindMapShell", () => {
     expect(html).toContain('class="zmm-left-paper-drawer"');
     expect(html).toContain('class="zmm-node-detail-panel zmm-canvas-detail"');
     expect(html).toContain('data-open="false"');
-    expect(html).toContain('class="zmm-floating-toolbar zmm-canvas-toolbar"');
+    expect(html).toContain('class="zmm-paper-drawer-trigger"');
     expect(html).toContain('class="zmm-canvas-minimap"');
     expect(html).toContain('class="zmm-canvas-hint-bar zmm-canvas-statusbar"');
     expect(html).not.toContain('class="zmm-main-canvas-area"');
@@ -212,8 +215,9 @@ describe("renderMindMapShell", () => {
     expect(html).toContain(".zmm-node-detail-panel,");
     expect(html).toContain("right: 24px;");
     expect(html).toContain("width: 390px;");
-    expect(html).toContain(".zmm-floating-toolbar,");
+    expect(html).toContain(".zmm-paper-drawer-trigger {");
     expect(html).toContain("top: 24px;");
+    expect(html).toContain("left: 24px;");
     expect(html).not.toContain(
       "grid-template-columns: minmax(300px, 360px) minmax(0, 1fr) minmax(300px, 360px)",
     );
@@ -270,13 +274,10 @@ describe("renderMindMapShell", () => {
 
     expect(detailHtml).toContain('class="zmm-node-detail-panel zmm-canvas-detail"');
     expect(detailHtml).toContain("原文内容");
-    expect(detailHtml).toContain("定位到原文");
     expect(detailHtml).toContain("原文");
     expect(detailHtml).toContain("中文");
     expect(detailHtml).toContain("这是对应论文原文的中文翻译。");
     expect(detailHtml).toContain('data-action="toggle-source-language"');
-    expect(detailHtml).toContain('data-action="open-node-source"');
-    expect(detailHtml).toContain('role="button"');
     expect(detailHtml).not.toContain("<button");
     expect(detailHtml).not.toContain("节点信息");
     expect(detailHtml).not.toContain("备注");
@@ -331,7 +332,7 @@ describe("renderMindMapShell", () => {
     expect(html).toContain('data-open="false"');
   });
 
-  it("keeps the paper drawer trigger inside the floating toolbar when the drawer is hidden", () => {
+  it("keeps the paper drawer trigger at the canvas top-left when the drawer is hidden", () => {
     setPaperDrawerOpen(false);
 
     const html = renderMindMapShell({
@@ -357,8 +358,44 @@ describe("renderMindMapShell", () => {
 
     expect(html).toContain('class="zmm-left-paper-drawer"');
     expect(html).toContain('data-open="false"');
+    expect(html).toContain('class="zmm-paper-drawer-trigger"');
     expect(html).toContain('data-action="toggle-paper-drawer"');
-    expect(html).toContain("文献");
+    expect(html).toContain("文献详情");
+  });
+
+  it("renders a blank-canvas context menu when the context-menu state is open", () => {
+    viewState.contextMenu = {
+      open: true,
+      x: 420,
+      y: 280,
+    };
+
+    const html = renderMindMapShell({
+      version: "1.0",
+      generatedAt: "2026-06-04T00:00:00.000Z",
+      source: {
+        zoteroItemID: 1,
+        contentSource: "cached-markdown",
+        paperMeta: {
+          title: "Paper A",
+          authors: ["Author A"],
+        },
+      },
+      root: {
+        id: "paper-root",
+        type: "paper",
+        title: "Paper A",
+        children: [],
+        anchor: { zoteroItemID: 1 },
+        meta: { generatedBy: "rule" },
+      },
+    });
+
+    expect(html).toContain('class="zmm-canvas-context-menu"');
+    expect(html).toContain('data-open="true"');
+    expect(html).toContain("left:420px;top:280px;");
+    expect(html).toContain('class="zmm-canvas-context-menu-item" data-action="zoom-in"');
+    expect(html).toContain('class="zmm-canvas-context-menu-item" data-action="fit"');
   });
 
   it("renders category points as a single-column title-only list", () => {
@@ -445,11 +482,16 @@ describe("renderMindMapShell", () => {
     });
 
     expect(html).toContain(".zmm-canvas-node-title {");
-    expect(html).toContain("font-size: 16px;");
+    expect(html).toContain("font-size: 18px;");
     expect(html).toContain(".zmm-canvas-point-title {");
-    expect(html).toContain("font-size: 15px;");
+    expect(html).toContain("font-size: 17px;");
     expect(html).toContain(".zmm-canvas-detail-text {");
     expect(html).toContain("white-space: pre-wrap;");
     expect(html).toContain("word-break: break-word;");
+    expect(html).toContain("background-color: #ffffff;");
+    expect(html).toContain(".zmm-canvas-viewport {");
+    expect(html).toContain("background-position: var(--zmm-grid-offset-x, 0px) var(--zmm-grid-offset-y, 0px);");
+    expect(html).toContain("background-size: var(--zmm-grid-size, 22px) var(--zmm-grid-size, 22px);");
+    expect(html).toContain("--zmm-grid-offset-x:0px");
   });
 });

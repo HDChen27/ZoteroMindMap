@@ -1,3 +1,5 @@
+import { LLM_SUMMARY_PROMPT_VERSION } from "../../src/modules/summary/llm-tree";
+
 export const llmPrefs = {
   apiKey: "sk",
   apiUrl: "https://api.deepseek.com",
@@ -18,7 +20,7 @@ export function buildValidCachedTree(overrides: Record<string, unknown> = {}) {
       zoteroItemID: 1,
       summaryLanguage: "zh-CN" as const,
       summaryMode: "llm" as const,
-      summaryPromptVersion: "llm-v7",
+      summaryPromptVersion: LLM_SUMMARY_PROMPT_VERSION,
       documentType: "research" as const,
       ...((overrides.source as Record<string, unknown> | undefined) || {}),
     },
@@ -32,8 +34,20 @@ export function buildValidCachedTree(overrides: Record<string, unknown> = {}) {
           type: "section" as const,
           title: "创新点",
           children: [
-            { id: "i-1", type: "insight" as const, title: "创新点1", summary: "内容1", children: [] },
-            { id: "i-2", type: "insight" as const, title: "创新点2", summary: "内容2", children: [] },
+            {
+              id: "i-1",
+              type: "insight" as const,
+              title: "创新点1",
+              summary: "内容1",
+              children: [],
+            },
+            {
+              id: "i-2",
+              type: "insight" as const,
+              title: "创新点2",
+              summary: "内容2",
+              children: [],
+            },
           ],
           meta: { generatedBy: "llm" as const },
         },
@@ -42,8 +56,20 @@ export function buildValidCachedTree(overrides: Record<string, unknown> = {}) {
           type: "section" as const,
           title: "实验方法",
           children: [
-            { id: "m-1", type: "insight" as const, title: "方法1", summary: "内容1", children: [] },
-            { id: "m-2", type: "insight" as const, title: "方法2", summary: "内容2", children: [] },
+            {
+              id: "m-1",
+              type: "insight" as const,
+              title: "方法1",
+              summary: "内容1",
+              children: [],
+            },
+            {
+              id: "m-2",
+              type: "insight" as const,
+              title: "方法2",
+              summary: "内容2",
+              children: [],
+            },
           ],
           meta: { generatedBy: "llm" as const },
         },
@@ -52,8 +78,20 @@ export function buildValidCachedTree(overrides: Record<string, unknown> = {}) {
           type: "section" as const,
           title: "主要结论",
           children: [
-            { id: "c-1", type: "insight" as const, title: "结论1", summary: "内容1", children: [] },
-            { id: "c-2", type: "insight" as const, title: "结论2", summary: "内容2", children: [] },
+            {
+              id: "c-1",
+              type: "insight" as const,
+              title: "结论1",
+              summary: "内容1",
+              children: [],
+            },
+            {
+              id: "c-2",
+              type: "insight" as const,
+              title: "结论2",
+              summary: "内容2",
+              children: [],
+            },
           ],
           meta: { generatedBy: "llm" as const },
         },

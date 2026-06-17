@@ -3,7 +3,7 @@ export const SIDE_PANEL_TOP = 104;
 export const LEFT_DRAWER_WIDTH = 320;
 export const RIGHT_DETAIL_WIDTH = 390;
 export const OVERLAY_SIDE_MARGIN = 24;
-export const CANVAS_TOP_PADDING = 132;
+export const CANVAS_TOP_PADDING = 72;
 export const CANVAS_BOTTOM_PADDING = 88;
 
 export function getCanvasFrameBounds(options: {

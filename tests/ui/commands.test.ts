@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { MindMapTree } from "../../src/modules/domain/types";
+import { LLM_SUMMARY_PROMPT_VERSION } from "../../src/modules/summary/llm-tree";
 
 function buildTree(): MindMapTree {
   return {
@@ -11,7 +12,7 @@ function buildTree(): MindMapTree {
       attachmentItemID: 302,
       summaryMode: "llm",
       summaryLanguage: "zh-CN",
-      summaryPromptVersion: "llm-v9",
+      summaryPromptVersion: LLM_SUMMARY_PROMPT_VERSION,
       summaryModel: "gpt-4.1",
       documentType: "research",
       contentSource: "mineru-markdown",
@@ -72,7 +73,9 @@ describe("openMindMapForItem", () => {
       attachmentItemID: 302,
       pdfPath: "E:/full-text.pdf",
     });
-    const openMindMapFromParsedDocument = vi.fn().mockResolvedValue(buildTree());
+    const openMindMapFromParsedDocument = vi
+      .fn()
+      .mockResolvedValue(buildTree());
 
     vi.doMock("../../src/modules/prefs", () => ({
       isMindMapDebugLoggingEnabled: () => false,
@@ -139,7 +142,8 @@ describe("openMindMapForItem", () => {
       },
     });
 
-    const { openMindMapForItem } = await import("../../src/modules/ui/commands");
+    const { openMindMapForItem } =
+      await import("../../src/modules/ui/commands");
 
     await openMindMapForItem(30);
 
@@ -153,10 +157,28 @@ describe("openMindMapForItem", () => {
     );
 
     const logs = controller.log.mock.calls.map(([message]) => String(message));
-    expect(logs.some((message) => message.includes("selectedAttachmentId=302"))).toBe(true);
-    expect(logs.some((message) => message.includes("selectedAttachmentTitle=Full Text PDF"))).toBe(true);
-    expect(logs.some((message) => message.includes("selectionReason=matched full text attachment heuristics"))).toBe(true);
-    expect(logs.some((message) => message.includes("ignored attachment") && message.includes("Supporting Information"))).toBe(true);
+    expect(
+      logs.some((message) => message.includes("selectedAttachmentId=302")),
+    ).toBe(true);
+    expect(
+      logs.some((message) =>
+        message.includes("selectedAttachmentTitle=Full Text PDF"),
+      ),
+    ).toBe(true);
+    expect(
+      logs.some((message) =>
+        message.includes(
+          "selectionReason=matched full text attachment heuristics",
+        ),
+      ),
+    ).toBe(true);
+    expect(
+      logs.some(
+        (message) =>
+          message.includes("ignored attachment") &&
+          message.includes("Supporting Information"),
+      ),
+    ).toBe(true);
   });
 
   it("logs attachment selection, cache read, and total timing fields", async () => {
@@ -178,7 +200,8 @@ describe("openMindMapForItem", () => {
       ignoredAttachments: [],
     });
 
-    vi.spyOn(Date, "now").mockImplementationOnce(() => 1000)
+    vi.spyOn(Date, "now")
+      .mockImplementationOnce(() => 1000)
       .mockImplementationOnce(() => 1012)
       .mockImplementationOnce(() => 1024)
       .mockImplementationOnce(() => 1037)
@@ -250,13 +273,18 @@ describe("openMindMapForItem", () => {
       },
     });
 
-    const { openMindMapForItem } = await import("../../src/modules/ui/commands");
+    const { openMindMapForItem } =
+      await import("../../src/modules/ui/commands");
 
     await openMindMapForItem(30);
 
     const logs = controller.log.mock.calls.map(([message]) => String(message));
-    expect(logs.some((message) => message.includes("attachmentSelectionMs=12"))).toBe(true);
-    expect(logs.some((message) => message.includes("cacheReadMs=25"))).toBe(true);
+    expect(
+      logs.some((message) => message.includes("attachmentSelectionMs=12")),
+    ).toBe(true);
+    expect(logs.some((message) => message.includes("cacheReadMs=25"))).toBe(
+      true,
+    );
     expect(logs.some((message) => message.includes("totalMs=99"))).toBe(true);
   });
 
@@ -297,7 +325,9 @@ describe("openMindMapForItem", () => {
         sourceHash: "hash-1",
       }),
     }));
-    const openMindMapFromParsedDocument = vi.fn().mockResolvedValue(buildTree());
+    const openMindMapFromParsedDocument = vi
+      .fn()
+      .mockResolvedValue(buildTree());
     vi.doMock("../../src/modules/summary/open-mindmap-service", () => ({
       openMindMapFromParsedDocument,
     }));
@@ -349,7 +379,8 @@ describe("openMindMapForItem", () => {
       },
     });
 
-    const { openMindMapForItem } = await import("../../src/modules/ui/commands");
+    const { openMindMapForItem } =
+      await import("../../src/modules/ui/commands");
 
     const first = openMindMapForItem(30);
     const second = openMindMapForItem(30);
@@ -398,8 +429,9 @@ describe("openMindMapForItem", () => {
       reason: "single readable pdf",
       ignoredAttachments: [],
     });
-    const openMindMapFromParsedDocument = vi.fn().mockImplementation(
-      async (deps) => {
+    const openMindMapFromParsedDocument = vi
+      .fn()
+      .mockImplementation(async (deps) => {
         deps.onDiagnostic?.({
           stage: "mindmap-cache",
           status: "invalid",
@@ -408,15 +440,14 @@ describe("openMindMapForItem", () => {
         });
         const parsedDocument = await deps.loadParsedDocument();
         return deps.generateMindMap(parsedDocument);
-      },
-    );
-    const generateMindMapFromParsedDocument = vi.fn().mockImplementation(
-      async (_document, _prefs, _metadata, telemetry) => {
+      });
+    const generateMindMapFromParsedDocument = vi
+      .fn()
+      .mockImplementation(async (_document, _prefs, _metadata, telemetry) => {
         telemetry?.onMetric?.("promptBuildMs", 12);
         telemetry?.onMetric?.("llmRequestMs", 48);
         return buildTree();
-      },
-    );
+      });
 
     vi.doMock("../../src/modules/prefs", () => ({
       isMindMapDebugLoggingEnabled: () => false,
@@ -485,7 +516,8 @@ describe("openMindMapForItem", () => {
       },
     });
 
-    const { openMindMapForItem } = await import("../../src/modules/ui/commands");
+    const { openMindMapForItem } =
+      await import("../../src/modules/ui/commands");
 
     await openMindMapForItem(30);
 

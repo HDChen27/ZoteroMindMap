@@ -61,9 +61,30 @@ export function buildPanelDetail(selectedNode: MindMapNode | null): CanvasDetail
     sourceTextCn,
     sourceLanguageMode: hasTranslatedSource ? preferredMode : "original",
     showSourceLanguageToggle: hasTranslatedSource,
-    canLocateSource: Boolean(selectedNode?.anchor?.attachmentItemID || selectedNode?.anchor?.zoteroItemID),
     visible: Boolean(selectedNode),
   };
+}
+
+export function renderPaperDrawerTrigger(open: boolean) {
+  return `
+    <div
+      role="button"
+      tabindex="0"
+      class="zmm-paper-drawer-trigger"
+      data-action="toggle-paper-drawer"
+      data-active="${open ? "true" : "false"}"
+      aria-label="${open ? "收起文献详情" : "展开文献详情"}"
+    >
+      <span class="zmm-paper-drawer-trigger-icon" aria-hidden="true">
+        <svg viewBox="0 0 20 20" width="18" height="18">
+          <rect x="4" y="3.5" width="9.5" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"></rect>
+          <path d="M7 7h3.5M7 10h3.5M7 13h5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path>
+          <path d="M14.5 6.5h1.5a1 1 0 0 1 1 1V15a1.5 1.5 0 0 1-1.5 1.5H8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"></path>
+        </svg>
+      </span>
+      <span class="zmm-paper-drawer-trigger-label">文献详情</span>
+    </div>
+  `;
 }
 
 export function renderPaperDrawer(tree: MindMapTree, open: boolean) {
@@ -79,16 +100,6 @@ export function renderPaperDrawer(tree: MindMapTree, open: boolean) {
       <div>
         <div class="zmm-left-drawer-header">
           <div style="font-size:12px;font-weight:700;color:#64748b;letter-spacing:0.04em;">基本信息</div>
-          <div
-            role="button"
-            tabindex="0"
-            class="zmm-left-drawer-close"
-            data-action="toggle-paper-drawer"
-            aria-label="收起文献详情"
-            title="收起"
-          >
-            <span aria-hidden="true">×</span>
-          </div>
         </div>
         <div class="zmm-block" style="margin-top:10px;font-size:18px;font-weight:800;line-height:1.24;color:#0f172a;">
           ${escapeHtml(paperMeta?.title || tree.root.title)}

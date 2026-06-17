@@ -23,6 +23,8 @@ export interface LLMSummaryPoint {
   summary: string;
   sourceTextOriginal: string;
   sourceTextCn?: string;
+  sourceBlockIds?: string[];
+  sourceQuote?: string;
   sourceSection?: string;
   sourceSectionId?: string;
   evidenceType?: LLMEvidenceType;
@@ -66,21 +68,26 @@ export function clampPointTitle(text: string) {
   const hasCJK = /[\u3400-\u9fff]/u.test(normalized);
   if (hasCJK) {
     const chars = Array.from(normalized);
-    return chars.length <= 20 ? normalized : `${chars.slice(0, 19).join("").trim()}…`;
+    return chars.length <= 20
+      ? normalized
+      : `${chars.slice(0, 19).join("").trim()}…`;
   }
   const words = normalized.split(/\s+/u).filter(Boolean);
   return words.length <= 8 ? normalized : `${words.slice(0, 8).join(" ")}…`;
 }
 
 export function clampConfidence(value: unknown) {
-  const parsed = typeof value === "number" ? value : Number.parseFloat(String(value));
+  const parsed =
+    typeof value === "number" ? value : Number.parseFloat(String(value));
   if (!Number.isFinite(parsed)) {
     return undefined;
   }
   return Math.min(1, Math.max(0, parsed));
 }
 
-export function normalizeEvidenceType(value: unknown): LLMEvidenceType | undefined {
+export function normalizeEvidenceType(
+  value: unknown,
+): LLMEvidenceType | undefined {
   const normalized = normalizeString(value).toLowerCase();
   const aliases: Record<string, LLMEvidenceType> = {
     abstract: "abstract",
@@ -126,9 +133,22 @@ export function normalizeRelatedFigures(value: unknown) {
   return figures;
 }
 
+export function normalizeSourceBlockIds(...values: unknown[]) {
+  const ids = values.flatMap((value) => {
+    if (Array.isArray(value)) {
+      return value;
+    }
+    return value == null ? [] : [value];
+  });
+  return Array.from(
+    new Set(ids.map((value) => normalizeString(value)).filter(Boolean)),
+  );
+}
+
 export function isLowValuePoint(point: LLMSummaryPoint) {
   const title = point.title.trim();
-  const combined = `${title} ${point.summary} ${point.sourceTextOriginal} ${point.sourceTextCn || ""}`.toLowerCase();
+  const combined =
+    `${title} ${point.summary} ${point.sourceTextOriginal} ${point.sourceTextCn || ""}`.toLowerCase();
   if (!title) {
     return true;
   }
@@ -141,10 +161,16 @@ export function isLowValuePoint(point: LLMSummaryPoint) {
   if (LOW_VALUE_PATTERNS.some((pattern) => pattern.test(combined))) {
     return true;
   }
-  if (/^(origin|vesta|materials studio|excel|powerpoint|photoshop)$/iu.test(title)) {
+  if (
+    /^(origin|vesta|materials studio|excel|powerpoint|photoshop)$/iu.test(title)
+  ) {
     return true;
   }
-  if (/\b(?:jeol|rigaku|bruker|thermo|hitachi|fei|chi)\b[\w\- ]*\d{2,}/iu.test(combined)) {
+  if (
+    /\b(?:jeol|rigaku|bruker|thermo|hitachi|fei|chi)\b[\w\- ]*\d{2,}/iu.test(
+      combined,
+    )
+  ) {
     return true;
   }
   return false;
@@ -177,7 +203,7 @@ function extractFirstJSONObject(text: string) {
       escaped = true;
       continue;
     }
-    if (char === "\"") {
+    if (char === '"') {
       inString = !inString;
       continue;
     }
