@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { renderMindMapLoadingShell } from "../../src/modules/ui/mindmap-loading-render";
+import {
+  progressToDashOffset,
+  renderMindMapLoadingShell,
+  SPINNER_CIRCUMFERENCE,
+} from "../../src/modules/ui/mindmap-loading-render";
 
 describe("renderMindMapLoadingShell", () => {
   it("renders a minimal centered loading animation without paper metadata or debug details", () => {
@@ -25,65 +29,47 @@ describe("renderMindMapLoadingShell", () => {
     expect(html).not.toContain("Open Mind Map");
   });
 
-  it("renders the circular progress ring driven by state.progress", () => {
-    // progress=0 → 进度环全空，dashoffset 等于周长（≈194.78）。
-    const empty = renderMindMapLoadingShell({
+  it("renders the SVG progress ring without baking the offset into HTML", () => {
+    const html = renderMindMapLoadingShell({
       title: "t",
       stage: "s",
       message: "m",
-      progress: 0,
+      progress: 0.42,
       logs: [],
       showDebug: false,
     });
-    expect(empty).toContain('class="zmm-loading-progress"');
-    expect(empty).toContain("stroke-dashoffset: 194.78");
 
-    // progress=1 → 进度环满圈，dashoffset 为 0。
-    const full = renderMindMapLoadingShell({
-      title: "t",
-      stage: "s",
-      message: "m",
-      progress: 1,
-      logs: [],
-      showDebug: false,
-    });
-    expect(full).toContain("stroke-dashoffset: 0.00");
+    // 进度环用 SVG circle，带 track 底环与 progress 环（后者由 view 层局部更新 offset）。
+    expect(html).toContain('<svg class="zmm-loading-spinner"');
+    expect(html).toContain('class="zmm-loading-track"');
+    expect(html).toContain('class="zmm-loading-progress"');
+    expect(html).toContain("data-zmm-progress-ring");
+    // 进度环 circle 元素本身不带 inline style（offset 由 view 层 DOM 操作设置以触发 transition）。
+    expect(html).not.toMatch(
+      /<circle[^>]*data-zmm-progress-ring[^>]*style=/,
+    );
+  });
+});
 
-    // progress=0.5 → dashoffset 约为周长一半（≈97.39）。
-    const half = renderMindMapLoadingShell({
-      title: "t",
-      stage: "s",
-      message: "m",
-      progress: 0.5,
-      logs: [],
-      showDebug: false,
-    });
-    expect(half).toContain("stroke-dashoffset: 97.39");
-
-    // 进度环用 SVG circle，带 track 底环。
-    expect(half).toContain('<svg class="zmm-loading-spinner"');
-    expect(half).toContain('class="zmm-loading-track"');
+describe("progressToDashOffset", () => {
+  it("maps progress 0..1 to stroke-dashoffset around the ring circumference", () => {
+    // progress=0 → 空环，offset 等于周长。
+    expect(progressToDashOffset(0)).toBeCloseTo(SPINNER_CIRCUMFERENCE, 2);
+    // progress=1 → 满环，offset 为 0。
+    expect(progressToDashOffset(1)).toBeCloseTo(0, 2);
+    // progress=0.5 → offset 约为周长一半。
+    expect(progressToDashOffset(0.5)).toBeCloseTo(
+      SPINNER_CIRCUMFERENCE / 2,
+      2,
+    );
   });
 
-  it("clamps out-of-range progress values into the ring geometry", () => {
-    const overflow = renderMindMapLoadingShell({
-      title: "t",
-      stage: "s",
-      message: "m",
-      progress: 1.5,
-      logs: [],
-      showDebug: false,
-    });
-    expect(overflow).toContain("stroke-dashoffset: 0.00");
-
-    const negative = renderMindMapLoadingShell({
-      title: "t",
-      stage: "s",
-      message: "m",
-      progress: -0.3,
-      logs: [],
-      showDebug: false,
-    });
-    expect(negative).toContain("stroke-dashoffset: 194.78");
+  it("clamps out-of-range progress into the ring geometry", () => {
+    expect(progressToDashOffset(1.5)).toBeCloseTo(0, 2);
+    expect(progressToDashOffset(-0.3)).toBeCloseTo(SPINNER_CIRCUMFERENCE, 2);
+    expect(progressToDashOffset(undefined as unknown as number)).toBeCloseTo(
+      SPINNER_CIRCUMFERENCE,
+      2,
+    );
   });
 });

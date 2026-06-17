@@ -4,7 +4,10 @@ import {
   type DetailSourceLanguageMode,
 } from "../prefs";
 import { panViewportBy, zoomViewportAt } from "./canvas/canvas-controls";
-import { renderMindMapLoadingShell } from "./mindmap-loading-render";
+import {
+  progressToDashOffset,
+  renderMindMapLoadingShell,
+} from "./mindmap-loading-render";
 import { renderMindMapShell } from "./mindmap-render";
 import {
   captureScrollPositions,
@@ -59,10 +62,42 @@ export function createMindMapWindowController(options: {
   let dialog: any;
   let root: HTMLElement | null = null;
   let cancelViewportAnimation: (() => void) | null = null;
+  // 追踪 loading DOM 是否已挂载，以及上次是否为错误态，用于决定
+  // 是全量重写 innerHTML 还是只局部更新进度环（保留元素身份让
+  // stroke-dashoffset 的 transition 生效，实现首帧从 0 入场 + 后续平滑递增）。
+  let loadingDomReady = false;
+  let lastLoadingHadError = false;
+
+  const applyLoadingProgress = (animateFromZero: boolean) => {
+    if (!root) return;
+    const ring = root.querySelector(
+      "[data-zmm-progress-ring]",
+    ) as (SVGElement & { style: CSSStyleDeclaration }) | null;
+    if (!ring) return;
+    const targetOffset = progressToDashOffset(state.loading.progress);
+    if (animateFromZero) {
+      // 首帧：先设为空环，下一帧再设目标值，触发 transition 从 0 入场。
+      ring.style.strokeDashoffset = String(
+        progressToDashOffset(0).toFixed(2),
+      );
+      const frameWindow =
+        root.ownerDocument?.defaultView as Window | null;
+      const requestFrame =
+        frameWindow?.requestAnimationFrame?.bind(frameWindow) ||
+        ((cb: FrameRequestCallback) => setTimeout(() => cb(Date.now()), 16));
+      requestFrame(() => {
+        ring.style.strokeDashoffset = targetOffset.toFixed(2);
+      });
+    } else {
+      ring.style.strokeDashoffset = targetOffset.toFixed(2);
+    }
+  };
 
   const render = () => {
     if (!root) return;
     if (state.mode === "tree" && state.tree) {
+      loadingDomReady = false;
+      lastLoadingHadError = false;
       const scrollPositions = captureScrollPositions(root);
       root.innerHTML = renderMindMapShell(state.tree, {
         debugLogs: state.loading.logs,
@@ -71,7 +106,21 @@ export function createMindMapWindowController(options: {
       restoreScrollPositions(root, scrollPositions);
       return;
     }
-    root.innerHTML = renderMindMapLoadingShell(state.loading);
+    const hasError = Boolean(state.loading.errorMessage);
+    const structureChanged = !loadingDomReady || hasError !== lastLoadingHadError;
+    if (structureChanged) {
+      // 首次进入 loading、或错误态切换：全量注入，进度环初始为空环，
+      // 随后从 0 平滑入场到当前进度。
+      root.innerHTML = renderMindMapLoadingShell(state.loading);
+      loadingDomReady = true;
+      lastLoadingHadError = hasError;
+      if (!hasError) {
+        applyLoadingProgress(true);
+      }
+      return;
+    }
+    // 结构未变，仅 progress 变化：局部更新进度环，transition 接管平滑递增。
+    applyLoadingProgress(false);
   };
   const appendLog = (message: string) => {
     state.loading.logs = [

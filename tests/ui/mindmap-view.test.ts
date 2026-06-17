@@ -558,4 +558,104 @@ describe("mindmap-view", () => {
 
     dateNowSpy.mockRestore();
   });
+
+  it("updates the loading progress ring in place instead of rewriting innerHTML", async () => {
+    const eventHandlers: Record<string, (event: any) => void> = {};
+    let innerHtmlAssignCount = 0;
+    let innerHtmlValue = "";
+    // 假进度环元素：记录 strokeDashoffset 的写入。
+    const ringStyle = { strokeDashoffset: "" };
+    const ring = { style: ringStyle };
+    const root = {
+      get innerHTML() {
+        return innerHtmlValue;
+      },
+      set innerHTML(value: string) {
+        innerHtmlAssignCount += 1;
+        innerHtmlValue = value;
+      },
+      dataset: {},
+      ownerDocument: {
+        defaultView: {
+          // rAF 同步执行，让首帧入场动画的目标 offset 立即写入。
+          requestAnimationFrame: vi.fn((cb: FrameRequestCallback) => {
+            cb(performance.now());
+            return 0;
+          }),
+          cancelAnimationFrame: vi.fn(),
+        },
+      },
+      querySelector: vi.fn((selector: string) =>
+        selector === "[data-zmm-progress-ring]" ? ring : null,
+      ),
+      querySelectorAll: vi.fn().mockReturnValue([]),
+      addEventListener: vi.fn((name: string, handler: (event: any) => void) => {
+        eventHandlers[name] = handler;
+      }),
+    };
+
+    class FakeDialog {
+      window = {
+        document: {
+          getElementById: () => root,
+        },
+      };
+
+      private dialogData: Record<string, () => void> = {};
+
+      addCell() {
+        return this;
+      }
+
+      setDialogData(data: Record<string, () => void>) {
+        this.dialogData = data;
+        return this;
+      }
+
+      open() {
+        this.dialogData.loadCallback?.();
+      }
+    }
+
+    vi.stubGlobal("ztoolkit", {
+      Dialog: FakeDialog,
+      log: vi.fn(),
+    });
+
+    const { createMindMapWindowController } =
+      await import("../../src/modules/ui/mindmap-view");
+
+    const controller = createMindMapWindowController({
+      title: "Paper A",
+      showDebug: false,
+    });
+
+    // 创建时 loadCallback 已全量渲染 loading 页一次。
+    const beforeFirst = innerHtmlAssignCount;
+    expect(beforeFirst).toBeGreaterThanOrEqual(1);
+
+    // 首次 showLoading（progress 变化）：应局部更新进度环，不重写 innerHTML。
+    controller.showLoading({
+      stage: "解析 PDF",
+      message: "正在读取附件缓存",
+      progress: 0.3,
+    });
+    expect(innerHtmlAssignCount).toBe(beforeFirst); // 未全量重写
+    // 进度环 offset 已写入（对应 0.3）。
+    expect(ringStyle.strokeDashoffset).not.toBe("");
+
+    const offsetAfterFirst = ringStyle.strokeDashoffset;
+    const htmlAfterFirst = innerHtmlValue;
+
+    // 第二次 showLoading（progress 再变化）：仍局部更新，不重写 innerHTML。
+    controller.showLoading({
+      stage: "生成导图节点",
+      message: "正在调用模型",
+      progress: 0.72,
+    });
+    expect(innerHtmlAssignCount).toBe(beforeFirst); // 仍未全量重写
+    expect(innerHtmlValue).toBe(htmlAfterFirst); // HTML 结构不变
+    // 进度环 offset 已更新为 0.72 对应值（与 0.3 时不同）。
+    expect(ringStyle.strokeDashoffset).not.toBe(offsetAfterFirst);
+  });
 });
