@@ -202,6 +202,7 @@ describe("mindmap-view", () => {
       getDetailPanDeltaX,
       isNodeDetailOpen,
       setMindMapViewport,
+      setPaperDrawerOpen,
       viewState,
     } = await import("../../src/modules/ui/view-state");
 
@@ -248,6 +249,8 @@ describe("mindmap-view", () => {
     });
 
     // 设一个让内容右沿超出 nodeDetail frame 右沿的视口，确保打开时产生向左平移。
+    // 先关掉左卡，使本次只测「右卡单独开 → 关闭回平移」。
+    setPaperDrawerOpen(false);
     const beforeOpen = { x: 600, y: 48, scale: 1.33 };
     setMindMapViewport(beforeOpen);
 
@@ -288,6 +291,269 @@ describe("mindmap-view", () => {
     expect(viewState.viewport.x).toBeGreaterThan(openedViewportX);
     expect(viewState.viewport.scale).toBe(beforeOpen.scale); // 仍然不缩放
     expect(viewState.viewport.y).toBe(beforeOpen.y); // y 不变
+
+    dateNowSpy.mockRestore();
+  });
+
+  it("refits the canvas when the left paper drawer closes alone via blank click", async () => {
+    const eventHandlers: Record<string, (event: any) => void> = {};
+    let nowCounter = 1_000_000;
+    const dateNowSpy = vi
+      .spyOn(Date, "now")
+      .mockImplementation(() => (nowCounter += 1000));
+    const root = {
+      innerHTML: "",
+      dataset: {},
+      ownerDocument: {
+        defaultView: {
+          requestAnimationFrame: vi.fn((cb: FrameRequestCallback) => {
+            cb(performance.now());
+            return 0;
+          }),
+          cancelAnimationFrame: vi.fn(),
+        },
+      },
+      querySelector: vi.fn().mockReturnValue(null),
+      querySelectorAll: vi.fn().mockReturnValue([]),
+      addEventListener: vi.fn((name: string, handler: (event: any) => void) => {
+        eventHandlers[name] = handler;
+      }),
+    };
+
+    class FakeDialog {
+      window = {
+        document: {
+          getElementById: () => root,
+        },
+      };
+
+      private dialogData: Record<string, () => void> = {};
+
+      addCell() {
+        return this;
+      }
+
+      setDialogData(data: Record<string, () => void>) {
+        this.dialogData = data;
+        return this;
+      }
+
+      open() {
+        this.dialogData.loadCallback?.();
+      }
+    }
+
+    vi.stubGlobal("ztoolkit", {
+      Dialog: FakeDialog,
+      log: vi.fn(),
+    });
+
+    const { createMindMapWindowController } =
+      await import("../../src/modules/ui/mindmap-view");
+    const {
+      isNodeDetailOpen,
+      isPaperDrawerOpen,
+      setMindMapViewport,
+      viewState,
+    } = await import("../../src/modules/ui/view-state");
+
+    const controller = createMindMapWindowController({
+      title: "Paper A",
+      showDebug: false,
+    });
+    controller.showTree({
+      version: "1.0",
+      generatedAt: "2026-06-13T00:00:00.000Z",
+      source: {
+        zoteroItemID: 1,
+        contentSource: "cached-markdown",
+        paperMeta: {
+          title: "Paper A",
+          authors: [],
+          keywords: [],
+          tags: [],
+        },
+      },
+      root: {
+        id: "paper-root",
+        type: "paper",
+        title: "Paper A",
+        children: [
+          {
+            id: "cat-1",
+            type: "section",
+            title: "创新点",
+            children: [
+              {
+                id: "point-1",
+                type: "insight",
+                title: "Point 1",
+                children: [],
+              },
+            ],
+          },
+        ],
+        meta: {
+          generatedBy: "llm",
+        },
+      },
+    });
+
+    // 左卡开（showTree 默认开）、右卡关。设一个非 fit 的视口，便于观察 fit 是否触发。
+    expect(isPaperDrawerOpen()).toBe(true);
+    expect(isNodeDetailOpen()).toBe(false);
+    const beforeClose = { x: 900, y: 200, scale: 1.5 };
+    setMindMapViewport(beforeClose);
+
+    // 点击空白 → 单独关闭左卡 → 重新 fit（会改 scale 与位置）。
+    eventHandlers.click?.({
+      target: {
+        getAttribute: () => null,
+        parentElement: root,
+        closest: (selector: string) =>
+          selector === ".zmm-canvas-shell" ? {} : null,
+      },
+      preventDefault: vi.fn(),
+    });
+
+    expect(isPaperDrawerOpen()).toBe(false);
+    expect(isNodeDetailOpen()).toBe(false);
+    // fit 后视口应发生变化（scale 与 x 都会重新计算）。
+    expect(viewState.viewport).not.toEqual(beforeClose);
+    expect(viewState.viewport.scale).not.toBe(beforeClose.scale);
+
+    dateNowSpy.mockRestore();
+  });
+
+  it("closes both cards at once without moving the canvas when both are open", async () => {
+    const eventHandlers: Record<string, (event: any) => void> = {};
+    let nowCounter = 1_000_000;
+    const dateNowSpy = vi
+      .spyOn(Date, "now")
+      .mockImplementation(() => (nowCounter += 1000));
+    const root = {
+      innerHTML: "",
+      dataset: {},
+      ownerDocument: {
+        defaultView: {
+          requestAnimationFrame: vi.fn((cb: FrameRequestCallback) => {
+            cb(performance.now());
+            return 0;
+          }),
+          cancelAnimationFrame: vi.fn(),
+        },
+      },
+      querySelector: vi.fn().mockReturnValue(null),
+      querySelectorAll: vi.fn().mockReturnValue([]),
+      addEventListener: vi.fn((name: string, handler: (event: any) => void) => {
+        eventHandlers[name] = handler;
+      }),
+    };
+
+    class FakeDialog {
+      window = {
+        document: {
+          getElementById: () => root,
+        },
+      };
+
+      private dialogData: Record<string, () => void> = {};
+
+      addCell() {
+        return this;
+      }
+
+      setDialogData(data: Record<string, () => void>) {
+        this.dialogData = data;
+        return this;
+      }
+
+      open() {
+        this.dialogData.loadCallback?.();
+      }
+    }
+
+    vi.stubGlobal("ztoolkit", {
+      Dialog: FakeDialog,
+      log: vi.fn(),
+    });
+
+    const { createMindMapWindowController } =
+      await import("../../src/modules/ui/mindmap-view");
+    const {
+      getDetailPanDeltaX,
+      isNodeDetailOpen,
+      isPaperDrawerOpen,
+      setDetailPanDeltaX,
+      setMindMapViewport,
+      setNodeDetailOpen,
+      viewState,
+    } = await import("../../src/modules/ui/view-state");
+
+    const controller = createMindMapWindowController({
+      title: "Paper A",
+      showDebug: false,
+    });
+    controller.showTree({
+      version: "1.0",
+      generatedAt: "2026-06-13T00:00:00.000Z",
+      source: {
+        zoteroItemID: 1,
+        contentSource: "cached-markdown",
+        paperMeta: {
+          title: "Paper A",
+          authors: [],
+          keywords: [],
+          tags: [],
+        },
+      },
+      root: {
+        id: "paper-root",
+        type: "paper",
+        title: "Paper A",
+        children: [
+          {
+            id: "cat-1",
+            type: "section",
+            title: "创新点",
+            children: [
+              {
+                id: "point-1",
+                type: "insight",
+                title: "Point 1",
+                children: [],
+              },
+            ],
+          },
+        ],
+        meta: {
+          generatedBy: "llm",
+        },
+      },
+    });
+
+    // 模拟左右双卡同时开，并设一个非平凡视口与残留 deltaX。
+    const frozen = { x: 320, y: 80, scale: 1.2 };
+    setMindMapViewport(frozen);
+    setNodeDetailOpen(true);
+    setDetailPanDeltaX(-150);
+
+    // 点击空白 → 两卡一次性全关，画布保持不动。
+    eventHandlers.click?.({
+      target: {
+        getAttribute: () => null,
+        parentElement: root,
+        closest: (selector: string) =>
+          selector === ".zmm-canvas-shell" ? {} : null,
+      },
+      preventDefault: vi.fn(),
+    });
+
+    expect(isPaperDrawerOpen()).toBe(false);
+    expect(isNodeDetailOpen()).toBe(false);
+    expect(getDetailPanDeltaX()).toBeNull(); // 残留 deltaX 被清空
+    // 画布完全不动：viewport 保持点击前的值。
+    expect(viewState.viewport).toEqual(frozen);
 
     dateNowSpy.mockRestore();
   });

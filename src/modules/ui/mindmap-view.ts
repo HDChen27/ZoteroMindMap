@@ -295,15 +295,27 @@ export function createMindMapWindowController(options: {
         selectMindMapNode(null);
         setMinimapMenuOpen(false);
         closeCanvasContextMenu();
-        if (isNodeDetailOpen()) {
-          // 复用统一关闭逻辑：含向右回平移，内部已 render。
+        const detailOpen = isNodeDetailOpen();
+        const drawerOpen = isPaperDrawerOpen();
+        if (detailOpen && drawerOpen) {
+          // 左右卡片同时开时，一次性全部收起，画布保持不动（不平移、不缩放）。
+          setNodeDetailOpen(false);
+          setDetailPanDeltaX(null);
+          setPaperDrawerOpen(false);
+          render();
+          return;
+        }
+        if (detailOpen) {
+          // 仅右卡开：复用统一关闭逻辑，向右回平移避让量，内部已 render。
           closeNodeDetail();
           return;
         }
-        if (isPaperDrawerOpen()) {
+        if (drawerOpen) {
+          // 仅左卡开：重新 fit 到关闭后的完整可视区（与工具栏按钮关闭行为一致）。
           setPaperDrawerOpen(false);
+          animateViewport(getFittedTreeViewport(root, state.tree));
+          render();
         }
-        render();
       },
       onBlankCanvasContextMenu: (x, y) => {
         if (state.mode !== "tree" || !state.tree) {
