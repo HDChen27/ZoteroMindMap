@@ -32,12 +32,14 @@ import {
   closeCanvasContextMenu,
   findMindMapNode,
   getCanvasContextMenu,
+  getDetailPanDeltaX,
   getSelectedMindMapNode,
   isMinimapMenuOpen,
   isNodeDetailOpen,
   isPaperDrawerOpen,
   selectMindMapNode,
   setCanvasContextMenu,
+  setDetailPanDeltaX,
   setMinimapMenuOpen,
   setNodeDetailOpen,
   setMindMapToolMode,
@@ -117,6 +119,7 @@ export function createMindMapWindowController(options: {
       selectMindMapNode(tree.root.id);
       setPaperDrawerOpen(true);
       setNodeDetailOpen(false);
+      setDetailPanDeltaX(null);
       setMinimapMenuOpen(false);
       closeCanvasContextMenu();
       setMindMapToolMode("select");
@@ -144,6 +147,26 @@ export function createMindMapWindowController(options: {
     },
   };
 
+  const closeNodeDetail = () => {
+    if (!state.tree) return;
+    setNodeDetailOpen(false);
+    setMinimapMenuOpen(false);
+    closeCanvasContextMenu();
+    // 关闭右侧详情卡片时，反向施加打开时记录的向左避让位移，
+    // 让画布向右回平移；保持当前比例与 y 不变，不触发缩放。
+    const deltaX = getDetailPanDeltaX();
+    if (deltaX !== null && deltaX !== 0) {
+      const current = viewState.viewport;
+      animateViewport({
+        x: current.x - deltaX,
+        y: current.y,
+        scale: current.scale,
+      });
+    }
+    setDetailPanDeltaX(null);
+    render();
+  };
+
   const handleNodeSelection = (nodeId: string) => {
     if (state.mode !== "tree" || !state.tree) return;
     const node = findMindMapNode(state.tree.root, nodeId);
@@ -154,8 +177,18 @@ export function createMindMapWindowController(options: {
     const nextNodeDetailOpen = shouldOpenNodeDetail(node);
     const detailStateChanged = nextNodeDetailOpen !== isNodeDetailOpen();
     setNodeDetailOpen(nextNodeDetailOpen);
-    if (detailStateChanged && nextNodeDetailOpen) {
-      animateViewport(getRightDetailSafeViewport(root, state.tree));
+    if (detailStateChanged) {
+      if (nextNodeDetailOpen) {
+        // 打开：保持当前比例，仅向左平移避让；记录实际位移供关闭时回退。
+        const fromViewport = viewState.viewport;
+        const target = getRightDetailSafeViewport(root, state.tree);
+        setDetailPanDeltaX(target.x - fromViewport.x);
+        animateViewport(target);
+      } else {
+        // 从打开切到关闭（如选中根节点/分类节点）：向右回平移。
+        closeNodeDetail();
+        return;
+      }
     }
     if (state.loading.showDebug) {
       appendLog(`选中节点：${nodeId}`);
@@ -163,14 +196,6 @@ export function createMindMapWindowController(options: {
         appendLog("节点详情已打开");
       }
     }
-    render();
-  };
-
-  const closeNodeDetail = () => {
-    if (!state.tree) return;
-    setNodeDetailOpen(false);
-    setMinimapMenuOpen(false);
-    closeCanvasContextMenu();
     render();
   };
 
@@ -271,7 +296,9 @@ export function createMindMapWindowController(options: {
         setMinimapMenuOpen(false);
         closeCanvasContextMenu();
         if (isNodeDetailOpen()) {
-          setNodeDetailOpen(false);
+          // 复用统一关闭逻辑：含向右回平移，内部已 render。
+          closeNodeDetail();
+          return;
         }
         if (isPaperDrawerOpen()) {
           setPaperDrawerOpen(false);

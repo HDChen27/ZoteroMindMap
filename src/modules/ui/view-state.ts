@@ -12,6 +12,9 @@ export interface MindMapViewState {
   toolMode: CanvasToolMode;
   paperDrawerOpen: boolean;
   nodeDetailOpen: boolean;
+  // 打开右侧详情卡片时实际向左平移的位移量（负值或 0）。
+  // 关闭卡片时反向施加同样位移让画布向右回平移；null 表示无需回退。
+  detailPanDeltaX: number | null;
   minimapMenuOpen: boolean;
   contextMenu: CanvasContextMenuState;
   stageSize: {
@@ -31,6 +34,7 @@ export const viewState: MindMapViewState = {
   toolMode: "select",
   paperDrawerOpen: true,
   nodeDetailOpen: false,
+  detailPanDeltaX: null,
   minimapMenuOpen: false,
   contextMenu: {
     open: false,
@@ -83,6 +87,14 @@ export function setNodeDetailOpen(open: boolean) {
 
 export function isNodeDetailOpen(): boolean {
   return viewState.nodeDetailOpen;
+}
+
+export function setDetailPanDeltaX(delta: number | null) {
+  viewState.detailPanDeltaX = delta;
+}
+
+export function getDetailPanDeltaX(): number | null {
+  return viewState.detailPanDeltaX;
 }
 
 export function setMinimapMenuOpen(open: boolean) {

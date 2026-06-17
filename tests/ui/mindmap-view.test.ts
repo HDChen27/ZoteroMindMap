@@ -141,14 +141,23 @@ describe("mindmap-view", () => {
     ).toBe(true);
   });
 
-  it("collapses floating detail cards on blank canvas click without changing zoom", async () => {
+  it("pans the canvas back to the right when the right detail card closes via blank click", async () => {
     const eventHandlers: Record<string, (event: any) => void> = {};
+    // requestAnimationFrame 同步执行回调；配合递增的 Date.now 让动画一次到位，
+    // 这样 animateViewportTo 的 onUpdate 会把目标 viewport 写入 viewState。
+    let nowCounter = 1_000_000;
+    const dateNowSpy = vi
+      .spyOn(Date, "now")
+      .mockImplementation(() => (nowCounter += 1000));
     const root = {
       innerHTML: "",
       dataset: {},
       ownerDocument: {
         defaultView: {
-          requestAnimationFrame: vi.fn(),
+          requestAnimationFrame: vi.fn((cb: FrameRequestCallback) => {
+            cb(performance.now());
+            return 0;
+          }),
           cancelAnimationFrame: vi.fn(),
         },
       },
@@ -190,11 +199,9 @@ describe("mindmap-view", () => {
     const { createMindMapWindowController } =
       await import("../../src/modules/ui/mindmap-view");
     const {
+      getDetailPanDeltaX,
       isNodeDetailOpen,
-      isPaperDrawerOpen,
       setMindMapViewport,
-      setNodeDetailOpen,
-      setPaperDrawerOpen,
       viewState,
     } = await import("../../src/modules/ui/view-state");
 
@@ -219,18 +226,52 @@ describe("mindmap-view", () => {
         id: "paper-root",
         type: "paper",
         title: "Paper A",
-        children: [],
+        children: [
+          {
+            id: "cat-1",
+            type: "section",
+            title: "创新点",
+            children: [
+              {
+                id: "point-1",
+                type: "insight",
+                title: "Point 1",
+                children: [],
+              },
+            ],
+          },
+        ],
         meta: {
           generatedBy: "llm",
         },
       },
     });
 
-    const viewport = { x: 120, y: 48, scale: 1.33 };
-    setMindMapViewport(viewport);
-    setPaperDrawerOpen(true);
-    setNodeDetailOpen(true);
+    // 设一个让内容右沿超出 nodeDetail frame 右沿的视口，确保打开时产生向左平移。
+    const beforeOpen = { x: 600, y: 48, scale: 1.33 };
+    setMindMapViewport(beforeOpen);
 
+    // 点击 insight 节点 → 打开右侧详情卡片 → 画布向左避让 + 记录 deltaX。
+    eventHandlers.click?.({
+      target: {
+        getAttribute: (name: string) =>
+          name === "data-node-id" ? "point-1" : null,
+        parentElement: root,
+        closest: (selector: string) =>
+          selector === "[data-node-id]" ? {} : null,
+      },
+      preventDefault: vi.fn(),
+    });
+
+    expect(isNodeDetailOpen()).toBe(true);
+    const deltaX = getDetailPanDeltaX();
+    expect(deltaX).not.toBeNull();
+    expect(deltaX!).toBeLessThan(0); // 向左避让，位移为负
+    expect(viewState.viewport.x).toBeLessThan(beforeOpen.x); // 打开后向左移
+    expect(viewState.viewport.scale).toBe(beforeOpen.scale); // 比例不变
+    const openedViewportX = viewState.viewport.x;
+
+    // 点击空白处 → 关闭右侧详情卡片 → 画布向右回平移。
     eventHandlers.click?.({
       target: {
         getAttribute: () => null,
@@ -241,8 +282,13 @@ describe("mindmap-view", () => {
       preventDefault: vi.fn(),
     });
 
-    expect(isPaperDrawerOpen()).toBe(false);
     expect(isNodeDetailOpen()).toBe(false);
-    expect(viewState.viewport).toEqual(viewport);
+    expect(getDetailPanDeltaX()).toBeNull(); // 已清空
+    // 向右回平移：x 增大（撤销当初向左避让的位移量）。
+    expect(viewState.viewport.x).toBeGreaterThan(openedViewportX);
+    expect(viewState.viewport.scale).toBe(beforeOpen.scale); // 仍然不缩放
+    expect(viewState.viewport.y).toBe(beforeOpen.y); // y 不变
+
+    dateNowSpy.mockRestore();
   });
 });
