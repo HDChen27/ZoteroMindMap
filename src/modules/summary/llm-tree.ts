@@ -1,6 +1,4 @@
-import {
-  MindMapPipelineError,
-} from "../domain/pipeline-error";
+import { MindMapPipelineError } from "../domain/pipeline-error";
 import type { MindMapNode, MindMapTree, PaperIR } from "../domain/types";
 import type { SummaryLanguage, SummaryPrefsState } from "../prefs";
 import type { PaperMetadata } from "../zotero/paper-metadata";
@@ -17,6 +15,11 @@ import { validateBuiltTree } from "./llm-tree-validation";
 import { buildLLMRepairPrompt, buildLLMPrompt } from "./llm-prompt";
 import { requestModelContent } from "./llm-request";
 import {
+  getMatchedSourceBlock,
+  resolveSourceAnchor,
+  SOURCE_ANCHOR_SCHEMA_VERSION,
+} from "./source-anchor";
+import {
   collectSectionPoints,
   getSectionTitles,
   normalizeLLMSummaryPayload,
@@ -25,7 +28,7 @@ import {
   type SupportedSectionId,
 } from "./llm-normalize";
 
-export const LLM_SUMMARY_PROMPT_VERSION = "llm-v9";
+export const LLM_SUMMARY_PROMPT_VERSION = "llm-v10";
 
 function buildConfigError(prefs: SummaryPrefsState) {
   const missing: string[] = [];
@@ -60,54 +63,55 @@ function resolveSectionReference(
   if (!normalizedTitle) {
     return undefined;
   }
-  return ir.sections.find((section) => normalizeSectionKey(section.title) === normalizedTitle);
+  return ir.sections.find(
+    (section) => normalizeSectionKey(section.title) === normalizedTitle,
+  );
 }
 
-function normalizeAnchorText(text?: string) {
-  return (text || "")
-    .toLowerCase()
-    .replace(/[^0-9a-z\u3400-\u9fff]+/giu, "")
-    .trim();
+function compactText(text?: string) {
+  return (text || "").replace(/\s+/g, " ").trim();
 }
 
-function resolveLeafAnchor(
-  ir: PaperIR,
-  source: { zoteroItemID: number; attachmentItemID?: number },
-  options: {
-    sectionId?: string;
-    sourceTextOriginal?: string;
-    sourceTextCn?: string;
-  },
+function hasEllipsis(text?: string) {
+  return /(\.\.\.|……|…)/u.test(text || "");
+}
+
+function isLikelyShortEvidence(text?: string) {
+  const clean = compactText(text);
+  if (!clean) {
+    return true;
+  }
+  const hasCJK = /[\u3400-\u9fff]/u.test(clean);
+  if (hasCJK) {
+    return Array.from(clean).length < 10 || !/[。！？；]/u.test(clean);
+  }
+  return (
+    clean.split(/\s+/u).filter(Boolean).length < 9 || !/[.!?;]/u.test(clean)
+  );
+}
+
+function expandEvidenceText(
+  current: string | undefined,
+  fullText: string | undefined,
 ) {
-  const sectionBlocks = options.sectionId
-    ? ir.blocks.filter((block) => block.sectionId === options.sectionId && block.text.trim())
-    : [];
-  const textBlocks = sectionBlocks.filter((block) => block.type !== "figure");
-  const normalizedNeedles = [
-    normalizeAnchorText(options.sourceTextOriginal),
-    normalizeAnchorText(options.sourceTextCn),
-  ].filter((value) => value.length >= 12);
-
-  const matchedBlock = textBlocks.find((block) => {
-    const haystack = normalizeAnchorText(block.text);
-    return normalizedNeedles.some((needle) =>
-      haystack.includes(needle) || needle.includes(haystack),
-    );
-  });
-  const pageBlock = matchedBlock || sectionBlocks.find((block) => Number.isFinite(block.page));
-  const page =
-    pageBlock && typeof pageBlock.page === "number" && Number.isFinite(pageBlock.page)
-      ? pageBlock.page
-      : undefined;
-
-  return {
-    zoteroItemID: source.zoteroItemID,
-    attachmentItemID: source.attachmentItemID,
-    markdownSectionId: options.sectionId,
-    sourceBlockId: matchedBlock?.id,
-    pageStart: page,
-    pageEnd: page,
-  };
+  const cleanCurrent = compactText(current);
+  const cleanFull = compactText(fullText);
+  if (!cleanFull) {
+    return cleanCurrent;
+  }
+  if (!cleanCurrent) {
+    return cleanFull;
+  }
+  if (hasEllipsis(cleanCurrent) && !hasEllipsis(cleanFull)) {
+    return cleanFull;
+  }
+  if (
+    cleanFull.length > cleanCurrent.length &&
+    isLikelyShortEvidence(cleanCurrent)
+  ) {
+    return cleanFull;
+  }
+  return cleanCurrent;
 }
 
 function buildCategoryNodes(
@@ -115,7 +119,7 @@ function buildCategoryNodes(
   payload: LLMSummaryPayload,
   source: { zoteroItemID: number; attachmentItemID?: number },
   language: SummaryLanguage,
-) : MindMapNode[] {
+): MindMapNode[] {
   const sectionTitles = getSectionTitles(language);
   if (payload.documentType === "review") {
     return buildTypedCategoryNodes(
@@ -151,12 +155,26 @@ function buildTypedCategoryNodes<T extends SupportedSectionId>(
         point.sourceSectionId,
       );
       const figureData = buildExplicitFigureData(ir, point.relatedFigures);
-      const anchorSectionId = resolvedSection?.id || point.sourceSectionId || undefined;
-      const anchor = resolveLeafAnchor(ir, source, {
+      const anchorSectionId =
+        resolvedSection?.id || point.sourceSectionId || undefined;
+      const anchor = resolveSourceAnchor(ir, {
+        zoteroItemID: source.zoteroItemID,
+        attachmentItemID: source.attachmentItemID,
         sectionId: anchorSectionId,
+        sourceBlockIds: point.sourceBlockIds,
+        sourceQuote: point.sourceQuote,
         sourceTextOriginal: point.sourceTextOriginal,
         sourceTextCn: point.sourceTextCn,
       });
+      const matchedBlock = getMatchedSourceBlock(ir, anchor);
+      const sourceTextOriginal = expandEvidenceText(
+        point.sourceTextOriginal || point.sourceQuote,
+        point.sourceQuote || matchedBlock?.text,
+      );
+      const sourceTextCn = expandEvidenceText(
+        point.sourceTextCn,
+        matchedBlock?.text || sourceTextOriginal,
+      );
       return {
         id: `llm-${id}-${pointIndex}`,
         type: "insight",
@@ -166,9 +184,9 @@ function buildTypedCategoryNodes<T extends SupportedSectionId>(
         highlights: [point.summary.trim()],
         detail: {
           summaryCn: point.summary.trim(),
-          sourceTextOriginal: point.sourceTextOriginal.trim(),
-          sourceTextCn: point.sourceTextCn?.trim(),
-          sourceTextZh: point.sourceTextCn?.trim() || point.sourceTextOriginal.trim(),
+          sourceTextOriginal,
+          sourceTextCn: sourceTextCn || undefined,
+          sourceTextZh: sourceTextCn || sourceTextOriginal,
           sourceSection: resolvedSection?.title,
           evidenceType: point.evidenceType,
           confidence: point.confidence,
@@ -186,8 +204,13 @@ function buildTypedCategoryNodes<T extends SupportedSectionId>(
       type: "section" as const,
       title: titles[id],
       shortTitle: buildNodeShortTitle(titles[id]),
-      summary: summarizeMindMapText(children.map((child) => child.summary || child.title).join(" "), 140),
-      highlights: children.map((child) => child.summary || child.title).slice(0, 3),
+      summary: summarizeMindMapText(
+        children.map((child) => child.summary || child.title).join(" "),
+        140,
+      ),
+      highlights: children
+        .map((child) => child.summary || child.title)
+        .slice(0, 3),
       children,
       anchor: {
         zoteroItemID: source.zoteroItemID,
@@ -202,11 +225,11 @@ function buildTypedCategoryNodes<T extends SupportedSectionId>(
   });
 }
 
-export function shouldUseLLMSummary(prefs: SummaryPrefsState | null | undefined) {
+export function shouldUseLLMSummary(
+  prefs: SummaryPrefsState | null | undefined,
+) {
   return Boolean(
-    prefs?.apiUrl.trim() &&
-      prefs.apiKey.trim() &&
-      prefs.model.trim(),
+    prefs?.apiUrl.trim() && prefs.apiKey.trim() && prefs.model.trim(),
   );
 }
 
@@ -239,11 +262,9 @@ export async function buildLLMMindMapTree(
   } catch (error) {
     if (
       error instanceof MindMapPipelineError &&
-      (
-        error.code === "LLM_JSON_PARSE_FAILED" ||
+      (error.code === "LLM_JSON_PARSE_FAILED" ||
         error.code === "LLM_SCHEMA_INVALID" ||
-        error.code === "LLM_TREE_INCOMPLETE"
-      )
+        error.code === "LLM_TREE_INCOMPLETE")
     ) {
       const repairedRaw = await metrics.measureAsync("llmRepairMs", () =>
         requestModelContent(
@@ -270,7 +291,9 @@ export async function buildLLMMindMapTree(
   categoryNodes = metrics.measureSync("figureMatchMs", () =>
     buildCategoryNodes(ir, payload, source, prefs.language),
   );
-  const highlights = categoryNodes.flatMap((node) => node.highlights || []).slice(0, 5);
+  const highlights = categoryNodes
+    .flatMap((node) => node.highlights || [])
+    .slice(0, 5);
 
   let tree: MindMapTree = {
     version: "1.0",
@@ -282,6 +305,7 @@ export async function buildLLMMindMapTree(
       summaryMode: "llm",
       summaryModel: prefs.model.trim(),
       summaryPromptVersion: LLM_SUMMARY_PROMPT_VERSION,
+      anchorSchemaVersion: SOURCE_ANCHOR_SCHEMA_VERSION,
       documentType: payload.documentType,
       contentSource: "mineru-markdown",
       paperMeta: metadata,
@@ -307,7 +331,8 @@ export async function buildLLMMindMapTree(
   } catch (error) {
     if (
       !(error instanceof MindMapPipelineError) ||
-      (error.code !== "LLM_SCHEMA_INVALID" && error.code !== "LLM_TREE_INCOMPLETE")
+      (error.code !== "LLM_SCHEMA_INVALID" &&
+        error.code !== "LLM_TREE_INCOMPLETE")
     ) {
       throw error;
     }
@@ -339,7 +364,9 @@ export async function buildLLMMindMapTree(
       root: {
         ...tree.root,
         summary: payload.paperSummary?.trim(),
-        highlights: categoryNodes.flatMap((node) => node.highlights || []).slice(0, 5),
+        highlights: categoryNodes
+          .flatMap((node) => node.highlights || [])
+          .slice(0, 5),
         children: categoryNodes,
       },
     };

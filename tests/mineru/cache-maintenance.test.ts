@@ -1,4 +1,12 @@
-import { access, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import {
+  access,
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -12,6 +20,7 @@ import {
 import { createParsedDocumentCache } from "../../src/modules/mineru/parsed-document-cache";
 import type { ParsedDocument } from "../../src/modules/mineru/parsed-document-types";
 import { createMindMapCache } from "../../src/modules/summary/mindmap-cache";
+import { LLM_SUMMARY_PROMPT_VERSION } from "../../src/modules/summary/llm-tree";
 
 function makeIO() {
   return {
@@ -27,7 +36,8 @@ function makeIO() {
       }
     },
     readText: async (path: string) => readFile(path, "utf8"),
-    readJSON: async <T>(path: string) => JSON.parse(await readFile(path, "utf8")) as T,
+    readJSON: async <T>(path: string) =>
+      JSON.parse(await readFile(path, "utf8")) as T,
     writeTextAtomic: async (path: string, content: string) => {
       await writeFile(path, content, "utf8");
     },
@@ -81,7 +91,10 @@ function buildParsedDocument(): ParsedDocument {
   };
 }
 
-function buildTree(hash = "hash-1", promptVersion = "llm-v8"): MindMapTree {
+function buildTree(
+  hash = "hash-1",
+  promptVersion = LLM_SUMMARY_PROMPT_VERSION,
+): MindMapTree {
   return {
     version: "1.0",
     generatedAt: "2026-06-12T00:00:00.000Z",
@@ -142,7 +155,7 @@ describe("cache-maintenance", () => {
       itemId: 10,
       attachmentItemId: 101,
       sourceHash: "hash-1",
-      promptVersion: "llm-v8",
+      promptVersion: LLM_SUMMARY_PROMPT_VERSION,
       generatedAt: "2026-06-12T00:00:00.000Z",
       tree: buildTree(),
     });
@@ -152,8 +165,12 @@ describe("cache-maintenance", () => {
     expect(result.repaired).toBe(0);
     expect(result.removed).toBe(0);
     expect(result.skipped).toBe(2);
-    await expect(parsedCache.read({ zoteroItemID: 10, attachmentItemID: 101 })).resolves.toBeTruthy();
-    await expect(mindMapCache.read({ zoteroItemID: 10, attachmentItemID: 101 })).resolves.toBeTruthy();
+    await expect(
+      parsedCache.read({ zoteroItemID: 10, attachmentItemID: 101 }),
+    ).resolves.toBeTruthy();
+    await expect(
+      mindMapCache.read({ zoteroItemID: 10, attachmentItemID: 101 }),
+    ).resolves.toBeTruthy();
   });
 
   it("clears stale mindmap cache when source hash mismatches", async () => {
@@ -169,7 +186,7 @@ describe("cache-maintenance", () => {
       itemId: 10,
       attachmentItemId: 101,
       sourceHash: "stale-hash",
-      promptVersion: "llm-v8",
+      promptVersion: LLM_SUMMARY_PROMPT_VERSION,
       generatedAt: "2026-06-12T00:00:00.000Z",
       tree: buildTree("stale-hash"),
     });
@@ -177,8 +194,12 @@ describe("cache-maintenance", () => {
     const result = await repairAllCaches({ baseDir, io });
 
     expect(result.repaired).toBe(1);
-    expect(await mindMapCache.read({ zoteroItemID: 10, attachmentItemID: 101 })).toBeNull();
-    expect(await parsedCache.read({ zoteroItemID: 10, attachmentItemID: 101 })).toBeTruthy();
+    expect(
+      await mindMapCache.read({ zoteroItemID: 10, attachmentItemID: 101 }),
+    ).toBeNull();
+    expect(
+      await parsedCache.read({ zoteroItemID: 10, attachmentItemID: 101 }),
+    ).toBeTruthy();
   });
 
   it("removes parsed, mindmap and legacy cache roots during clear", async () => {
@@ -195,7 +216,7 @@ describe("cache-maintenance", () => {
       itemId: 10,
       attachmentItemId: 101,
       sourceHash: "hash-1",
-      promptVersion: "llm-v8",
+      promptVersion: LLM_SUMMARY_PROMPT_VERSION,
       generatedAt: "2026-06-12T00:00:00.000Z",
       tree: buildTree(),
     });

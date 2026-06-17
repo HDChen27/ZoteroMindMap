@@ -86,4 +86,49 @@ describe("canvas-controls", () => {
     expect(top).toBeGreaterThanOrEqual(frame.y);
     expect(bottom).toBeLessThanOrEqual(frame.y + frame.height);
   });
+
+  it("preserves scale and shifts content left when the right detail panel narrows the frame", () => {
+    const shiftViewportLeftToFitFrameRight = (
+      controls as typeof controls & {
+        shiftViewportLeftToFitFrameRight: (
+          bounds: { x: number; y: number; width: number; height: number },
+          viewport: { x: number; y: number; scale: number },
+          frame: { x: number; y: number; width: number; height: number },
+        ) => { x: number; y: number; scale: number };
+      }
+    ).shiftViewportLeftToFitFrameRight;
+
+    expect(typeof shiftViewportLeftToFitFrameRight).toBe("function");
+
+    const viewport = { x: 120, y: 48, scale: 1.25 };
+    const bounds = { x: 80, y: 100, width: 900, height: 360 };
+    const frame = { x: 360, y: 72, width: 680, height: 600 };
+    const next = shiftViewportLeftToFitFrameRight(bounds, viewport, frame);
+    const nextRight = (bounds.x + bounds.width) * next.scale + next.x;
+
+    expect(next.scale).toBe(viewport.scale);
+    expect(next.y).toBe(viewport.y);
+    expect(next.x).toBeLessThan(viewport.x);
+    expect(nextRight).toBe(frame.x + frame.width);
+  });
+
+  it("does not move the viewport when content already clears the right detail panel", () => {
+    const shiftViewportLeftToFitFrameRight = (
+      controls as typeof controls & {
+        shiftViewportLeftToFitFrameRight: (
+          bounds: { x: number; y: number; width: number; height: number },
+          viewport: { x: number; y: number; scale: number },
+          frame: { x: number; y: number; width: number; height: number },
+        ) => { x: number; y: number; scale: number };
+      }
+    ).shiftViewportLeftToFitFrameRight;
+
+    const viewport = { x: -160, y: 32, scale: 0.9 };
+    const bounds = { x: 80, y: 100, width: 620, height: 280 };
+    const frame = { x: 360, y: 72, width: 680, height: 600 };
+
+    expect(shiftViewportLeftToFitFrameRight(bounds, viewport, frame)).toEqual(
+      viewport,
+    );
+  });
 });

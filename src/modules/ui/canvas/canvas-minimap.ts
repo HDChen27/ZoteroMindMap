@@ -6,6 +6,7 @@ import type {
   CanvasViewport,
   CanvasViewportFrame,
 } from "./canvas-types";
+import { renderZoomMenuItems } from "./canvas-zoom-menu";
 
 const CARD_WIDTH = 180;
 const CARD_HEIGHT = 135;
@@ -178,10 +179,7 @@ export function renderCanvasMinimap(
         </div>
       </div>
       <div class="zmm-canvas-minimap-menu" data-open="${menuOpen ? "true" : "false"}">
-        <div role="button" tabindex="0" class="zmm-canvas-minimap-menu-item" data-action="zoom-in">放大</div>
-        <div role="button" tabindex="0" class="zmm-canvas-minimap-menu-item" data-action="zoom-out">缩小</div>
-        <div role="button" tabindex="0" class="zmm-canvas-minimap-menu-item" data-action="fit">缩放以适合内容</div>
-        <div role="button" tabindex="0" class="zmm-canvas-minimap-menu-item" data-action="zoom-reset">缩放至 100%</div>
+        ${renderZoomMenuItems("zmm-canvas-minimap-menu-item")}
       </div>
     </div>
   `;

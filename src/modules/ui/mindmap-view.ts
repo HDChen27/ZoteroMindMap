@@ -1,29 +1,43 @@
 import type { MindMapTree } from "../domain/types";
-import { setDetailSourceLanguageMode, type DetailSourceLanguageMode } from "../prefs";
+import {
+  setDetailSourceLanguageMode,
+  type DetailSourceLanguageMode,
+} from "../prefs";
 import { panViewportBy, zoomViewportAt } from "./canvas/canvas-controls";
 import { renderMindMapLoadingShell } from "./mindmap-loading-render";
 import { renderMindMapShell } from "./mindmap-render";
-import { captureScrollPositions, restoreScrollPositions } from "./mindmap-scroll";
+import {
+  captureScrollPositions,
+  restoreScrollPositions,
+} from "./mindmap-scroll";
 import { bindMindMapRootEvents } from "./mindmap-view-bindings";
 import {
-  animateViewportTo,
   DEFAULT_MIN_HEIGHT,
   DEFAULT_MIN_WIDTH,
   DEFAULT_WINDOW_HEIGHT,
   DEFAULT_WINDOW_WIDTH,
+  createInitialMindMapWindowState,
+} from "./mindmap-window-types";
+import type { MindMapWindowController, MindMapWindowState } from "./mindmap-window-types";
+import {
+  animateViewportTo,
   fitTreeViewport,
   getFittedTreeViewport,
+  getRightDetailSafeViewport,
   getViewportFrame,
   timestamp,
 } from "./mindmap-view-helpers";
 import { openAttachmentOrSelectItem } from "./zotero-open";
 import {
+  closeCanvasContextMenu,
   findMindMapNode,
+  getCanvasContextMenu,
   getSelectedMindMapNode,
   isMinimapMenuOpen,
   isNodeDetailOpen,
   isPaperDrawerOpen,
   selectMindMapNode,
+  setCanvasContextMenu,
   setMinimapMenuOpen,
   setNodeDetailOpen,
   setMindMapToolMode,
@@ -34,43 +48,11 @@ import {
 } from "./view-state";
 
 const MAX_DEBUG_LOGS = 120;
-interface MindMapWindowState {
-  mode: "loading" | "tree";
-  tree: MindMapTree | null;
-  loading: {
-    title: string;
-    stage: string;
-    message: string;
-    progress: number;
-    logs: string[];
-    showDebug: boolean;
-    errorMessage?: string;
-  };
-}
-
-export interface MindMapWindowController {
-  log(message: string): void;
-  showLoading(update: { stage: string; message: string; progress: number; errorMessage?: string }): void;
-  showTree(tree: MindMapTree): void;
-  showError(message: string): void;
-}
-
 export function createMindMapWindowController(options: {
   title: string;
   showDebug: boolean;
 }): MindMapWindowController {
-  const state: MindMapWindowState = {
-    mode: "loading",
-    tree: null,
-    loading: {
-      title: options.title,
-      stage: "初始化",
-      message: "正在准备思维导图窗口",
-      progress: 0.02,
-      logs: [],
-      showDebug: options.showDebug,
-    },
-  };
+  const state: MindMapWindowState = createInitialMindMapWindowState(options);
 
   let dialog: any;
   let root: HTMLElement | null = null;
@@ -90,7 +72,10 @@ export function createMindMapWindowController(options: {
     root.innerHTML = renderMindMapLoadingShell(state.loading);
   };
   const appendLog = (message: string) => {
-    state.loading.logs = [...state.loading.logs.slice(-(MAX_DEBUG_LOGS - 1)), `[${timestamp()}] ${message}`];
+    state.loading.logs = [
+      ...state.loading.logs.slice(-(MAX_DEBUG_LOGS - 1)),
+      `[${timestamp()}] ${message}`,
+    ];
     ztoolkit.log("ZoteroMindMap", message);
   };
   const setViewportForTree = (tree: MindMapTree) => fitTreeViewport(root, tree);
@@ -108,7 +93,10 @@ export function createMindMapWindowController(options: {
   };
 
   const controller: MindMapWindowController = {
-    log(message) { appendLog(message); render(); },
+    log(message) {
+      appendLog(message);
+      render();
+    },
     showLoading(update) {
       state.mode = "loading";
       state.loading = { ...state.loading, ...update };
@@ -117,12 +105,20 @@ export function createMindMapWindowController(options: {
     showTree(tree) {
       state.tree = tree;
       state.mode = "tree";
-      state.loading = { ...state.loading, stage: "完成", message: "思维导图已生成", progress: 1, errorMessage: undefined, title: tree.root.title || state.loading.title };
+      state.loading = {
+        ...state.loading,
+        stage: "完成",
+        message: "思维导图已生成",
+        progress: 1,
+        errorMessage: undefined,
+        title: tree.root.title || state.loading.title,
+      };
       viewState.tree = tree;
       selectMindMapNode(tree.root.id);
       setPaperDrawerOpen(true);
       setNodeDetailOpen(false);
       setMinimapMenuOpen(false);
+      closeCanvasContextMenu();
       setMindMapToolMode("select");
       const layoutStartedAt = Date.now();
       setViewportForTree(tree);
@@ -137,7 +133,13 @@ export function createMindMapWindowController(options: {
     },
     showError(message) {
       state.mode = "loading";
-      state.loading = { ...state.loading, stage: "错误", message: "思维导图打开失败", progress: 1, errorMessage: message };
+      state.loading = {
+        ...state.loading,
+        stage: "错误",
+        message: "思维导图打开失败",
+        progress: 1,
+        errorMessage: message,
+      };
       render();
     },
   };
@@ -148,11 +150,12 @@ export function createMindMapWindowController(options: {
     if (!node) return;
     selectMindMapNode(nodeId);
     setMinimapMenuOpen(false);
+    closeCanvasContextMenu();
     const nextNodeDetailOpen = shouldOpenNodeDetail(node);
     const detailStateChanged = nextNodeDetailOpen !== isNodeDetailOpen();
     setNodeDetailOpen(nextNodeDetailOpen);
-    if (detailStateChanged) {
-      animateViewport(getFittedTreeViewport(root, state.tree));
+    if (detailStateChanged && nextNodeDetailOpen) {
+      animateViewport(getRightDetailSafeViewport(root, state.tree));
     }
     if (state.loading.showDebug) {
       appendLog(`选中节点：${nodeId}`);
@@ -167,7 +170,7 @@ export function createMindMapWindowController(options: {
     if (!state.tree) return;
     setNodeDetailOpen(false);
     setMinimapMenuOpen(false);
-    animateViewport(getFittedTreeViewport(root, state.tree));
+    closeCanvasContextMenu();
     render();
   };
 
@@ -175,6 +178,7 @@ export function createMindMapWindowController(options: {
     if (!state.tree) return;
     setPaperDrawerOpen(open);
     setMinimapMenuOpen(false);
+    closeCanvasContextMenu();
     animateViewport(getFittedTreeViewport(root, state.tree));
     render();
   };
@@ -186,15 +190,20 @@ export function createMindMapWindowController(options: {
   const fitCurrentTree = () => {
     if (state.mode !== "tree" || !state.tree || !root) return;
     setMinimapMenuOpen(false);
+    closeCanvasContextMenu();
     animateViewport(getFittedTreeViewport(root, state.tree));
   };
 
   const zoomAroundFrameCenter = (factor: number) => {
     if (!root) return;
     const frame = getViewportFrame(root);
-    const next = zoomViewportAt(viewState.viewport, factor, frame.x + frame.width / 2, frame.y + frame.height / 2);
-    setMindMapViewport(next);
-    render();
+    const next = zoomViewportAt(
+      viewState.viewport,
+      factor,
+      frame.x + frame.width / 2,
+      frame.y + frame.height / 2,
+    );
+    animateViewport(next);
   };
 
   const bindRootEvents = () => {
@@ -211,6 +220,7 @@ export function createMindMapWindowController(options: {
           return;
         }
         if (action === "toggle-minimap-menu") {
+          closeCanvasContextMenu();
           setMinimapMenuOpen(!isMinimapMenuOpen());
           rerenderTree();
           return;
@@ -246,18 +256,6 @@ export function createMindMapWindowController(options: {
           }
           return;
         }
-        if (action === "open-node-source") {
-          const selectedNode = getSelectedMindMapNode();
-          const anchor = selectedNode?.anchor;
-          if (anchor) {
-            await openAttachmentOrSelectItem({
-              zoteroItemID: anchor.zoteroItemID,
-              attachmentItemID: anchor.attachmentItemID,
-              page: anchor.pageStart,
-            });
-          }
-          return;
-        }
         if (action === "select") {
           setMindMapToolMode("select");
           rerenderTree();
@@ -271,10 +269,25 @@ export function createMindMapWindowController(options: {
         if (state.mode !== "tree" || !state.tree) return;
         selectMindMapNode(null);
         setMinimapMenuOpen(false);
+        closeCanvasContextMenu();
         if (isNodeDetailOpen()) {
           setNodeDetailOpen(false);
-          animateViewport(getFittedTreeViewport(root, state.tree!));
         }
+        if (isPaperDrawerOpen()) {
+          setPaperDrawerOpen(false);
+        }
+        render();
+      },
+      onBlankCanvasContextMenu: (x, y) => {
+        if (state.mode !== "tree" || !state.tree) {
+          return;
+        }
+        setMinimapMenuOpen(false);
+        setCanvasContextMenu({
+          open: true,
+          x,
+          y,
+        });
         render();
       },
       onWheelZoom: (mouseX, mouseY, zoomIn) => {
@@ -282,6 +295,7 @@ export function createMindMapWindowController(options: {
           return;
         }
         setMinimapMenuOpen(false);
+        closeCanvasContextMenu();
         const next = zoomViewportAt(
           viewState.viewport,
           zoomIn ? 1.08 : 1 / 1.08,
@@ -297,10 +311,16 @@ export function createMindMapWindowController(options: {
         }
         cancelViewportAnimation?.();
         setMinimapMenuOpen(false);
+        closeCanvasContextMenu();
         setMindMapViewport(panViewportBy(viewState.viewport, deltaX, deltaY));
         rerenderTree();
       },
       onEscape: () => {
+        if (getCanvasContextMenu().open) {
+          closeCanvasContextMenu();
+          rerenderTree();
+          return;
+        }
         if (isMinimapMenuOpen()) {
           setMinimapMenuOpen(false);
           rerenderTree();
@@ -387,6 +407,9 @@ export function createMindMapWindowController(options: {
 }
 
 export async function openMindMapView(tree: MindMapTree) {
-  const controller = createMindMapWindowController({ title: tree.root.title, showDebug: false });
+  const controller = createMindMapWindowController({
+    title: tree.root.title,
+    showDebug: false,
+  });
   controller.showTree(tree);
 }

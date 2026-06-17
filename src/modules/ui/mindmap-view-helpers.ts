@@ -1,19 +1,22 @@
 import type { MindMapTree } from "../domain/types";
-import { fitViewportToVisibleFrame } from "./canvas/canvas-controls";
+import {
+  fitViewportToVisibleFrame,
+  shiftViewportLeftToFitFrameRight,
+} from "./canvas/canvas-controls";
 import type { CanvasViewport } from "./canvas/canvas-types";
 import { getCanvasFrameBounds } from "./canvas/canvas-overlay";
 import { treeToCanvasLayout } from "./canvas/tree-to-canvas";
+import {
+  DEFAULT_WINDOW_HEIGHT,
+  DEFAULT_WINDOW_WIDTH,
+} from "./mindmap-window-types";
 import {
   isNodeDetailOpen,
   isPaperDrawerOpen,
   setCanvasStageSize,
   setMindMapViewport,
+  viewState,
 } from "./view-state";
-
-export const DEFAULT_WINDOW_WIDTH = 1280;
-export const DEFAULT_WINDOW_HEIGHT = 820;
-export const DEFAULT_MIN_WIDTH = 1100;
-export const DEFAULT_MIN_HEIGHT = 720;
 
 export function timestamp() {
   return new Date().toLocaleTimeString("zh-CN", {
@@ -60,6 +63,18 @@ export function getViewportFrame(root: HTMLElement | null) {
     paperDrawerOpen: isPaperDrawerOpen(),
     nodeDetailOpen: isNodeDetailOpen(),
   });
+}
+
+export function getRightDetailSafeViewport(
+  root: HTMLElement | null,
+  tree: MindMapTree,
+) {
+  const layout = treeToCanvasLayout(tree);
+  return shiftViewportLeftToFitFrameRight(
+    layout.bounds,
+    viewState.viewport,
+    getViewportFrame(root),
+  );
 }
 
 function easeOutCubic(value: number) {

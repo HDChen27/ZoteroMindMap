@@ -6,6 +6,7 @@ import {
   isLowValuePoint,
   normalizeEvidenceType,
   normalizeRelatedFigures,
+  normalizeSourceBlockIds,
   normalizeString,
   parseLLMSummaryPayload,
   truncateTitle,
@@ -45,12 +46,45 @@ const ZH_ALIASES: Record<SupportedSectionId, string[]> = {
 };
 
 const EN_ALIASES: Record<SupportedSectionId, string[]> = {
-  innovation: ["innovation", "innovations", "keyInnovations", "highlights", "novelty"],
-  method: ["method", "methods", "experimentalMethods", "approach", "preparation", "fabrication"],
-  conclusion: ["conclusion", "conclusions", "mainConclusions", "findings", "results"],
+  innovation: [
+    "innovation",
+    "innovations",
+    "keyInnovations",
+    "highlights",
+    "novelty",
+  ],
+  method: [
+    "method",
+    "methods",
+    "experimentalMethods",
+    "approach",
+    "preparation",
+    "fabrication",
+  ],
+  conclusion: [
+    "conclusion",
+    "conclusions",
+    "mainConclusions",
+    "findings",
+    "results",
+  ],
   topic: ["topic", "topics", "theme", "themes", "subject"],
-  problems: ["problems", "currentProblems", "issues", "challenges", "limitations", "bottlenecks"],
-  outlook: ["outlook", "outlooks", "prospects", "futureOutlook", "futureDirections", "perspectives"],
+  problems: [
+    "problems",
+    "currentProblems",
+    "issues",
+    "challenges",
+    "limitations",
+    "bottlenecks",
+  ],
+  outlook: [
+    "outlook",
+    "outlooks",
+    "prospects",
+    "futureOutlook",
+    "futureDirections",
+    "perspectives",
+  ],
 };
 
 function normalizeDocumentType(payload: Record<string, unknown>) {
@@ -83,7 +117,8 @@ function extractPointArray(value: SectionValue): unknown[] {
   }
   if (value && typeof value === "object") {
     const record = value as Record<string, unknown>;
-    const nested = record.points || record.items || record.list || record.children;
+    const nested =
+      record.points || record.items || record.list || record.children;
     if (Array.isArray(nested)) {
       return nested;
     }
@@ -95,7 +130,10 @@ function extractPointArray(value: SectionValue): unknown[] {
   return [];
 }
 
-function coercePoint(point: unknown, categoryTitle: string): LLMSummaryPoint | null {
+function coercePoint(
+  point: unknown,
+  categoryTitle: string,
+): LLMSummaryPoint | null {
   if (typeof point === "string" && point.trim()) {
     const summary = point.trim();
     return {
@@ -142,6 +180,17 @@ function coercePoint(point: unknown, categoryTitle: string): LLMSummaryPoint | n
     normalizeString(record.source_text_zh) ||
     normalizeString(record.evidenceZh) ||
     normalizeString(record.quoteZh);
+  const sourceBlockIds = normalizeSourceBlockIds(
+    record.source_block_ids,
+    record.sourceBlockIds,
+    record.source_block_id,
+    record.sourceBlockId,
+  );
+  const sourceQuote =
+    normalizeString(record.source_quote) ||
+    normalizeString(record.sourceQuote) ||
+    normalizeString(record.quote) ||
+    normalizeString(record.evidence);
   const shortTitle =
     normalizeString(record.shortTitle) ||
     normalizeString(record.short_label) ||
@@ -157,9 +206,12 @@ function coercePoint(point: unknown, categoryTitle: string): LLMSummaryPoint | n
   const rawTitle =
     title ||
     shortTitle ||
-    truncateTitle(summary || sourceTextOriginal || sourceTextCn || categoryTitle);
+    truncateTitle(
+      summary || sourceTextOriginal || sourceTextCn || categoryTitle,
+    );
   const normalizedTitle = clampPointTitle(rawTitle);
-  const normalizedSummary = summary || sourceTextCn || sourceTextOriginal || normalizedTitle;
+  const normalizedSummary =
+    summary || sourceTextCn || sourceTextOriginal || normalizedTitle;
   const normalizedSourceTextOriginal = sourceTextOriginal || sourceTextCn || "";
   const normalizedSourceTextCn =
     sourceTextCn ||
@@ -176,10 +228,16 @@ function coercePoint(point: unknown, categoryTitle: string): LLMSummaryPoint | n
     summary: normalizedSummary,
     sourceTextOriginal: normalizedSourceTextOriginal,
     sourceTextCn: normalizedSourceTextCn,
+    sourceBlockIds: sourceBlockIds.length ? sourceBlockIds : undefined,
+    sourceQuote: sourceQuote || undefined,
     sourceSection: sourceSection || undefined,
     sourceSectionId: sourceSectionId || undefined,
-    evidenceType: normalizeEvidenceType(record.evidence_type || record.evidenceType),
-    relatedFigures: normalizeRelatedFigures(record.related_figures || record.relatedFigures),
+    evidenceType: normalizeEvidenceType(
+      record.evidence_type || record.evidenceType,
+    ),
+    relatedFigures: normalizeRelatedFigures(
+      record.related_figures || record.relatedFigures,
+    ),
     confidence: clampConfidence(record.confidence),
   };
 
@@ -187,7 +245,9 @@ function coercePoint(point: unknown, categoryTitle: string): LLMSummaryPoint | n
 }
 
 function getSectionAliases(id: SupportedSectionId, title: string) {
-  return Array.from(new Set([id, ...EN_ALIASES[id], ...ZH_ALIASES[id], title].filter(Boolean)));
+  return Array.from(
+    new Set([id, ...EN_ALIASES[id], ...ZH_ALIASES[id], title].filter(Boolean)),
+  );
 }
 
 function extractSectionValuesFromArray(sections: unknown, aliases: string[]) {
@@ -204,7 +264,8 @@ function extractSectionValuesFromArray(sections: unknown, aliases: string[]) {
     if (!aliases.includes(id) && !aliases.includes(title)) {
       return [];
     }
-    const content = record.points ?? record.items ?? record.list ?? record.children ?? entry;
+    const content =
+      record.points ?? record.items ?? record.list ?? record.children ?? entry;
     return [content];
   });
 }
@@ -244,11 +305,15 @@ function extractSectionValuesFromRoot(root: unknown, aliases: string[]) {
     if (!aliases.includes(id) && !aliases.includes(title)) {
       return [];
     }
-    return [record.children ?? record.points ?? record.items ?? record.list ?? []];
+    return [
+      record.children ?? record.points ?? record.items ?? record.list ?? [],
+    ];
   });
 }
 
-export function normalizeLLMSummaryPayload(payload: unknown): LLMSummaryPayload {
+export function normalizeLLMSummaryPayload(
+  payload: unknown,
+): LLMSummaryPayload {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
     throw new MindMapPipelineError(
       "LLM_SCHEMA_INVALID",
@@ -268,7 +333,9 @@ export function normalizeLLMSummaryPayload(payload: unknown): LLMSummaryPayload 
     paperTypeConfidence: clampConfidence(record.paper_type_confidence),
     title:
       normalizeString(record.title) ||
-      normalizeString((record.root as Record<string, unknown> | undefined)?.title) ||
+      normalizeString(
+        (record.root as Record<string, unknown> | undefined)?.title,
+      ) ||
       undefined,
     root: record.root,
     sections: record.sections,

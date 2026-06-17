@@ -90,3 +90,20 @@ export function fitViewportToVisibleFrame(
     scale,
   };
 }
+
+export function shiftViewportLeftToFitFrameRight(
+  bounds: CanvasBounds,
+  viewport: CanvasViewport,
+  frame: { x: number; y: number; width: number; height: number },
+): CanvasViewport {
+  const contentRight = (bounds.x + bounds.width) * viewport.scale + viewport.x;
+  const frameRight = frame.x + frame.width;
+  if (contentRight <= frameRight) {
+    return viewport;
+  }
+
+  return {
+    ...viewport,
+    x: viewport.x - (contentRight - frameRight),
+  };
+}

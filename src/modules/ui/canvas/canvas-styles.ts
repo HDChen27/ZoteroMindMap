@@ -1,7 +1,5 @@
 import {
   FLOATING_TOOLBAR_TOP,
-  LEFT_DRAWER_WIDTH,
-  OVERLAY_SIDE_MARGIN,
   RIGHT_DETAIL_WIDTH,
   SIDE_PANEL_TOP,
 } from "./canvas-overlay";
@@ -14,59 +12,43 @@ export function renderCanvasStyles(): string {
       overflow: hidden;
     }
 
-    .zmm-floating-toolbar,
-    .zmm-canvas-toolbar {
+    .zmm-paper-drawer-trigger {
       position: absolute;
       top: ${FLOATING_TOOLBAR_TOP}px;
-      left: 50%;
+      left: 24px;
       z-index: 8;
       display: flex;
       align-items: center;
-      gap: 6px;
-      padding: 8px 10px;
+      gap: 10px;
+      min-height: 46px;
+      padding: 0 16px 0 14px;
       border: 1px solid rgba(226, 232, 240, 0.95);
-      border-radius: 18px;
+      border-radius: 14px;
       background: rgba(255, 255, 255, 0.96);
       box-shadow: 0 10px 24px rgba(15, 23, 42, 0.06);
-      transform: translateX(-50%);
-    }
-
-    .zmm-canvas-tool {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
-      box-sizing: border-box;
-      min-width: 58px;
-      min-height: 40px;
-      padding: 6px 8px;
-      border: 1px solid transparent;
-      border-radius: 12px;
-      background: transparent;
-      color: #475569;
+      color: #334155;
       cursor: pointer;
       user-select: none;
     }
 
-    .zmm-canvas-tool[data-active="true"] {
+    .zmm-paper-drawer-trigger[data-active="true"] {
       border-color: #dbeafe;
       background: #eef4ff;
-      color: #2563eb;
+      color: #1d4ed8;
     }
 
-    .zmm-canvas-tool[data-disabled="true"] {
-      opacity: 0.45;
-      cursor: default;
+    .zmm-paper-drawer-trigger-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
     }
 
-    .zmm-canvas-tool-icon {
-      font-size: 15px;
+    .zmm-paper-drawer-trigger-label {
+      font-size: 14px;
+      font-weight: 700;
       line-height: 1;
-    }
-
-    .zmm-canvas-tool-label {
-      font-size: 11px;
-      line-height: 1.2;
       white-space: nowrap;
     }
 
@@ -88,6 +70,15 @@ export function renderCanvasStyles(): string {
       height: 100%;
       min-height: 0;
       overflow: hidden;
+      background-color: #ffffff;
+      background-image:
+        radial-gradient(
+          circle at var(--zmm-grid-dot-offset, 1px) var(--zmm-grid-dot-offset, 1px),
+          rgba(148, 163, 184, 0.32) var(--zmm-grid-dot-size, 1.15px),
+          transparent 0
+        );
+      background-position: var(--zmm-grid-offset-x, 0px) var(--zmm-grid-offset-y, 0px);
+      background-size: var(--zmm-grid-size, 22px) var(--zmm-grid-size, 22px);
     }
 
     .zmm-canvas-world {
@@ -155,8 +146,8 @@ export function renderCanvasStyles(): string {
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      font-size: 16px;
-      line-height: 1.2;
+      font-size: 18px;
+      line-height: 1.22;
       font-weight: 700;
     }
 
@@ -172,8 +163,8 @@ export function renderCanvasStyles(): string {
 
     .zmm-canvas-point-title {
       width: 100%;
-      font-size: 15px;
-      line-height: 1.25;
+      font-size: 17px;
+      line-height: 1.28;
       font-weight: 700;
       text-align: left;
       overflow: hidden;
@@ -315,6 +306,40 @@ export function renderCanvasStyles(): string {
       background: #f8fafc;
     }
 
+    .zmm-canvas-context-menu {
+      position: absolute;
+      z-index: 7;
+      min-width: 188px;
+      padding: 8px 0;
+      border: 1px solid rgba(226, 232, 240, 0.96);
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.98);
+      box-shadow: 0 16px 32px rgba(15, 23, 42, 0.12);
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(10px, 10px);
+      transition: opacity 160ms ease, transform 160ms ease;
+    }
+
+    .zmm-canvas-context-menu[data-open="true"] {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translate(0, 0);
+    }
+
+    .zmm-canvas-context-menu-item {
+      padding: 10px 16px;
+      color: #0f172a;
+      font-size: 14px;
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    .zmm-canvas-context-menu-item:hover {
+      background: #f8fafc;
+    }
+
     .zmm-canvas-hint-bar,
     .zmm-canvas-statusbar {
       position: absolute;
@@ -433,25 +458,5 @@ export function renderCanvasStyles(): string {
       box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
     }
 
-    .zmm-canvas-detail-source-link {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 40px;
-      padding: 0 16px;
-      border: 1px solid #cbd5e1;
-      border-radius: 12px;
-      background: #ffffff;
-      color: #0f172a;
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .zmm-canvas-detail-source-empty {
-      color: #64748b;
-      font-size: 13px;
-      line-height: 1.5;
-    }
   `;
 }

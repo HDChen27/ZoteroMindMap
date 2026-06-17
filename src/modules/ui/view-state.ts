@@ -3,6 +3,7 @@ import type {
   CanvasToolMode,
   CanvasViewport,
 } from "./canvas/canvas-types";
+import type { CanvasContextMenuState } from "./canvas/canvas-zoom-menu";
 
 export interface MindMapViewState {
   tree: MindMapTree | null;
@@ -12,6 +13,7 @@ export interface MindMapViewState {
   paperDrawerOpen: boolean;
   nodeDetailOpen: boolean;
   minimapMenuOpen: boolean;
+  contextMenu: CanvasContextMenuState;
   stageSize: {
     width: number;
     height: number;
@@ -30,6 +32,11 @@ export const viewState: MindMapViewState = {
   paperDrawerOpen: true,
   nodeDetailOpen: false,
   minimapMenuOpen: false,
+  contextMenu: {
+    open: false,
+    x: 0,
+    y: 0,
+  },
   stageSize: {
     width: 1280,
     height: 820,
@@ -84,6 +91,21 @@ export function setMinimapMenuOpen(open: boolean) {
 
 export function isMinimapMenuOpen() {
   return viewState.minimapMenuOpen;
+}
+
+export function setCanvasContextMenu(menuState: CanvasContextMenuState) {
+  viewState.contextMenu = menuState;
+}
+
+export function closeCanvasContextMenu() {
+  viewState.contextMenu = {
+    ...viewState.contextMenu,
+    open: false,
+  };
+}
+
+export function getCanvasContextMenu() {
+  return viewState.contextMenu;
 }
 
 export function setCanvasStageSize(size: { width: number; height: number }) {

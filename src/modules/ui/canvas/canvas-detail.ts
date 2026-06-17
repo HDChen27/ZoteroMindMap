@@ -13,7 +13,6 @@ export interface CanvasDetailData {
   sourceTextCn?: string;
   sourceLanguageMode: "original" | "zh";
   showSourceLanguageToggle: boolean;
-  canLocateSource: boolean;
   visible: boolean;
 }
 
@@ -68,21 +67,6 @@ export function renderCanvasDetail(detail: CanvasDetailData) {
           ${renderSourceLanguageToggle(detail)}
         </div>
         <div class="zmm-canvas-detail-text">${escapeHtml(sourceText || "暂无对应原文片段。")}</div>
-      </div>
-      <div class="zmm-canvas-detail-block">
-        ${
-          detail.canLocateSource
-            ? `
-              <div
-                role="button"
-                tabindex="0"
-                class="zmm-canvas-detail-source-link"
-                data-action="open-node-source"
-                aria-label="定位到原文"
-              >定位到原文</div>
-            `
-            : `<div class="zmm-canvas-detail-source-empty">暂无原文定位信息</div>`
-        }
       </div>
     </aside>
   `;

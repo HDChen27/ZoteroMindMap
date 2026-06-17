@@ -42,7 +42,6 @@ describe("buildPanelDetail", () => {
     expect(detail.sourceTextCn).toContain("富氰基 SEI");
     expect(detail.sourceLanguageMode).toBe("zh");
     expect(detail.showSourceLanguageToggle).toBe(true);
-    expect(detail.canLocateSource).toBe(true);
   });
 
   it("hides the language toggle when the source text is already chinese", () => {

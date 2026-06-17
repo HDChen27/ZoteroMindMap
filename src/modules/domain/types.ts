@@ -21,7 +21,12 @@ export interface PaperIRBlock {
   text: string;
   assetPath?: string;
   page?: number;
+  pageIndex?: number;
+  pageLabel?: string;
   bbox?: [number, number, number, number];
+  rects?: number[][];
+  pageWidth?: number;
+  pageHeight?: number;
 }
 
 export interface PaperIR {
@@ -46,10 +51,27 @@ export type MindMapNodeType =
 export interface MindMapAnchor {
   zoteroItemID: number;
   attachmentItemID?: number;
+  attachmentId?: number;
   markdownSectionId?: string;
   sourceBlockId?: string;
+  sourceBlockIds?: string[];
   pageStart?: number;
   pageEnd?: number;
+  pageIndex?: number;
+  pageLabel?: string;
+  rects?: number[][];
+  quote?: string;
+  normalizedQuote?: string;
+  sectionId?: string;
+  confidence?: number;
+  matchMethod?:
+    | "block-id"
+    | "exact-quote"
+    | "normalized-quote"
+    | "fuzzy-quote"
+    | "page-only";
+  precision?: "sentence" | "block" | "page";
+  anchorSchemaVersion?: string;
 }
 
 export interface MindMapNode {
@@ -113,7 +135,12 @@ export interface MindMapTree {
     pdfFileName?: string;
     mineruTaskId?: string;
     markdownHash?: string;
-    contentSource?: "mineru-markdown" | "cached-markdown" | "cached-tree" | "metadata";
+    anchorSchemaVersion?: string;
+    contentSource?:
+      | "mineru-markdown"
+      | "cached-markdown"
+      | "cached-tree"
+      | "metadata";
     paperMeta?: {
       title: string;
       authors: string[];

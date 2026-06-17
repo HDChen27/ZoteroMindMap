@@ -58,7 +58,6 @@ describe("canvas-render", () => {
     const layout = treeToCanvasLayout(buildTree());
     const html = renderCanvas(layout, { x: 0, y: 0, scale: 1 }, frame, true, "point-1");
 
-    expect(html).toContain('class="zmm-floating-toolbar zmm-canvas-toolbar"');
     expect(html).toContain('class="zmm-canvas-stage zmm-canvas-viewport-shell"');
     expect(html).toContain('class="zmm-canvas-viewport"');
     expect(html).toContain('class="zmm-canvas-world"');
@@ -69,9 +68,6 @@ describe("canvas-render", () => {
     expect(html).toContain('data-node-id="root"');
     expect(html).toContain('data-node-id="cat-innovation"');
     expect(html).toContain('data-node-id="point-1"');
-    expect(html.indexOf('class="zmm-floating-toolbar zmm-canvas-toolbar"')).toBeLessThan(
-      html.indexOf('class="zmm-canvas-world"'),
-    );
   });
 
   it("renders point cards as title-only nodes", () => {
@@ -91,16 +87,27 @@ describe("canvas-render", () => {
       frame,
       true,
       "point-1",
+      false,
+      { open: true, x: 320, y: 240 },
     );
     const css = renderCanvasStyles();
 
     expect(html).toContain('data-selected="true"');
     expect(html).toContain("translate(24px, 12px) scale(1.15)");
+    expect(html).toContain("--zmm-grid-offset-x:24px");
+    expect(html).toContain("--zmm-grid-offset-y:12px");
+    expect(html).toContain("--zmm-grid-size:25.3px");
     expect(html).toContain('data-action="fit"');
+    expect(html).toContain('class="zmm-canvas-context-menu"');
+    expect(html).toContain('data-open="true"');
+    expect(html).toContain("left:320px;top:240px;");
+    expect(html).toContain('class="zmm-canvas-context-menu-item" data-action="zoom-reset"');
     expect(html).toContain("115%");
     expect(css).toContain(".zmm-canvas-shell");
-    expect(css).toContain(".zmm-floating-toolbar");
+    expect(css).toContain(".zmm-paper-drawer-trigger");
     expect(css).toContain(".zmm-canvas-world");
+    expect(css).toContain("background-position: var(--zmm-grid-offset-x, 0px) var(--zmm-grid-offset-y, 0px);");
+    expect(css).toContain("background-size: var(--zmm-grid-size, 22px) var(--zmm-grid-size, 22px);");
     expect(css).toContain(".zmm-canvas-minimap");
     expect(css).toContain(".zmm-canvas-node");
     expect(css).toContain(".zmm-canvas-path");
@@ -110,6 +117,8 @@ describe("canvas-render", () => {
     expect(css).toContain("z-index: 1;");
     expect(css).toContain("z-index: 2;");
     expect(css).toContain("width: 180px;");
+    expect(css).toContain(".zmm-canvas-context-menu {");
+    expect(css).toContain(".zmm-canvas-context-menu-item {");
   });
 
   it("does not render the detail panel inside the canvas shell", () => {
@@ -122,20 +131,7 @@ describe("canvas-render", () => {
     expect(rootHtml).not.toContain('class="zmm-canvas-detail"');
   });
 
-  it("renders toolbar mode state with select active by default", () => {
-    const layout = treeToCanvasLayout(buildTree());
-    const html = renderCanvas(layout, { x: 0, y: 0, scale: 1 }, frame, true, "point-1");
-
-    expect(html).toContain('data-action="select"');
-    expect(html).toContain('data-action="toggle-paper-drawer"');
-    expect(html).toContain('data-tool-mode="select"');
-    expect(html).toContain('data-active="true"');
-    expect(html).toContain('data-disabled="true"');
-    expect(html).toContain("选择/移动");
-    expect(html).toContain("文献");
-  });
-
-  it("keeps a single primary toolbar tool active when requested", () => {
+  it("keeps the minimap and status controls while removing the top toolbar", () => {
     const layout = treeToCanvasLayout(buildTree());
     const html = renderCanvas(
       layout,
@@ -144,12 +140,12 @@ describe("canvas-render", () => {
       true,
       "point-1",
       undefined,
-      "select",
     );
 
-    expect(html).toContain('data-tool-mode="select"');
-    expect(html).toContain('data-active="true"');
-    expect(html).not.toContain('data-action="move"');
+    expect(html).toContain('class="zmm-canvas-minimap"');
+    expect(html).toContain('class="zmm-canvas-hint-bar zmm-canvas-statusbar"');
+    expect(html).not.toContain('class="zmm-canvas-toolbar"');
+    expect(html).not.toContain("选择/移动");
   });
 
   it("avoids native button elements for nodes and floating controls in Zotero dialogs", () => {
