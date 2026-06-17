@@ -425,7 +425,7 @@ describe("mindmap-view", () => {
     dateNowSpy.mockRestore();
   });
 
-  it("closes both cards at once without moving the canvas when both are open", async () => {
+  it("closes both cards at once and refits the canvas when both are open", async () => {
     const eventHandlers: Record<string, (event: any) => void> = {};
     let nowCounter = 1_000_000;
     const dateNowSpy = vi
@@ -533,12 +533,12 @@ describe("mindmap-view", () => {
     });
 
     // 模拟左右双卡同时开，并设一个非平凡视口与残留 deltaX。
-    const frozen = { x: 320, y: 80, scale: 1.2 };
-    setMindMapViewport(frozen);
+    const beforeClose = { x: 320, y: 80, scale: 1.2 };
+    setMindMapViewport(beforeClose);
     setNodeDetailOpen(true);
     setDetailPanDeltaX(-150);
 
-    // 点击空白 → 两卡一次性全关，画布保持不动。
+    // 点击空白 → 两卡一次性全关，并 fit 到双卡关闭后的完整可视区。
     eventHandlers.click?.({
       target: {
         getAttribute: () => null,
@@ -552,8 +552,9 @@ describe("mindmap-view", () => {
     expect(isPaperDrawerOpen()).toBe(false);
     expect(isNodeDetailOpen()).toBe(false);
     expect(getDetailPanDeltaX()).toBeNull(); // 残留 deltaX 被清空
-    // 画布完全不动：viewport 保持点击前的值。
-    expect(viewState.viewport).toEqual(frozen);
+    // 画布重新 fit：viewport 应发生变化（scale 与位置都重新计算）。
+    expect(viewState.viewport).not.toEqual(beforeClose);
+    expect(viewState.viewport.scale).not.toBe(beforeClose.scale);
 
     dateNowSpy.mockRestore();
   });

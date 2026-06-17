@@ -298,10 +298,11 @@ export function createMindMapWindowController(options: {
         const detailOpen = isNodeDetailOpen();
         const drawerOpen = isPaperDrawerOpen();
         if (detailOpen && drawerOpen) {
-          // 左右卡片同时开时，一次性全部收起，画布保持不动（不平移、不缩放）。
+          // 左右卡片同时开时，一次性全部收起，并 fit 到双卡关闭后的完整可视区。
           setNodeDetailOpen(false);
           setDetailPanDeltaX(null);
           setPaperDrawerOpen(false);
+          animateViewport(getFittedTreeViewport(root, state.tree));
           render();
           return;
         }
