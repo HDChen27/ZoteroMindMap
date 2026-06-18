@@ -17,3 +17,6 @@ logs
 .superpowers
 .localappdata
 .npm-cache
+.tmp-*
+docs/*plan*.md
+docs/superpowers/plans/
