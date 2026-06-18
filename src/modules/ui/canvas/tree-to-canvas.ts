@@ -1,6 +1,11 @@
 import type { MindMapNode, MindMapTree } from "../../domain/types";
 import { getNodeDisplayTitle } from "../../domain/mindmap-node-display";
-import type { CanvasEdge, CanvasLayout, CanvasNode, CanvasTone } from "./canvas-types";
+import type {
+  CanvasEdge,
+  CanvasLayout,
+  CanvasNode,
+  CanvasTone,
+} from "./canvas-types";
 
 const ROOT_X = 72;
 const CATEGORY_X = 440;
@@ -93,7 +98,8 @@ function estimateRootLineCount(title: string) {
     let lineLength = 0;
     let lines = 1;
     for (const word of words) {
-      const nextLength = lineLength === 0 ? word.length : lineLength + 1 + word.length;
+      const nextLength =
+        lineLength === 0 ? word.length : lineLength + 1 + word.length;
       if (nextLength > 22) {
         lines += 1;
         lineLength = word.length;
@@ -103,7 +109,10 @@ function estimateRootLineCount(title: string) {
     }
     return Math.min(5, Math.max(3, lines));
   }
-  return Math.min(5, Math.max(3, Math.ceil(Array.from(normalized).length / 12)));
+  return Math.min(
+    5,
+    Math.max(3, Math.ceil(Array.from(normalized).length / 12)),
+  );
 }
 
 function getRootHeight(title: string) {
@@ -131,7 +140,9 @@ export function treeToCanvasLayout(tree: MindMapTree): CanvasLayout {
   const rootChildren = tree.root.children;
   const rootLabel = getNodeDisplayTitle(tree.root);
   const rootHeight = getRootHeight(rootLabel);
-  const groupHeights = rootChildren.map((category) => getCategoryGroupHeight(category));
+  const groupHeights = rootChildren.map((category) =>
+    getCategoryGroupHeight(category),
+  );
   const groupsHeight =
     groupHeights.reduce((total, height) => total + height, 0) +
     Math.max(0, rootChildren.length - 1) * CATEGORY_GAP;
@@ -177,7 +188,12 @@ export function treeToCanvasLayout(tree: MindMapTree): CanvasLayout {
       tone,
     });
 
-    const pointLayout = buildPointNodes(category, tone, currentTop, groupHeight);
+    const pointLayout = buildPointNodes(
+      category,
+      tone,
+      currentTop,
+      groupHeight,
+    );
     nodes.push(...pointLayout.nodes);
     edges.push(...pointLayout.edges);
     currentTop += groupHeight + CATEGORY_GAP;

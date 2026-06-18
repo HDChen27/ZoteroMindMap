@@ -38,7 +38,10 @@ import {
   DEFAULT_WINDOW_WIDTH,
   createInitialMindMapWindowState,
 } from "./mindmap-window-types";
-import type { MindMapWindowController, MindMapWindowState } from "./mindmap-window-types";
+import type {
+  MindMapWindowController,
+  MindMapWindowState,
+} from "./mindmap-window-types";
 import {
   animateViewportTo,
   fitTreeViewport,
@@ -77,7 +80,6 @@ export function createMindMapWindowController(options: {
 }): MindMapWindowController {
   const state: MindMapWindowState = createInitialMindMapWindowState(options);
 
-  let dialog: any;
   let root: HTMLElement | null = null;
   let cancelViewportAnimation: (() => void) | null = null;
   let cancelOverlayAnimationFrame: (() => void) | null = null;
@@ -151,16 +153,16 @@ export function createMindMapWindowController(options: {
           nowMs,
           startedAtMs: paperDrawerTransition.startedAtMs,
         })) ||
-        (nodeDetailTransition &&
-          isTimedAnimationActive({
-            nowMs,
-            startedAtMs: nodeDetailTransition.startedAtMs,
-          })) ||
-        (minimapTransition &&
-          isTimedAnimationActive({
-            nowMs,
-            startedAtMs: minimapTransition.startedAtMs,
-          })),
+      (nodeDetailTransition &&
+        isTimedAnimationActive({
+          nowMs,
+          startedAtMs: nodeDetailTransition.startedAtMs,
+        })) ||
+      (minimapTransition &&
+        isTimedAnimationActive({
+          nowMs,
+          startedAtMs: minimapTransition.startedAtMs,
+        })),
     );
 
   const scheduleOverlayAnimationFrame = () => {
@@ -219,7 +221,10 @@ export function createMindMapWindowController(options: {
     };
   };
 
-  const prepareMinimapTransitionForDrawer = (fromOpen: boolean, toOpen: boolean) => {
+  const prepareMinimapTransitionForDrawer = (
+    fromOpen: boolean,
+    toOpen: boolean,
+  ) => {
     startMinimapTransition(
       getMinimapLeftForRoot(root, fromOpen),
       getMinimapLeftForRoot(root, toOpen),
@@ -263,18 +268,15 @@ export function createMindMapWindowController(options: {
 
   const applyLoadingProgress = (animateFromZero: boolean) => {
     if (!root) return;
-    const ring = root.querySelector(
-      "[data-zmm-progress-ring]",
-    ) as (SVGElement & { style: CSSStyleDeclaration }) | null;
+    const ring = root.querySelector("[data-zmm-progress-ring]") as
+      | (SVGElement & { style: CSSStyleDeclaration })
+      | null;
     if (!ring) return;
     const targetOffset = progressToDashOffset(state.loading.progress);
     if (animateFromZero) {
       // 首帧：先设为空环，下一帧再设目标值，触发 transition 从 0 入场。
-      ring.style.strokeDashoffset = String(
-        progressToDashOffset(0).toFixed(2),
-      );
-      const frameWindow =
-        root.ownerDocument?.defaultView as Window | null;
+      ring.style.strokeDashoffset = String(progressToDashOffset(0).toFixed(2));
+      const frameWindow = root.ownerDocument?.defaultView as Window | null;
       const requestFrame =
         frameWindow?.requestAnimationFrame?.bind(frameWindow) ||
         ((cb: FrameRequestCallback) => setTimeout(() => cb(Date.now()), 16));
@@ -309,7 +311,8 @@ export function createMindMapWindowController(options: {
       return;
     }
     const hasError = Boolean(state.loading.errorMessage);
-    const structureChanged = !loadingDomReady || hasError !== lastLoadingHadError;
+    const structureChanged =
+      !loadingDomReady || hasError !== lastLoadingHadError;
     if (structureChanged) {
       // 首次进入 loading、或错误态切换：全量注入，进度环初始为空环，
       // 随后从 0 平滑入场到当前进度。
@@ -667,7 +670,8 @@ export function createMindMapWindowController(options: {
 
   const dialogData = {
     loadCallback: () => {
-      root = dialog.window?.document.getElementById("mindmap-root") || null;
+      root = (dialog.window?.document.getElementById("mindmap-root") ||
+        null) as HTMLElement | null;
       bindRootEvents();
       resizeListener = () => {
         prepareMinimapTransitionForDrawer(
@@ -695,7 +699,7 @@ export function createMindMapWindowController(options: {
     },
   };
 
-  dialog = new ztoolkit.Dialog(1, 1)
+  const dialog = new ztoolkit.Dialog(1, 1)
     .addCell(0, 0, {
       tag: "div",
       namespace: "html",
@@ -722,8 +726,6 @@ export function createMindMapWindowController(options: {
     fitContent: false,
     width: DEFAULT_WINDOW_WIDTH,
     height: DEFAULT_WINDOW_HEIGHT,
-    minWidth: DEFAULT_MIN_WIDTH,
-    minHeight: DEFAULT_MIN_HEIGHT,
     noDialogMode: true,
   });
 

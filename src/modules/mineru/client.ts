@@ -145,23 +145,20 @@ export function createMinerUClient(
         progress: 0.2,
       });
 
-      const createResponse = await deps.fetch(
-        `${AGENT_API_BASE}/parse/file`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            ...authHeaders,
-          },
-          body: JSON.stringify({
-            file_name: fileName,
-            enable_formula: true,
-            enable_table: true,
-            language: "ch",
-            is_ocr: false,
-          }),
+      const createResponse = await deps.fetch(`${AGENT_API_BASE}/parse/file`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...authHeaders,
         },
-      );
+        body: JSON.stringify({
+          file_name: fileName,
+          enable_formula: true,
+          enable_table: true,
+          language: "ch",
+          is_ocr: false,
+        }),
+      });
 
       if (!createResponse.ok) {
         if (apiKey && [413, 422].includes(createResponse.status)) {
@@ -178,7 +175,9 @@ export function createMinerUClient(
             onProgress,
           );
         }
-        throw new Error(`Failed to create MinerU parse task: HTTP ${createResponse.status}`);
+        throw new Error(
+          `Failed to create MinerU parse task: HTTP ${createResponse.status}`,
+        );
       }
 
       const createPayload =
@@ -248,7 +247,9 @@ export function createMinerUClient(
 
         const state = String(statusPayload.data.state || "").toLowerCase();
         if (state === "done") {
-          const markdownURL = statusPayload.data.markdown_url as string | undefined;
+          const markdownURL = statusPayload.data.markdown_url as
+            | string
+            | undefined;
           if (!markdownURL) {
             throw new Error("MinerU task completed without markdown_url");
           }

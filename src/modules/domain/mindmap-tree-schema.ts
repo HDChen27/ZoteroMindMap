@@ -8,10 +8,10 @@ const EXPECTED_CATEGORY_TITLES = {
 function leafHasDetail(node: MindMapNode) {
   return Boolean(
     node.summary?.trim() ||
-      node.detail?.sourceTextOriginal?.trim() ||
-      node.detail?.sourceTextCn?.trim() ||
-      node.detail?.sourceTextZh?.trim() ||
-      node.highlights?.some((item) => item.trim()),
+    node.detail?.sourceTextOriginal?.trim() ||
+    node.detail?.sourceTextCn?.trim() ||
+    node.detail?.sourceTextZh?.trim() ||
+    node.highlights?.some((item) => item.trim()),
   );
 }
 
@@ -34,12 +34,16 @@ export function validateMindMapTree(tree: MindMapTree) {
     ? EXPECTED_CATEGORY_TITLES[tree.source.documentType]
     : null;
   if (expectedTitles) {
-    const actualTitles = root.children.map((category) => category.title?.trim() || "");
+    const actualTitles = root.children.map(
+      (category) => category.title?.trim() || "",
+    );
     if (actualTitles.length !== expectedTitles.length) {
       issues.push(
         `category 数量不正确（当前 ${actualTitles.length}，期望 ${expectedTitles.length}）`,
       );
-    } else if (actualTitles.some((title, index) => title !== expectedTitles[index])) {
+    } else if (
+      actualTitles.some((title, index) => title !== expectedTitles[index])
+    ) {
       issues.push(
         `category 顺序或标题不正确（当前 ${actualTitles.join(" / ")}）`,
       );
@@ -60,7 +64,9 @@ export function validateMindMapTree(tree: MindMapTree) {
         issues.push(`leaf ${leaf.id} 缺少 title/shortTitle`);
       }
       if (!leafHasDetail(leaf)) {
-        issues.push(`leaf ${leaf.title || leaf.id} 缺少 detail/sourceText/summary`);
+        issues.push(
+          `leaf ${leaf.title || leaf.id} 缺少 detail/sourceText/summary`,
+        );
       }
     });
   });

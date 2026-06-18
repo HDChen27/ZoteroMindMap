@@ -114,31 +114,29 @@ describe("renderMindMapShell", () => {
   });
 
   it("renders a full-window CanvasViewport with floating overlays and hides node detail by default", () => {
-    const html = renderMindMapShell(
-      {
-        version: "1.0",
-        generatedAt: "2026-06-04T00:00:00.000Z",
-        source: {
-          zoteroItemID: 1,
-          contentSource: "cached-markdown",
-          paperMeta: {
-            title: "Paper A",
-            authors: ["Author A"],
-            keywords: ["zinc"],
-            tags: ["锌电"],
-          },
-        },
-        root: {
-          id: "paper-root",
-          type: "paper",
+    const html = renderMindMapShell({
+      version: "1.0",
+      generatedAt: "2026-06-04T00:00:00.000Z",
+      source: {
+        zoteroItemID: 1,
+        contentSource: "cached-markdown",
+        paperMeta: {
           title: "Paper A",
+          authors: ["Author A"],
           keywords: ["zinc"],
-          children: [],
-          anchor: { zoteroItemID: 1 },
-          meta: { generatedBy: "rule" },
+          tags: ["锌电"],
         },
-      }
-    );
+      },
+      root: {
+        id: "paper-root",
+        type: "paper",
+        title: "Paper A",
+        keywords: ["zinc"],
+        children: [],
+        anchor: { zoteroItemID: 1 },
+        meta: { generatedBy: "rule" },
+      },
+    });
 
     expect(html).toContain('class="zmm-app-shell"');
     expect(html).toContain('class="zmm-canvas-viewport"');
@@ -150,7 +148,9 @@ describe("renderMindMapShell", () => {
     expect(html).toContain('class="zmm-canvas-hint-bar zmm-canvas-statusbar"');
     expect(html).not.toContain('class="zmm-main-canvas-area"');
     expect(html).not.toContain('class="zmm-main-canvas-frame"');
-    expect(html).not.toContain("grid-template-columns: minmax(300px, 360px) minmax(0, 1fr) minmax(300px, 360px)");
+    expect(html).not.toContain(
+      "grid-template-columns: minmax(300px, 360px) minmax(0, 1fr) minmax(300px, 360px)",
+    );
   });
 
   it("does not render the removed source header block in the paper drawer", () => {
@@ -272,7 +272,9 @@ describe("renderMindMapShell", () => {
 
     const detailHtml = renderMindMapShell(viewState.tree);
 
-    expect(detailHtml).toContain('class="zmm-node-detail-panel zmm-canvas-detail"');
+    expect(detailHtml).toContain(
+      'class="zmm-node-detail-panel zmm-canvas-detail"',
+    );
     expect(detailHtml).toContain("原文内容");
     expect(detailHtml).toContain("原文");
     expect(detailHtml).toContain("中文");
@@ -394,8 +396,12 @@ describe("renderMindMapShell", () => {
     expect(html).toContain('class="zmm-canvas-context-menu"');
     expect(html).toContain('data-open="true"');
     expect(html).toContain("left:420px;top:280px;");
-    expect(html).toContain('class="zmm-canvas-context-menu-item" data-action="zoom-in"');
-    expect(html).toContain('class="zmm-canvas-context-menu-item" data-action="fit"');
+    expect(html).toContain(
+      'class="zmm-canvas-context-menu-item" data-action="zoom-in"',
+    );
+    expect(html).toContain(
+      'class="zmm-canvas-context-menu-item" data-action="fit"',
+    );
   });
 
   it("passes inline motion styles through to the left drawer, right detail panel, and minimap", () => {
@@ -438,16 +444,22 @@ describe("renderMindMapShell", () => {
         },
       },
       {
-        paperDrawerStyle: "opacity:0.5;transform:translateX(-172px);pointer-events:none;",
-        nodeDetailStyle: "opacity:0.5;transform:translateX(207px);pointer-events:none;",
+        paperDrawerStyle:
+          "opacity:0.5;transform:translateX(-172px);pointer-events:none;",
+        nodeDetailStyle:
+          "opacity:0.5;transform:translateX(207px);pointer-events:none;",
         minimapStyle: "left:206px;transition:none;",
       },
     );
 
     expect(html).toContain('class="zmm-left-paper-drawer"');
-    expect(html).toContain('style="opacity:0.5;transform:translateX(-172px);pointer-events:none;"');
+    expect(html).toContain(
+      'style="opacity:0.5;transform:translateX(-172px);pointer-events:none;"',
+    );
     expect(html).toContain('class="zmm-node-detail-panel zmm-canvas-detail"');
-    expect(html).toContain('style="opacity:0.5;transform:translateX(207px);pointer-events:none;"');
+    expect(html).toContain(
+      'style="opacity:0.5;transform:translateX(207px);pointer-events:none;"',
+    );
     expect(html).toContain('class="zmm-canvas-minimap"');
     expect(html).toContain('style="left:206px;transition:none;"');
   });
@@ -502,7 +514,9 @@ describe("renderMindMapShell", () => {
     });
 
     expect(html).toContain("当前问题");
-    expect(html).toContain("缺乏高电位、高容量、结构稳定的Zn2+嵌入/脱出阴极材料");
+    expect(html).toContain(
+      "缺乏高电位、高容量、结构稳定的Zn2+嵌入/脱出阴极材料",
+    );
     expect(html).toContain("反应机制复杂且存在争议，尚未完全理解");
     expect(html).not.toContain("不应显示的分类摘要");
     expect(html).not.toContain("不应显示的重复句子");
@@ -544,8 +558,12 @@ describe("renderMindMapShell", () => {
     expect(html).toContain("word-break: break-word;");
     expect(html).toContain("background-color: #ffffff;");
     expect(html).toContain(".zmm-canvas-viewport {");
-    expect(html).toContain("background-position: var(--zmm-grid-offset-x, 0px) var(--zmm-grid-offset-y, 0px);");
-    expect(html).toContain("background-size: var(--zmm-grid-size, 22px) var(--zmm-grid-size, 22px);");
+    expect(html).toContain(
+      "background-position: var(--zmm-grid-offset-x, 0px) var(--zmm-grid-offset-y, 0px);",
+    );
+    expect(html).toContain(
+      "background-size: var(--zmm-grid-size, 22px) var(--zmm-grid-size, 22px);",
+    );
     expect(html).toContain("--zmm-grid-offset-x:0px");
   });
 });

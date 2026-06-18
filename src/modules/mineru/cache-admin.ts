@@ -61,9 +61,9 @@ function getDefaultIO(): Partial<CacheAdminIO> {
       const children: string[] = [];
       const entries = file.directoryEntries;
       while (entries.hasMoreElements()) {
-        const entry = entries.getNext().QueryInterface(
-          components.interfaces.nsIFile,
-        );
+        const entry = entries
+          .getNext()
+          .QueryInterface(components.interfaces.nsIFile);
         children.push(entry.path);
       }
       return children;
@@ -104,10 +104,7 @@ function parseCacheKey(fileName: string): MindMapCacheKey | null {
   };
 }
 
-async function listCacheItems(
-  baseDir: string | undefined,
-  io: CacheAdminIO,
-) {
+async function listCacheItems(baseDir: string | undefined, io: CacheAdminIO) {
   const cacheDir = getMindMapCacheDir(baseDir);
   if (!(await io.exists(cacheDir))) {
     return [] as Array<{ key: MindMapCacheKey; path: string }>;
@@ -134,30 +131,31 @@ async function listCacheItems(
 function rebuildTree(key: MindMapCacheKey, entry: MindMapCacheEntry) {
   return markdownToPaperIR(entry.markdownText, {
     zoteroItemID: key.zoteroItemID,
-  }).then(
-    (ir) => {
-      const existingSource = (entry.tree?.source ?? {
-        zoteroItemID: key.zoteroItemID,
-        attachmentItemID: key.attachmentItemID,
-      }) as MindMapTree["source"];
-      const tree = paperIRToMindMapTree(ir, {
-        zoteroItemID: key.zoteroItemID,
-        attachmentItemID:
-          existingSource.attachmentItemID ?? key.attachmentItemID,
-      }, getPaperMetadata(key.zoteroItemID));
-
-      tree.source = {
-        ...tree.source,
-        ...existingSource,
+  }).then((ir) => {
+    const existingSource = (entry.tree?.source ?? {
+      zoteroItemID: key.zoteroItemID,
+      attachmentItemID: key.attachmentItemID,
+    }) as MindMapTree["source"];
+    const tree = paperIRToMindMapTree(
+      ir,
+      {
         zoteroItemID: key.zoteroItemID,
         attachmentItemID:
           existingSource.attachmentItemID ?? key.attachmentItemID,
-        contentSource: "cached-markdown",
-      };
+      },
+      getPaperMetadata(key.zoteroItemID),
+    );
 
-      return tree;
-    },
-  );
+    tree.source = {
+      ...tree.source,
+      ...existingSource,
+      zoteroItemID: key.zoteroItemID,
+      attachmentItemID: existingSource.attachmentItemID ?? key.attachmentItemID,
+      contentSource: "cached-markdown",
+    };
+
+    return tree;
+  });
 }
 
 export async function syncAllMindMapCache(deps: CacheAdminDeps = {}) {

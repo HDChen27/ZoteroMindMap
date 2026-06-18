@@ -18,7 +18,10 @@ interface HybridResponsePayload {
 }
 
 const CATEGORY_ORDER: CategoryId[] = ["innovation", "method", "conclusion"];
-const CATEGORY_TITLES: Record<SummaryPrefsState["language"], Record<CategoryId, string>> = {
+const CATEGORY_TITLES: Record<
+  SummaryPrefsState["language"],
+  Record<CategoryId, string>
+> = {
   "zh-CN": {
     innovation: "创新点",
     method: "实验方法",
@@ -31,7 +34,12 @@ const CATEGORY_TITLES: Record<SummaryPrefsState["language"], Record<CategoryId, 
   },
 };
 
-function normalizeInteger(value: string, fallback: number, min: number, max: number) {
+function normalizeInteger(
+  value: string,
+  fallback: number,
+  min: number,
+  max: number,
+) {
   const parsed = Number.parseInt(value, 10);
   if (!Number.isFinite(parsed)) {
     return fallback;
@@ -57,8 +65,9 @@ function parseJsonContent(text: string): HybridResponsePayload {
 }
 
 function getMessageContent(payload: unknown): string {
-  const content = (payload as { choices?: Array<{ message?: { content?: unknown } }> })
-    ?.choices?.[0]?.message?.content;
+  const content = (
+    payload as { choices?: Array<{ message?: { content?: unknown } }> }
+  )?.choices?.[0]?.message?.content;
   if (typeof content === "string") {
     return content;
   }
@@ -92,7 +101,9 @@ function cloneTree(tree: MindMapTree): MindMapTree {
     ...tree,
     source: {
       ...tree.source,
-      paperMeta: tree.source.paperMeta ? { ...tree.source.paperMeta } : undefined,
+      paperMeta: tree.source.paperMeta
+        ? { ...tree.source.paperMeta }
+        : undefined,
     },
     root: cloneNode(tree.root),
   };
@@ -101,12 +112,18 @@ function cloneTree(tree: MindMapTree): MindMapTree {
 function buildPrompt(tree: MindMapTree, ir: PaperIR, prefs: SummaryPrefsState) {
   const maxPoints = normalizeInteger(prefs.maxPointsPerCategory, 4, 1, 8);
   const maxEvidence = normalizeInteger(prefs.maxEvidencePerCategory, 5, 1, 8);
-  const maxInputChars = normalizeInteger(prefs.maxInputChars, 12000, 2000, 24000);
+  const maxInputChars = normalizeInteger(
+    prefs.maxInputChars,
+    12000,
+    2000,
+    24000,
+  );
   const languageInstruction =
     prefs.language === "en"
       ? "所有 title 和 summary 都必须使用英文输出。"
       : "所有 title 和 summary 都必须使用简体中文输出。";
-  const categoryTitles = CATEGORY_TITLES[prefs.language] || CATEGORY_TITLES["zh-CN"];
+  const categoryTitles =
+    CATEGORY_TITLES[prefs.language] || CATEGORY_TITLES["zh-CN"];
   const categoryBundle = CATEGORY_ORDER.map((categoryId) => {
     const category = tree.root.children.find(
       (node) => node.title === categoryTitles[categoryId],
@@ -115,13 +132,15 @@ function buildPrompt(tree: MindMapTree, ir: PaperIR, prefs: SummaryPrefsState) {
       id: categoryId,
       title: categoryTitles[categoryId],
       summary: category?.summary || "",
-      evidence: (category?.children || []).slice(0, maxEvidence).map((child) => ({
-        id: child.id,
-        title: child.title,
-        summary: child.summary || "",
-        highlights: child.highlights || [],
-        anchor: child.anchor || null,
-      })),
+      evidence: (category?.children || [])
+        .slice(0, maxEvidence)
+        .map((child) => ({
+          id: child.id,
+          title: child.title,
+          summary: child.summary || "",
+          highlights: child.highlights || [],
+          anchor: child.anchor || null,
+        })),
     };
   });
   const input = JSON.stringify(
@@ -174,9 +193,7 @@ export function shouldUseHybridSummary(
   prefs: SummaryPrefsState | null | undefined,
 ) {
   return Boolean(
-    prefs?.apiUrl.trim() &&
-      prefs.apiKey.trim() &&
-      prefs.model.trim(),
+    prefs?.apiUrl.trim() && prefs.apiKey.trim() && prefs.model.trim(),
   );
 }
 
@@ -222,7 +239,8 @@ export async function maybeBuildHybridMindMapTree(
     const payload = parseJsonContent(getMessageContent(await response.json()));
     const hybridTree = cloneTree(ruleTree);
     hybridTree.root.meta = { ...hybridTree.root.meta, generatedBy: "hybrid" };
-    const categoryTitles = CATEGORY_TITLES[prefs.language] || CATEGORY_TITLES["zh-CN"];
+    const categoryTitles =
+      CATEGORY_TITLES[prefs.language] || CATEGORY_TITLES["zh-CN"];
 
     hybridTree.root.children = CATEGORY_ORDER.map((categoryId) => {
       const ruleNode =
@@ -246,7 +264,9 @@ export async function maybeBuildHybridMindMapTree(
         };
       }
 
-      const fallbackMap = new Map(ruleNode.children.map((child) => [child.id, child]));
+      const fallbackMap = new Map(
+        ruleNode.children.map((child) => [child.id, child]),
+      );
       const children = points.map((point, index) =>
         createHybridPoint(
           point,
@@ -273,7 +293,9 @@ export async function maybeBuildHybridMindMapTree(
     });
 
     hybridTree.root.summary = summarizeMindMapText(
-      hybridTree.root.children.flatMap((node) => node.highlights || []).join(" "),
+      hybridTree.root.children
+        .flatMap((node) => node.highlights || [])
+        .join(" "),
       220,
     );
     hybridTree.root.highlights = hybridTree.root.children

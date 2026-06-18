@@ -74,7 +74,10 @@ function tokenizeValue(value: string) {
     .filter((token) => token.length >= 3 || /[\u3400-\u9fff]/u.test(token));
 }
 
-function computeTitleOverlapScore(attachment: ResolvedPDFAttachment, item: Zotero.Item | null) {
+function computeTitleOverlapScore(
+  attachment: ResolvedPDFAttachment,
+  item: Zotero.Item | null,
+) {
   const itemTitle = String(item?.getField?.("title") || "").trim();
   if (!itemTitle) {
     return 0;
@@ -95,14 +98,19 @@ function computeTitleOverlapScore(attachment: ResolvedPDFAttachment, item: Zoter
   return Math.min(overlap * 5, 30);
 }
 
-function computeAttachmentScore(attachment: ResolvedPDFAttachment, item: Zotero.Item | null) {
+function computeAttachmentScore(
+  attachment: ResolvedPDFAttachment,
+  item: Zotero.Item | null,
+) {
   const haystack = `${attachment.attachmentTitle} ${attachment.pdfPath}`;
   let score = computeTitleOverlapScore(attachment, item);
 
   if (PREFERRED_ATTACHMENT_PATTERNS.some((pattern) => pattern.test(haystack))) {
     score += 100;
   }
-  if (DEPRIORITIZED_ATTACHMENT_PATTERNS.some((pattern) => pattern.test(haystack))) {
+  if (
+    DEPRIORITIZED_ATTACHMENT_PATTERNS.some((pattern) => pattern.test(haystack))
+  ) {
     score -= 100;
   }
 

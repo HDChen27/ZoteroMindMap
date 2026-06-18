@@ -38,9 +38,8 @@ function joinPath(...parts: string[]) {
   return filtered
     .map((part, index) => {
       const trimmedEnd = part.replace(/[\\/]+$/g, "");
-      const normalized = index === 0
-        ? trimmedEnd
-        : trimmedEnd.replace(/^[\\/]+/g, "");
+      const normalized =
+        index === 0 ? trimmedEnd : trimmedEnd.replace(/^[\\/]+/g, "");
       return normalized || separator;
     })
     .join(separator)
@@ -66,9 +65,8 @@ function normalizeCacheKey(key: MindMapCacheKeyInput): MindMapCacheKey {
 }
 
 function getMindMapCacheFileName(key: MindMapCacheKey) {
-  const attachmentSuffix = key.attachmentItemID != null
-    ? `-${key.attachmentItemID}`
-    : "";
+  const attachmentSuffix =
+    key.attachmentItemID != null ? `-${key.attachmentItemID}` : "";
   return `${key.zoteroItemID}${attachmentSuffix}.json`;
 }
 

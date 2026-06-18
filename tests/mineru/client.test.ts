@@ -75,7 +75,10 @@ describe("createMinerUClient", () => {
       .mockResolvedValueOnce({ status: 200, ok: true })
       .mockResolvedValueOnce({
         ok: true,
-        json: async () => ({ code: 0, data: { task_id: "task-1", state: "running" } }),
+        json: async () => ({
+          code: 0,
+          data: { task_id: "task-1", state: "running" },
+        }),
       })
       .mockResolvedValueOnce({
         ok: true,
@@ -93,9 +96,7 @@ describe("createMinerUClient", () => {
         text: async () => "# Parsed Markdown",
       });
 
-    const readMock = vi
-      .fn()
-      .mockResolvedValue(new Uint8Array([1, 2, 3, 4]));
+    const readMock = vi.fn().mockResolvedValue(new Uint8Array([1, 2, 3, 4]));
 
     const client = createMinerUClient({
       fetch: fetchMock as typeof fetch,
@@ -285,7 +286,10 @@ describe("createMinerUClient", () => {
       .mockResolvedValueOnce({ status: 200, ok: true })
       .mockResolvedValueOnce({
         ok: true,
-        json: async () => ({ code: 0, data: { task_id: "task-4", state: "running" } }),
+        json: async () => ({
+          code: 0,
+          data: { task_id: "task-4", state: "running" },
+        }),
       })
       .mockResolvedValueOnce({
         ok: true,
@@ -377,8 +381,12 @@ describe("createMinerUClient", () => {
       markdownText: "# Parsed after fallback",
       taskId: "batch-1",
     });
-    expect(fetchMock.mock.calls[0][0]).toBe("https://mineru.net/api/v1/agent/parse/file");
-    expect(fetchMock.mock.calls[1][0]).toBe("https://mineru.net/api/v4/file-urls/batch");
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      "https://mineru.net/api/v1/agent/parse/file",
+    );
+    expect(fetchMock.mock.calls[1][0]).toBe(
+      "https://mineru.net/api/v4/file-urls/batch",
+    );
     expect(progress).toContain("v1 超出限制，切换到 MinerU v4 精准解析");
   });
 
@@ -496,7 +504,9 @@ describe("createMinerUClient", () => {
 
     expect(progress).toContain("MinerU v4 创建任务成功：batch_id=batch-debug");
     expect(progress).toContain("MinerU v4 上传成功：fetch HTTP 204");
-    expect(progress).toContain(`MinerU v4 ZIP 下载成功：fetch ${zipBytes.length} bytes`);
+    expect(progress).toContain(
+      `MinerU v4 ZIP 下载成功：fetch ${zipBytes.length} bytes`,
+    );
   });
 
   it("keeps polling when MinerU v4 status is temporarily unavailable", async () => {

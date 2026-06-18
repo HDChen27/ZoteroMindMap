@@ -14,7 +14,10 @@ function collectSectionFigureBlocks(ir: PaperIR, sectionId?: string) {
     return [];
   }
   return ir.blocks.filter(
-    (block) => block.sectionId === sectionId && block.type === "figure" && block.assetPath,
+    (block) =>
+      block.sectionId === sectionId &&
+      block.type === "figure" &&
+      block.assetPath,
   );
 }
 
@@ -58,7 +61,8 @@ export function buildNodeFigureData(
   if (!renderableFigureBlocks.length) {
     return {
       figures: [],
-      debug: "FIGURE_DATA_MISSING: figure 路径不可访问，当前缓存缺少可渲染缩略图资源",
+      debug:
+        "FIGURE_DATA_MISSING: figure 路径不可访问，当前缓存缺少可渲染缩略图资源",
     };
   }
 
@@ -84,7 +88,10 @@ export function buildExplicitFigureData(
   }>,
 ) {
   const lookup = new Map(
-    collectPaperFigures(ir).map((figure) => [normalizeFigureId(figure.figureId), figure]),
+    collectPaperFigures(ir).map((figure) => [
+      normalizeFigureId(figure.figureId),
+      figure,
+    ]),
   );
   const seen = new Set<string>();
   const figures = relatedFigures
@@ -119,10 +126,7 @@ export function buildExplicitFigureData(
   };
 }
 
-export function buildNodeFigures(
-  ir: PaperIR,
-  anchor?: MindMapNode["anchor"],
-) {
+export function buildNodeFigures(ir: PaperIR, anchor?: MindMapNode["anchor"]) {
   return buildNodeFigureData(ir, anchor).figures;
 }
 
@@ -130,10 +134,7 @@ export function buildNodeShortTitle(title: string) {
   return clampNodeShortTitle(title);
 }
 
-export function buildNodeDetailText(
-  summary?: string,
-  highlights?: string[],
-) {
+export function buildNodeDetailText(summary?: string, highlights?: string[]) {
   const preferred = (highlights || []).find((item) => item.trim());
   return (summary || preferred || "").trim();
 }

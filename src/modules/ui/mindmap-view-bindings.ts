@@ -43,7 +43,9 @@ export function bindMindMapRootEvents(options: BindMindMapRootEventsOptions) {
       return;
     }
 
-    const shell = (event.target as Element | null)?.closest(".zmm-canvas-shell");
+    const shell = (event.target as Element | null)?.closest(
+      ".zmm-canvas-shell",
+    );
     if (shell) {
       options.onBlankCanvasClick();
     }
@@ -71,13 +73,17 @@ export function bindMindMapRootEvents(options: BindMindMapRootEventsOptions) {
   });
 
   options.root.addEventListener("wheel", (event: WheelEvent) => {
-    const shell = (event.target as Element | null)?.closest(".zmm-canvas-shell");
+    const shell = (event.target as Element | null)?.closest(
+      ".zmm-canvas-shell",
+    );
     if (!shell) {
       return;
     }
 
     event.preventDefault();
-    const stage = options.root.querySelector(".zmm-canvas-stage") as HTMLElement | null;
+    const stage = options.root.querySelector(
+      ".zmm-canvas-stage",
+    ) as HTMLElement | null;
     const rect = stage?.getBoundingClientRect();
     const mouseX = rect ? event.clientX - rect.left : 0;
     const mouseY = rect ? event.clientY - rect.top : 0;
@@ -85,7 +91,9 @@ export function bindMindMapRootEvents(options: BindMindMapRootEventsOptions) {
   });
 
   options.root.addEventListener("contextmenu", (event: MouseEvent) => {
-    const shell = (event.target as Element | null)?.closest(".zmm-canvas-shell") as HTMLElement | null;
+    const shell = (event.target as Element | null)?.closest(
+      ".zmm-canvas-shell",
+    ) as HTMLElement | null;
     const node = (event.target as Element | null)?.closest("[data-node-id]");
     const actionElement = closestElementWithAttribute(
       options.root,
@@ -105,7 +113,9 @@ export function bindMindMapRootEvents(options: BindMindMapRootEventsOptions) {
   });
 
   options.root.addEventListener("pointerdown", (event: PointerEvent) => {
-    const shell = (event.target as Element | null)?.closest(".zmm-canvas-shell");
+    const shell = (event.target as Element | null)?.closest(
+      ".zmm-canvas-shell",
+    );
     const node = (event.target as Element | null)?.closest("[data-node-id]");
     if (!shell || node) {
       return;

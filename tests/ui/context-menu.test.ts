@@ -25,9 +25,8 @@ describe("registerMindMapContextMenu", () => {
       getActiveZoteroPane: vi.fn(),
     });
 
-    const { registerMindMapContextMenu } = await import(
-      "../../src/modules/ui/context-menu"
-    );
+    const { registerMindMapContextMenu } =
+      await import("../../src/modules/ui/context-menu");
 
     registerMindMapContextMenu();
 

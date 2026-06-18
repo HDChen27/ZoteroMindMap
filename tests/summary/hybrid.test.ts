@@ -1,6 +1,9 @@
 import { describe, expect, it, vi, afterEach } from "vitest";
 
-import { maybeBuildHybridMindMapTree, shouldUseHybridSummary } from "../../src/modules/summary/hybrid";
+import {
+  maybeBuildHybridMindMapTree,
+  shouldUseHybridSummary,
+} from "../../src/modules/summary/hybrid";
 
 const ruleTree = {
   version: "1.0" as const,
@@ -213,6 +216,8 @@ describe("hybrid summary", () => {
     });
 
     expect(tree.root.meta?.generatedBy).toBe("rule");
-    expect(tree.root.children[0].children[0].title).toBe("Rule innovation point");
+    expect(tree.root.children[0].children[0].title).toBe(
+      "Rule innovation point",
+    );
   });
 });

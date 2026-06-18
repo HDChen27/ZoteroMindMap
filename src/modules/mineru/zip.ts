@@ -8,8 +8,7 @@ function ensureSetImmediate() {
   global.setImmediate = (
     callback: (...args: unknown[]) => void,
     ...args: unknown[]
-  ) =>
-    Number(setTimeout(() => callback(...args), 0));
+  ) => Number(setTimeout(() => callback(...args), 0));
 }
 
 export async function extractMarkdownFromMinerUZip(bytes: Uint8Array) {
@@ -44,13 +43,17 @@ export async function extractMarkdownFromMinerUZip(bytes: Uint8Array) {
         return null;
       }
       const base64 = await file.async("base64");
-      const mime =
-        name.endsWith(".png") ? "image/png"
-        : name.endsWith(".svg") ? "image/svg+xml"
-        : name.endsWith(".gif") ? "image/gif"
-        : name.endsWith(".webp") ? "image/webp"
-        : name.endsWith(".bmp") ? "image/bmp"
-        : "image/jpeg";
+      const mime = name.endsWith(".png")
+        ? "image/png"
+        : name.endsWith(".svg")
+          ? "image/svg+xml"
+          : name.endsWith(".gif")
+            ? "image/gif"
+            : name.endsWith(".webp")
+              ? "image/webp"
+              : name.endsWith(".bmp")
+                ? "image/bmp"
+                : "image/jpeg";
       return {
         name,
         dataUrl: `data:${mime};base64,${base64}`,

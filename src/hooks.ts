@@ -136,10 +136,7 @@ async function onPrefsEvent(_type: string, _data: { [key: string]: any }) {
   }
 
   const win = _data.window as Window | undefined;
-  const setConnectionStatus = (
-    text: string,
-    color: string,
-  ) => {
+  const setConnectionStatus = (text: string, color: string) => {
     if (!win) return;
     const status = win.document.getElementById("zmm-mineru-test-status");
     if (!status) return;
@@ -177,9 +174,7 @@ async function onPrefsEvent(_type: string, _data: { [key: string]: any }) {
     setConnectionStatus("✓ 连接成功", "#16a34a");
   } catch (error) {
     setConnectionStatus(
-      error instanceof Error
-        ? `连接失败：${error.message}`
-        : "连接失败",
+      error instanceof Error ? `连接失败：${error.message}` : "连接失败",
       "#dc2626",
     );
   }

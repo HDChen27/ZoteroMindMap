@@ -71,6 +71,7 @@ async function downloadBinary(deps: MinerUV4Deps, url: string) {
     }
     fetchSummary = await responseSummary(response);
   } catch {
+    // Fall back to Zotero.HTTP when direct fetch fails.
   }
 
   const request = (globalThis as any).Zotero?.HTTP?.request;

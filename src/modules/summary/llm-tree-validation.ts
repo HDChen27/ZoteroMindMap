@@ -15,7 +15,9 @@ function hasEllipsis(text?: string) {
   return /(\.\.\.|……|…)/u.test(text);
 }
 
-export function getMindMapTreeShapeStats(tree: MindMapTree): MindMapTreeShapeStats {
+export function getMindMapTreeShapeStats(
+  tree: MindMapTree,
+): MindMapTreeShapeStats {
   const categoryCount = tree.root.children.length;
   const leafCount = tree.root.children.reduce(
     (total, category) => total + category.children.length,

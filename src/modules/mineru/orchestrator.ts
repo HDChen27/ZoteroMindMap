@@ -1,12 +1,7 @@
 import { validateMindMapTree } from "../domain/mindmap-tree-schema";
-import {
-  MindMapPipelineError,
-} from "../domain/pipeline-error";
+import { MindMapPipelineError } from "../domain/pipeline-error";
 import { markdownToPaperIR } from "../parser/markdown-to-ir";
-import {
-  getSummaryPrefs,
-  type SummaryPrefsState,
-} from "../prefs";
+import { getSummaryPrefs, type SummaryPrefsState } from "../prefs";
 import {
   shouldUseLLMSummary,
   buildLLMMindMapTree,
@@ -48,21 +43,32 @@ export function clearMindMapSessionTree(itemID?: number) {
   sessionTreeCache.delete(itemID);
 }
 
-function getRequestedSummaryLanguage(readPrefs?: () => SummaryPrefsState | null) {
+function getRequestedSummaryLanguage(
+  readPrefs?: () => SummaryPrefsState | null,
+) {
   return getRuntimeSummaryPrefs(readPrefs)?.language || "zh-CN";
 }
 
 function getRequestedSelectionContext(itemID: number) {
   if (typeof Zotero === "undefined") {
-    return { zoteroItemID: itemID, attachmentItemID: undefined as number | undefined };
+    return {
+      zoteroItemID: itemID,
+      attachmentItemID: undefined as number | undefined,
+    };
   }
   const item = Zotero.Items.get(itemID);
   if (!item || !isPdfAttachmentLike(item)) {
-    return { zoteroItemID: itemID, attachmentItemID: undefined as number | undefined };
+    return {
+      zoteroItemID: itemID,
+      attachmentItemID: undefined as number | undefined,
+    };
   }
   const parentID = Number(item.parentID);
   if (!Number.isFinite(parentID) || parentID <= 0) {
-    return { zoteroItemID: itemID, attachmentItemID: undefined as number | undefined };
+    return {
+      zoteroItemID: itemID,
+      attachmentItemID: undefined as number | undefined,
+    };
   }
   return {
     zoteroItemID: parentID,
@@ -84,7 +90,9 @@ function matchesSelectionContext(
 }
 
 function isSemanticSummaryTree(tree: MindMapTree) {
-  return tree.root.meta?.generatedBy === "llm" || tree.source.summaryMode === "llm";
+  return (
+    tree.root.meta?.generatedBy === "llm" || tree.source.summaryMode === "llm"
+  );
 }
 
 function buildFallbackPaperMeta(tree: MindMapTree) {
@@ -99,13 +107,17 @@ function buildFallbackPaperMeta(tree: MindMapTree) {
   };
 }
 
-function needsSemanticRefresh(tree: MindMapTree, readPrefs?: () => SummaryPrefsState | null) {
+function needsSemanticRefresh(
+  tree: MindMapTree,
+  readPrefs?: () => SummaryPrefsState | null,
+) {
   const requestedLanguage = getRequestedSummaryLanguage(readPrefs);
   const summary = tree.root.summary || "";
   const keywords = tree.source.paperMeta?.keywords || [];
   const tags = tree.source.paperMeta?.tags || [];
   const generatedBy = tree.root.meta?.generatedBy;
-  const cachedMode = tree.source.summaryMode || (generatedBy === "llm" ? "llm" : "rule");
+  const cachedMode =
+    tree.source.summaryMode || (generatedBy === "llm" ? "llm" : "rule");
 
   const hasLegacyMetadataSummary =
     /(^|[\s·])Journal:|(^|[\s·])Year:|(^|[\s·])Keywords:/u.test(summary);
@@ -185,7 +197,9 @@ function mergePaperMeta(
   fallback: ReturnType<typeof buildFallbackPaperMeta>,
 ) {
   const zoteroMeta =
-    typeof Zotero === "undefined" ? null : getPaperMetadata(tree.source.zoteroItemID);
+    typeof Zotero === "undefined"
+      ? null
+      : getPaperMetadata(tree.source.zoteroItemID);
   if (!zoteroMeta) {
     return tree.source.paperMeta || fallback;
   }
@@ -197,13 +211,19 @@ function mergePaperMeta(
     title: zoteroMeta.title || tree.source.paperMeta?.title || fallback.title,
     authors: zoteroMeta.authors.length
       ? zoteroMeta.authors
-      : (tree.source.paperMeta?.authors?.length ? tree.source.paperMeta.authors : fallback.authors),
+      : tree.source.paperMeta?.authors?.length
+        ? tree.source.paperMeta.authors
+        : fallback.authors,
     keywords: zoteroMeta.keywords.length
       ? zoteroMeta.keywords
-      : (tree.source.paperMeta?.keywords?.length ? tree.source.paperMeta.keywords : fallback.keywords),
+      : tree.source.paperMeta?.keywords?.length
+        ? tree.source.paperMeta.keywords
+        : fallback.keywords,
     tags: zoteroMeta.tags.length
       ? zoteroMeta.tags
-      : (tree.source.paperMeta?.tags?.length ? tree.source.paperMeta.tags : fallback.tags),
+      : tree.source.paperMeta?.tags?.length
+        ? tree.source.paperMeta.tags
+        : fallback.tags,
     publicationTitle:
       zoteroMeta.publicationTitle ||
       tree.source.paperMeta?.publicationTitle ||
@@ -245,9 +265,7 @@ async function buildTreeFromMarkdown(
     abstractNote: ir.frontmatter.abstract,
   };
   const zoteroMetadata =
-    typeof Zotero === "undefined"
-      ? null
-      : getPaperMetadata(item.zoteroItemID);
+    typeof Zotero === "undefined" ? null : getPaperMetadata(item.zoteroItemID);
   const metadata = zoteroMetadata
     ? {
         ...fallbackMetadata,
@@ -295,9 +313,10 @@ async function buildTreeFromMarkdown(
 export async function buildMindMapForResolvedAttachment(
   item: ResolvedPDFAttachment,
   deps: {
-    readAttachmentCache: (
-      key: { zoteroItemID: number; attachmentItemID: number },
-    ) => Promise<MindMapCacheEntry | null>;
+    readAttachmentCache: (key: {
+      zoteroItemID: number;
+      attachmentItemID: number;
+    }) => Promise<MindMapCacheEntry | null>;
     writeAttachmentCache: (
       key: { zoteroItemID: number; attachmentItemID: number },
       entry: MindMapCacheEntry,
@@ -330,7 +349,10 @@ export async function buildMindMapForResolvedAttachment(
   const cached = await deps.readAttachmentCache(cacheKey);
   if (cached?.tree) {
     const cacheInvalidReason = getCacheInvalidReason(cached);
-    if (!cacheInvalidReason && !shouldRefreshCachedEntry(cached, deps.getSummaryPrefs)) {
+    if (
+      !cacheInvalidReason &&
+      !shouldRefreshCachedEntry(cached, deps.getSummaryPrefs)
+    ) {
       const fallbackMeta = buildFallbackPaperMeta(cached.tree);
       cached.tree.source = {
         ...cached.tree.source,
@@ -347,7 +369,8 @@ export async function buildMindMapForResolvedAttachment(
 
     deps.onProgress?.({
       stage: "build-ir",
-      message: cacheInvalidReason ||
+      message:
+        cacheInvalidReason ||
         (isSemanticSummaryTree(cached.tree)
           ? "检测到旧版语义缓存，正在刷新关键词和摘要布局"
           : "检测到旧版缓存，正在重建结构化摘要"),
@@ -356,7 +379,8 @@ export async function buildMindMapForResolvedAttachment(
     if (hasRelativeFigureRefs(cached.markdownText)) {
       deps.onProgress?.({
         stage: "parse-pdf",
-        message: "FIGURE_DATA_MISSING: 检测到旧版图片路径缓存，正在刷新 MinerU 结果",
+        message:
+          "FIGURE_DATA_MISSING: 检测到旧版图片路径缓存，正在刷新 MinerU 结果",
         progress: 0.76,
       });
       const refreshed = await deps.parsePDFWithMinerU(item.pdfPath, (event) => {
@@ -536,7 +560,8 @@ export async function buildMindMapForItem(
 
     deps.onProgress?.({
       stage: "build-ir",
-      message: cacheInvalidReason ||
+      message:
+        cacheInvalidReason ||
         (isSemanticSummaryTree(cached.tree)
           ? "检测到旧版语义缓存，正在刷新关键词和摘要布局"
           : "检测到旧版缓存，正在重建结构化摘要"),
@@ -545,33 +570,34 @@ export async function buildMindMapForItem(
     if (hasRelativeFigureRefs(cached.markdownText)) {
       deps.onProgress?.({
         stage: "resolve-pdf",
-        message: "FIGURE_DATA_MISSING: 旧缓存仅有相对图片路径，正在重新定位 PDF 附件",
+        message:
+          "FIGURE_DATA_MISSING: 旧缓存仅有相对图片路径，正在重新定位 PDF 附件",
         progress: 0.16,
       });
     } else {
-    const rebuilt = await buildTreeFromMarkdown(
-      selectionContext.attachmentItemID != null
-        ? selectionContext
-        : {
-            zoteroItemID,
-            attachmentItemID: cached.tree.source.attachmentItemID,
-          },
-      cached.markdownText,
-      "cached-markdown",
-      deps.onProgress,
-      deps.getSummaryPrefs,
-    );
-    await deps.writeCache(zoteroItemID, {
-      ...cached,
-      tree: rebuilt,
-    });
-    sessionTreeCache.set(zoteroItemID, rebuilt);
-    deps.onProgress?.({
-      stage: "done",
-      message: "旧版缓存已重建为结构化摘要",
-      progress: 1,
-    });
-    return rebuilt;
+      const rebuilt = await buildTreeFromMarkdown(
+        selectionContext.attachmentItemID != null
+          ? selectionContext
+          : {
+              zoteroItemID,
+              attachmentItemID: cached.tree.source.attachmentItemID,
+            },
+        cached.markdownText,
+        "cached-markdown",
+        deps.onProgress,
+        deps.getSummaryPrefs,
+      );
+      await deps.writeCache(zoteroItemID, {
+        ...cached,
+        tree: rebuilt,
+      });
+      sessionTreeCache.set(zoteroItemID, rebuilt);
+      deps.onProgress?.({
+        stage: "done",
+        message: "旧版缓存已重建为结构化摘要",
+        progress: 1,
+      });
+      return rebuilt;
     }
   }
 

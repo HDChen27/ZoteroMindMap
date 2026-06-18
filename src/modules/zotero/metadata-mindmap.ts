@@ -11,7 +11,7 @@ export function buildMetadataMindMapTree(
   attachmentItemID?: number,
 ): MindMapTree {
   const metadata = getPaperMetadata(itemID);
-  const doi = String((Zotero.Items.get(itemID)?.getField?.("DOI") || "")).trim();
+  const doi = String(Zotero.Items.get(itemID)?.getField?.("DOI") || "").trim();
   const keywords = resolvePaperKeywords({
     title: metadata.title,
     explicitKeywords: metadata.keywords,

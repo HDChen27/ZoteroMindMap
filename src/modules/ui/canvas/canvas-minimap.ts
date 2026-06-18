@@ -79,12 +79,13 @@ export function buildMinimapModel(
 ) {
   const contentBounds = getContentBounds(layout);
   const visibleWorldRect = getVisibleWorldRect(viewport, frame);
-  const minimapBounds = expandBounds(unionBounds(contentBounds, visibleWorldRect));
+  const minimapBounds = expandBounds(
+    unionBounds(contentBounds, visibleWorldRect),
+  );
   const scaleX = PREVIEW_WIDTH / minimapBounds.width;
   const scaleY = PREVIEW_HEIGHT / minimapBounds.height;
   const scale = Math.min(scaleX, scaleY);
-  const offsetX =
-    PREVIEW_X + (PREVIEW_WIDTH - minimapBounds.width * scale) / 2;
+  const offsetX = PREVIEW_X + (PREVIEW_WIDTH - minimapBounds.width * scale) / 2;
   const offsetY =
     PREVIEW_Y + (PREVIEW_HEIGHT - minimapBounds.height * scale) / 2;
 
@@ -93,7 +94,10 @@ export function buildMinimapModel(
     y: offsetY + (y - minimapBounds.y) * scale,
   });
 
-  const viewportTopLeft = mapWorldToMinimap(visibleWorldRect.x, visibleWorldRect.y);
+  const viewportTopLeft = mapWorldToMinimap(
+    visibleWorldRect.x,
+    visibleWorldRect.y,
+  );
 
   return {
     card: {
@@ -120,9 +124,15 @@ export function buildMinimapModel(
   };
 }
 
-function renderNode(node: CanvasNode, mapWorldToMinimap: (x: number, y: number) => { x: number; y: number }) {
+function renderNode(
+  node: CanvasNode,
+  mapWorldToMinimap: (x: number, y: number) => { x: number; y: number },
+) {
   const topLeft = mapWorldToMinimap(node.x, node.y);
-  const bottomRight = mapWorldToMinimap(node.x + node.width, node.y + node.height);
+  const bottomRight = mapWorldToMinimap(
+    node.x + node.width,
+    node.y + node.height,
+  );
   return `<rect class="zmm-canvas-minimap-node zmm-canvas-tone-${node.tone}" x="${topLeft.x}" y="${topLeft.y}" width="${Math.max(4, bottomRight.x - topLeft.x)}" height="${Math.max(3, bottomRight.y - topLeft.y)}" rx="4"></rect>`;
 }
 

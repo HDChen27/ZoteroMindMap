@@ -24,7 +24,9 @@ function buildParsedMarkdown() {
 describe("parseAttachmentWithMinerU", () => {
   it("only parses and caches MinerU document without invoking any llm stage", async () => {
     const saveParsedDocument = vi.fn();
-    const readBinaryFile = vi.fn().mockResolvedValue(new Uint8Array([1, 2, 3, 4]));
+    const readBinaryFile = vi
+      .fn()
+      .mockResolvedValue(new Uint8Array([1, 2, 3, 4]));
     const parsePDFWithMinerU = vi.fn().mockResolvedValue({
       markdownText: buildParsedMarkdown(),
       taskId: "task-1",

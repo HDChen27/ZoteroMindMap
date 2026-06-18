@@ -42,9 +42,8 @@ describe("item-resolver", () => {
       },
     });
 
-    const { resolveItemPDF } = await import(
-      "../../src/modules/zotero/item-resolver"
-    );
+    const { resolveItemPDF } =
+      await import("../../src/modules/zotero/item-resolver");
 
     await expect(resolveItemPDF(1)).resolves.toEqual({
       zoteroItemID: 1,
@@ -99,9 +98,8 @@ describe("item-resolver", () => {
       },
     });
 
-    const { resolveItemPDFs } = await import(
-      "../../src/modules/zotero/item-resolver"
-    );
+    const { resolveItemPDFs } =
+      await import("../../src/modules/zotero/item-resolver");
 
     await expect(resolveItemPDFs(1)).resolves.toEqual([
       {
@@ -157,9 +155,8 @@ describe("item-resolver", () => {
       },
     });
 
-    const { resolveItemPDFs } = await import(
-      "../../src/modules/zotero/item-resolver"
-    );
+    const { resolveItemPDFs } =
+      await import("../../src/modules/zotero/item-resolver");
 
     await expect(resolveItemPDFs(1)).resolves.toEqual([
       {
@@ -198,9 +195,8 @@ describe("item-resolver", () => {
       },
     });
 
-    const { resolveItemPDFs } = await import(
-      "../../src/modules/zotero/item-resolver"
-    );
+    const { resolveItemPDFs } =
+      await import("../../src/modules/zotero/item-resolver");
 
     await expect(resolveItemPDFs(20)).resolves.toEqual([
       {
@@ -240,9 +236,8 @@ describe("item-resolver", () => {
       },
     });
 
-    const { resolveItemPDF } = await import(
-      "../../src/modules/zotero/item-resolver"
-    );
+    const { resolveItemPDF } =
+      await import("../../src/modules/zotero/item-resolver");
 
     await expect(resolveItemPDF(20)).resolves.toEqual({
       zoteroItemID: 7,
@@ -297,12 +292,16 @@ describe("item-resolver", () => {
       },
     });
 
-    const { resolveItemPDF, selectPrimaryFullTextAttachment } = await import(
-      "../../src/modules/zotero/item-resolver"
-    );
+    const { resolveItemPDF, selectPrimaryFullTextAttachment } =
+      await import("../../src/modules/zotero/item-resolver");
 
-    const candidates = await (await import("../../src/modules/zotero/item-resolver")).resolveItemPDFs(30);
-    const selected = selectPrimaryFullTextAttachment(candidates, itemMap.get(30));
+    const candidates = await (
+      await import("../../src/modules/zotero/item-resolver")
+    ).resolveItemPDFs(30);
+    const selected = selectPrimaryFullTextAttachment(
+      candidates,
+      itemMap.get(30),
+    );
 
     expect(selected.attachment.attachmentItemID).toBe(302);
     expect(selected.reason).toContain("full text");
@@ -344,12 +343,14 @@ describe("item-resolver", () => {
       },
     });
 
-    const { resolveItemPDF, resolveItemPDFs, selectPrimaryFullTextAttachment } = await import(
-      "../../src/modules/zotero/item-resolver"
-    );
+    const { resolveItemPDF, resolveItemPDFs, selectPrimaryFullTextAttachment } =
+      await import("../../src/modules/zotero/item-resolver");
 
     const candidates = await resolveItemPDFs(40);
-    const selected = selectPrimaryFullTextAttachment(candidates, itemMap.get(40));
+    const selected = selectPrimaryFullTextAttachment(
+      candidates,
+      itemMap.get(40),
+    );
 
     expect(selected.attachment.attachmentItemID).toBe(402);
     expect(selected.reason).toContain("single readable pdf");
@@ -367,9 +368,7 @@ describe("item-resolver", () => {
         {
           getAttachments: () => [501, 502, 503],
           getField: (field: string) =>
-            field === "title"
-              ? "Electrolyte Regulation for Zinc Anodes"
-              : "",
+            field === "title" ? "Electrolyte Regulation for Zinc Anodes" : "",
         },
       ],
       [
@@ -414,25 +413,27 @@ describe("item-resolver", () => {
       return;
     }
 
-    await expect(itemResolver.resolvePrimaryItemPDF(50)).resolves.toMatchObject({
-      attachment: {
-        zoteroItemID: 50,
-        attachmentItemID: 502,
-        pdfPath: "E:/main.pdf",
-        attachmentTitle: "Full Text PDF",
+    await expect(itemResolver.resolvePrimaryItemPDF(50)).resolves.toMatchObject(
+      {
+        attachment: {
+          zoteroItemID: 50,
+          attachmentItemID: 502,
+          pdfPath: "E:/main.pdf",
+          attachmentTitle: "Full Text PDF",
+        },
+        otherAttachmentCount: 2,
+        reason: expect.stringContaining("full text"),
+        ignoredAttachments: [
+          expect.objectContaining({
+            attachmentItemID: 501,
+            attachmentTitle: "Supporting Information",
+          }),
+          expect.objectContaining({
+            attachmentItemID: 503,
+            attachmentTitle: "Snapshot",
+          }),
+        ],
       },
-      otherAttachmentCount: 2,
-      reason: expect.stringContaining("full text"),
-      ignoredAttachments: [
-        expect.objectContaining({
-          attachmentItemID: 501,
-          attachmentTitle: "Supporting Information",
-        }),
-        expect.objectContaining({
-          attachmentItemID: 503,
-          attachmentTitle: "Snapshot",
-        }),
-      ],
-    });
+    );
   });
 });

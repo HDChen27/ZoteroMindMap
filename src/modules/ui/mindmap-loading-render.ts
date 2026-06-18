@@ -19,9 +19,7 @@ function escapeHtml(value: string): string {
     .replaceAll("'", "&#39;");
 }
 
-export function renderMindMapLoadingShell(
-  state: MindMapLoadingState,
-): string {
+export function renderMindMapLoadingShell(state: MindMapLoadingState): string {
   return `
     <style>
       #mindmap-root {

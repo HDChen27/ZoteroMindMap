@@ -46,14 +46,15 @@ function validateMindMapCache(
       },
     };
   }
-  const entry = "tree" in cached
-    ? cached
-    : {
-        sourceHash: cached.source.markdownHash,
-        promptVersion: cached.source.summaryPromptVersion,
-        model: cached.source.summaryModel,
-        tree: cached,
-      };
+  const entry =
+    "tree" in cached
+      ? cached
+      : {
+          sourceHash: cached.source.markdownHash,
+          promptVersion: cached.source.summaryPromptVersion,
+          model: cached.source.summaryModel,
+          tree: cached,
+        };
   if (!entry.tree) {
     return {
       tree: null,

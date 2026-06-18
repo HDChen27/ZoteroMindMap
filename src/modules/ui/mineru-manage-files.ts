@@ -35,7 +35,10 @@ interface ManagerState extends ManagerViewState {
 }
 
 const stateMap = new WeakMap<Window, ManagerState>();
-const menuMap = new WeakMap<Window, ReturnType<typeof createManagerContextMenu>>();
+const menuMap = new WeakMap<
+  Window,
+  ReturnType<typeof createManagerContextMenu>
+>();
 
 function getState(window: Window): ManagerState {
   let state = stateMap.get(window);
@@ -56,7 +59,8 @@ function getState(window: Window): ManagerState {
 }
 
 function formatError(error: unknown) {
-  if (error instanceof Error) return error.message || error.name || "Unknown error";
+  if (error instanceof Error)
+    return error.message || error.name || "Unknown error";
   if (typeof error === "string") return error;
   return error == null ? "Unknown error" : String(error);
 }
@@ -91,15 +95,18 @@ async function refresh(window: Window) {
     await Promise.all(
       chunk.map(async (row) => {
         row.hasCache = await hasParsedDocumentCache({
-            zoteroItemID: row.itemID,
-            attachmentItemID: row.attachmentItemID,
+          zoteroItemID: row.itemID,
+          attachmentItemID: row.attachmentItemID,
         });
       }),
     );
     state.done = Math.min(state.rows.length, i + chunk.length);
     render(window);
     setManagerProgress(window, state.done, state.rows.length);
-    setManagerStatus(window, `正在扫描附件缓存：${state.done}/${state.rows.length}`);
+    setManagerStatus(
+      window,
+      `正在扫描附件缓存：${state.done}/${state.rows.length}`,
+    );
     await Zotero.Promise.delay(0);
   }
 
@@ -176,13 +183,19 @@ async function startAll(window: Window) {
     for (const row of targets) {
       row.status = "running";
       renderManagerList(window, state);
-      setManagerStatus(window, `正在解析：${row.title} · ${row.attachmentTitle}`);
+      setManagerStatus(
+        window,
+        `正在解析：${row.title} · ${row.attachmentTitle}`,
+      );
       try {
         await parseOne(window, row);
         row.hasCache = true;
         row.status = "ready";
         row.errorMessage = undefined;
-        addManagerLog(window, `解析完成：item=${row.itemID} attachment=${row.attachmentItemID}`);
+        addManagerLog(
+          window,
+          `解析完成：item=${row.itemID} attachment=${row.attachmentItemID}`,
+        );
       } catch (error) {
         row.status = "failed";
         row.errorMessage = formatError(error);
@@ -227,7 +240,9 @@ async function parseFromContext(
     return;
   }
 
-  const visibleGroups = groupManagerRows(getVisibleRows(state.rows, state.filters));
+  const visibleGroups = groupManagerRows(
+    getVisibleRows(state.rows, state.filters),
+  );
   const group = visibleGroups.find((candidate) => candidate.itemID === itemID);
   if (!group) {
     setManagerStatus(window, "未找到当前标题对应的附件");
@@ -251,13 +266,19 @@ async function parseFromContext(
     for (const row of target.rows) {
       row.status = "running";
       renderManagerList(window, state);
-      setManagerStatus(window, `正在解析：${row.title} · ${row.attachmentTitle}`);
+      setManagerStatus(
+        window,
+        `正在解析：${row.title} · ${row.attachmentTitle}`,
+      );
       try {
         await parseOne(window, row);
         row.hasCache = true;
         row.status = "ready";
         row.errorMessage = undefined;
-        addManagerLog(window, `解析完成：item=${row.itemID} attachment=${row.attachmentItemID}`);
+        addManagerLog(
+          window,
+          `解析完成：item=${row.itemID} attachment=${row.attachmentItemID}`,
+        );
       } catch (error) {
         row.status = "failed";
         row.errorMessage = formatError(error);
@@ -332,8 +353,7 @@ export async function initMinerUManageFiles(window: Window) {
     clearBtn,
     copyLogBtn,
     clearLogBtn,
-  } =
-    getManagerElements(window);
+  } = getManagerElements(window);
   if (!collections || !list || !startBtn || !repairBtn || !clearBtn) {
     return;
   }
@@ -377,8 +397,12 @@ export async function initMinerUManageFiles(window: Window) {
     event.preventDefault();
 
     const state = getState(window);
-    const visibleGroups = groupManagerRows(getVisibleRows(state.rows, state.filters));
-    const group = visibleGroups.find((candidate) => candidate.itemID === target.itemID);
+    const visibleGroups = groupManagerRows(
+      getVisibleRows(state.rows, state.filters),
+    );
+    const group = visibleGroups.find(
+      (candidate) => candidate.itemID === target.itemID,
+    );
     const parseTarget = group
       ? getGroupParseTarget(group, target.attachmentItemID)
       : null;

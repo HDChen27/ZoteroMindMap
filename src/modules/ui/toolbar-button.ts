@@ -3,8 +3,7 @@ import { openMindMapForItem } from "./commands";
 const TOOLBAR_ID = "zotero-items-toolbar";
 const BUTTON_ID = "zoteromindmap-tb-open";
 const STYLE_ID = "zoteromindmap-toolbar-button-style";
-const ICON_URI =
-  "chrome://zoteromindmap/content/icons/favicon@0.5x.png";
+const ICON_URI = "chrome://zoteromindmap/content/icons/favicon@0.5x.png";
 
 function getSelectedItem(win: Window) {
   return (
@@ -43,10 +42,7 @@ function ensureToolbarButtonStyles(doc: Document) {
   style.id = STYLE_ID;
   style.setAttribute("rel", "stylesheet");
   style.setAttribute("type", "text/css");
-  style.setAttribute(
-    "href",
-    "chrome://zoteromindmap/content/zoteroPane.css",
-  );
+  style.setAttribute("href", "chrome://zoteromindmap/content/zoteroPane.css");
   doc.documentElement?.appendChild(style);
 }
 

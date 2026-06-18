@@ -1,4 +1,12 @@
-import { access, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import {
+  access,
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -63,7 +71,9 @@ describe("cache-admin", () => {
     expect(result.total).toBe(1);
     expect(result.synced).toBe(1);
 
-    const updated = JSON.parse(await readFile(path, "utf8")) as MindMapCacheEntry;
+    const updated = JSON.parse(
+      await readFile(path, "utf8"),
+    ) as MindMapCacheEntry;
     expect(updated.tree?.source.zoteroItemID).toBe(501);
     expect(updated.tree?.source.attachmentItemID).toBe(9001);
   });

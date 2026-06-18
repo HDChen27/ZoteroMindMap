@@ -1,4 +1,11 @@
-import { access, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import {
+  access,
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
@@ -58,18 +65,18 @@ describe("createMindMapCache", () => {
         attachmentItemID: 99,
       },
       {
-      markdownText: "# Title",
-      tree: {
-        version: "1.0",
-        generatedAt: "2026-05-31T00:00:00.000Z",
-        source: { zoteroItemID: 42, attachmentItemID: 99 },
-        root: {
-          id: "paper-root",
-          type: "paper",
-          title: "Title",
-          children: [],
+        markdownText: "# Title",
+        tree: {
+          version: "1.0",
+          generatedAt: "2026-05-31T00:00:00.000Z",
+          source: { zoteroItemID: 42, attachmentItemID: 99 },
+          root: {
+            id: "paper-root",
+            type: "paper",
+            title: "Title",
+            children: [],
+          },
         },
-      },
       },
     );
 
@@ -150,8 +157,6 @@ describe("createMindMapCache", () => {
         },
         baseDir,
       ),
-    ).toBe(
-      "D:\\Zotero\\zoteromindmap\\cache\\42.json",
-    );
+    ).toBe("D:\\Zotero\\zoteromindmap\\cache\\42.json");
   });
 });

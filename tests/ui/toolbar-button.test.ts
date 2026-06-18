@@ -60,7 +60,10 @@ class FakeToolbar {
     return null;
   }
 
-  insertBefore(node: FakeButton, referenceNode: FakeButton | FakeSpacer | null) {
+  insertBefore(
+    node: FakeButton,
+    referenceNode: FakeButton | FakeSpacer | null,
+  ) {
     node.parent = this;
     const index = referenceNode ? this.children.indexOf(referenceNode) : -1;
     if (index < 0) {
@@ -146,9 +149,8 @@ describe("toolbar-button", () => {
       getActiveZoteroPane: vi.fn(),
     });
 
-    const { mountMindMapToolbarButton } = await import(
-      "../../src/modules/ui/toolbar-button"
-    );
+    const { mountMindMapToolbarButton } =
+      await import("../../src/modules/ui/toolbar-button");
     const { toolbar, win } = createWindow(12);
 
     mountMindMapToolbarButton(win);
@@ -167,9 +169,8 @@ describe("toolbar-button", () => {
       getActiveZoteroPane: vi.fn(),
     });
 
-    const { mountMindMapToolbarButton } = await import(
-      "../../src/modules/ui/toolbar-button"
-    );
+    const { mountMindMapToolbarButton } =
+      await import("../../src/modules/ui/toolbar-button");
     const { toolbar, win } = createWindow(27);
 
     mountMindMapToolbarButton(win);

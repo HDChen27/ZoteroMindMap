@@ -33,17 +33,19 @@ function looksLikeChineseText(value?: string) {
   return Boolean(value && /[\u3400-\u9fff]/u.test(value));
 }
 
-export function buildPanelDetail(selectedNode: MindMapNode | null): CanvasDetailData {
+export function buildPanelDetail(
+  selectedNode: MindMapNode | null,
+): CanvasDetailData {
   const detail = selectedNode?.detail;
   const sourceTextOriginal = detail?.sourceTextOriginal || detail?.sourceTextZh;
   const sourceTextCn = detail?.sourceTextCn;
   const hasTranslatedSource = Boolean(
     sourceTextOriginal &&
-      sourceTextCn &&
-      sourceTextOriginal.trim() &&
-      sourceTextCn.trim() &&
-      sourceTextOriginal.trim() !== sourceTextCn.trim() &&
-      !looksLikeChineseText(sourceTextOriginal),
+    sourceTextCn &&
+    sourceTextOriginal.trim() &&
+    sourceTextCn.trim() &&
+    sourceTextOriginal.trim() !== sourceTextCn.trim() &&
+    !looksLikeChineseText(sourceTextOriginal),
   );
   const preferredMode = getDetailSourceLanguageMode();
   return {

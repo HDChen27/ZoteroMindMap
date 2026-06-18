@@ -43,10 +43,7 @@ describe("mindmap-scroll", () => {
       querySelectorAll: () => [nextMain, nextDetail],
     };
 
-    restoreScrollPositions(
-      rerenderedRoot as unknown as HTMLElement,
-      positions,
-    );
+    restoreScrollPositions(rerenderedRoot as unknown as HTMLElement, positions);
 
     expect((positions as any).root.top).toBe(120);
     expect(nextMain.scrollTop).toBe(240);

@@ -57,9 +57,7 @@ export function formatMindMapPipelineError(error: unknown) {
   if (!isMindMapPipelineError(error)) {
     return error instanceof Error ? error.message : "unknown error";
   }
-  return error.detail
-    ? `${error.code}: ${error.detail}`
-    : error.code;
+  return error.detail ? `${error.code}: ${error.detail}` : error.code;
 }
 
 export function getMindMapPipelineUserMessage(error: unknown) {
