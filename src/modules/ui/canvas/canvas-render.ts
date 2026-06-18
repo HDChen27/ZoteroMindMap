@@ -118,6 +118,7 @@ export function renderCanvas(
   selectedNodeId: string,
   minimapMenuOpen = false,
   contextMenu: CanvasContextMenuState = { open: false, x: 0, y: 0 },
+  minimapStyle = "",
 ): string {
   const width = Math.max(layout.bounds.width + 520, 1680);
   const height = Math.max(layout.bounds.height + 420, 1080);
@@ -148,7 +149,7 @@ export function renderCanvas(
           </div>
         </div>
       </div>
-      ${renderCanvasMinimap(layout, viewport, frame, paperDrawerOpen, minimapMenuOpen)}
+      ${renderCanvasMinimap(layout, viewport, frame, paperDrawerOpen, minimapMenuOpen, minimapStyle)}
       ${renderCanvasContextMenu(contextMenu)}
       ${renderCanvasStatusBar("select")}
     </div>

@@ -18,6 +18,7 @@ import {
   renderPaperDrawer,
   renderPaperDrawerTrigger,
 } from "./mindmap-shell-panels";
+import type { CanvasDetailData } from "./canvas/canvas-detail";
 import {
   getCanvasStageSize,
   getCanvasContextMenu,
@@ -153,6 +154,10 @@ export function renderMindMapShell(
   tree: MindMapTree,
   options: {
     debugLogs?: string[];
+    minimapStyle?: string;
+    nodeDetailStyle?: string;
+    panelDetailOverride?: CanvasDetailData;
+    paperDrawerStyle?: string;
     showDebug?: boolean;
   } = {},
 ): string {
@@ -164,13 +169,15 @@ export function renderMindMapShell(
   const minimapMenuOpen = isMinimapMenuOpen();
   const contextMenu = getCanvasContextMenu();
   const stageSize = getCanvasStageSize();
-  const panelDetail = buildPanelDetail(nodeDetailOpen ? selectedNode : null);
+  const panelDetail =
+    options.panelDetailOverride ||
+    buildPanelDetail(nodeDetailOpen ? selectedNode : null);
 
   return `
     ${renderStyles()}
     <div class="zmm-app-shell" data-scroll-id="shell">
       <div class="zmm-canvas-viewport" data-scroll-id="main">
-        ${renderPaperDrawer(tree, paperDrawerOpen)}
+        ${renderPaperDrawer(tree, paperDrawerOpen, options.paperDrawerStyle)}
         ${renderPaperDrawerTrigger(paperDrawerOpen)}
 
         <div id="mindmap-tree">
@@ -182,9 +189,10 @@ export function renderMindMapShell(
             selectedNode?.id ?? "",
             minimapMenuOpen,
             contextMenu,
+            options.minimapStyle,
           )}
         </div>
-        ${renderCanvasDetail(panelDetail)}
+        ${renderCanvasDetail(panelDetail, options.nodeDetailStyle)}
       </div>
       ${options.showDebug ? `<div class="zmm-debug-overlay">${renderDebugLogPanel(options.debugLogs || [])}</div>` : ""}
     </div>

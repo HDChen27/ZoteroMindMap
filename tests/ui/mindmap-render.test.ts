@@ -91,7 +91,6 @@ describe("renderMindMapShell", () => {
     expect(html).toContain("主要结论");
     expect(html).toContain("锌电");
     expect(html).toContain("综述");
-    expect(html).toContain("基本信息");
     expect(html).not.toContain('class="zmm-left-drawer-close"');
     expect(html).not.toContain(">Title<");
     expect(html).not.toContain("Main summary");
@@ -154,7 +153,7 @@ describe("renderMindMapShell", () => {
     expect(html).not.toContain("grid-template-columns: minmax(300px, 360px) minmax(0, 1fr) minmax(300px, 360px)");
   });
 
-  it("shows LLM source label when the tree is model-enhanced", () => {
+  it("does not render the removed source header block in the paper drawer", () => {
     const html = renderMindMapShell({
       version: "1.0",
       generatedAt: "2026-06-04T00:00:00.000Z",
@@ -176,8 +175,9 @@ describe("renderMindMapShell", () => {
       },
     });
 
-    expect(html).toContain("LLM");
-    expect(html).toContain("基本信息");
+    expect(html).not.toContain("LLM");
+    expect(html).not.toContain("基本信息");
+    expect(html).not.toContain("Zotero Item 1");
   });
 
   it("uses a full-screen relative hidden canvas viewport and absolute overlays", () => {
@@ -396,6 +396,60 @@ describe("renderMindMapShell", () => {
     expect(html).toContain("left:420px;top:280px;");
     expect(html).toContain('class="zmm-canvas-context-menu-item" data-action="zoom-in"');
     expect(html).toContain('class="zmm-canvas-context-menu-item" data-action="fit"');
+  });
+
+  it("passes inline motion styles through to the left drawer, right detail panel, and minimap", () => {
+    selectMindMapNode("insight-1");
+    setNodeDetailOpen(true);
+
+    const html = renderMindMapShell(
+      {
+        version: "1.0",
+        generatedAt: "2026-06-04T00:00:00.000Z",
+        source: {
+          zoteroItemID: 1,
+          contentSource: "cached-markdown",
+          paperMeta: {
+            title: "Paper A",
+            authors: ["Author A"],
+          },
+        },
+        root: {
+          id: "paper-root",
+          type: "paper",
+          title: "Paper A",
+          children: [
+            {
+              id: "category-1",
+              type: "section",
+              title: "创新点",
+              children: [
+                {
+                  id: "insight-1",
+                  type: "insight",
+                  title: "Point 1",
+                  children: [],
+                },
+              ],
+            },
+          ],
+          anchor: { zoteroItemID: 1 },
+          meta: { generatedBy: "llm" },
+        },
+      },
+      {
+        paperDrawerStyle: "opacity:0.5;transform:translateX(-172px);pointer-events:none;",
+        nodeDetailStyle: "opacity:0.5;transform:translateX(207px);pointer-events:none;",
+        minimapStyle: "left:206px;transition:none;",
+      },
+    );
+
+    expect(html).toContain('class="zmm-left-paper-drawer"');
+    expect(html).toContain('style="opacity:0.5;transform:translateX(-172px);pointer-events:none;"');
+    expect(html).toContain('class="zmm-node-detail-panel zmm-canvas-detail"');
+    expect(html).toContain('style="opacity:0.5;transform:translateX(207px);pointer-events:none;"');
+    expect(html).toContain('class="zmm-canvas-minimap"');
+    expect(html).toContain('style="left:206px;transition:none;"');
   });
 
   it("renders category points as a single-column title-only list", () => {

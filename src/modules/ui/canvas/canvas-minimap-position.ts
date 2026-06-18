@@ -74,23 +74,36 @@ function getElementTop(
 }
 
 export function syncMinimapLeft(root: HTMLElement | null) {
+  const left = getMinimapLeftForRoot(root, Boolean(
+    root?.querySelector('.zmm-left-paper-drawer[data-open="true"]'),
+  ));
   const minimap = root?.querySelector(".zmm-canvas-minimap") as
     | (HTMLElement & { style: CSSStyleDeclaration })
     | null;
   if (!minimap) {
     return;
   }
+  minimap.style.left = `${left}px`;
+}
+
+export function getMinimapLeftForRoot(
+  root: HTMLElement | null,
+  paperDrawerOpen: boolean,
+) {
+  const minimap = root?.querySelector(".zmm-canvas-minimap") as
+    | (HTMLElement & { style: CSSStyleDeclaration })
+    | null;
+  if (!minimap) {
+    return MINIMAP_DEFAULT_LEFT;
+  }
 
   const stage = root?.querySelector(".zmm-canvas-stage") as HTMLElement | null;
-  const drawer = root?.querySelector(
-    '.zmm-left-paper-drawer[data-open="true"]',
-  ) as HTMLElement | null;
+  const drawer = root?.querySelector(".zmm-left-paper-drawer") as HTMLElement | null;
 
-  const left = getMinimapLeft({
-    paperDrawerOpen: Boolean(drawer),
+  return getMinimapLeft({
+    paperDrawerOpen,
     stageHeight: stage?.clientHeight || getElementHeight(stage),
     drawerTop: getElementTop(drawer, stage),
     drawerHeight: getElementHeight(drawer),
   });
-  minimap.style.left = `${left}px`;
 }

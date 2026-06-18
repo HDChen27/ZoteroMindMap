@@ -150,6 +150,7 @@ export function renderCanvasMinimap(
   frame: CanvasViewportFrame,
   paperDrawerOpen: boolean,
   menuOpen = false,
+  motionStyle = "",
 ): string {
   if (!layout.nodes.length) {
     return "";
@@ -159,7 +160,7 @@ export function renderCanvasMinimap(
   const zoomLabel = `${Math.round(viewport.scale * 100)}%`;
 
   return `
-    <div class="zmm-canvas-minimap" data-paper-drawer-open="${paperDrawerOpen ? "true" : "false"}" data-menu-open="${menuOpen ? "true" : "false"}">
+    <div class="zmm-canvas-minimap" data-paper-drawer-open="${paperDrawerOpen ? "true" : "false"}" data-menu-open="${menuOpen ? "true" : "false"}"${motionStyle ? ` style="${motionStyle}"` : ""}>
       <svg class="zmm-canvas-minimap-map" viewBox="0 0 ${CARD_WIDTH} ${PREVIEW_Y + PREVIEW_HEIGHT}" aria-label="画布缩略图">
         <rect class="zmm-canvas-minimap-bg" x="${model.preview.x}" y="${model.preview.y}" width="${model.preview.width}" height="${model.preview.height}" rx="14"></rect>
         ${layout.edges.map((edge) => renderEdge(edge, layout, model.mapWorldToMinimap)).join("")}
