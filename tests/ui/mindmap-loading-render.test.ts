@@ -29,6 +29,27 @@ describe("renderMindMapLoadingShell", () => {
     expect(html).not.toContain("Open Mind Map");
   });
 
+  it("renders three stable loading dots with dedicated dual-pair breathing animations", () => {
+    const html = renderMindMapLoadingShell({
+      title: "t",
+      stage: "s",
+      message: "m",
+      progress: 0.42,
+      logs: [],
+      showDebug: false,
+    });
+
+    expect(html.match(/class="zmm-loading-dot"/g)).toHaveLength(3);
+    expect(html).toContain("animation-name: zmm-loading-dot-1;");
+    expect(html).toContain("animation-name: zmm-loading-dot-2;");
+    expect(html).toContain("animation-name: zmm-loading-dot-3;");
+    expect(html).toContain("@keyframes zmm-loading-dot-1");
+    expect(html).toContain("@keyframes zmm-loading-dot-2");
+    expect(html).toContain("@keyframes zmm-loading-dot-3");
+    expect(html).not.toContain("animation-delay:");
+    expect(html).not.toContain("transform: scale(");
+  });
+
   it("renders the SVG progress ring without baking the offset into HTML", () => {
     const html = renderMindMapLoadingShell({
       title: "t",

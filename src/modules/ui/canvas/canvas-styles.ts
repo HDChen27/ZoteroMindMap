@@ -191,7 +191,7 @@ export function renderCanvasStyles(): string {
 
     .zmm-canvas-minimap {
       position: absolute;
-      left: 380px;
+      left: 32px;
       bottom: 76px;
       z-index: 6;
       width: 180px;
@@ -202,10 +202,6 @@ export function renderCanvasStyles(): string {
       box-shadow: 0 14px 30px rgba(15, 23, 42, 0.08);
       transition: left 160ms ease;
       overflow: visible;
-    }
-
-    .zmm-canvas-minimap[data-paper-drawer-open="false"] {
-      left: 32px;
     }
 
     .zmm-canvas-minimap-map {
