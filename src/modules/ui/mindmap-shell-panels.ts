@@ -12,13 +12,8 @@ function escapeHtml(value: string) {
     .replaceAll("'", "&#39;");
 }
 
-function renderChip(
-  text: string,
-  tone: "teal" | "green",
-) {
-  const palette = tone === "green"
-    ? { bg: "#ecfdf5", fg: "#047857" }
-    : { bg: "#ecfeff", fg: "#155e75" };
+function renderChip(text: string) {
+  const palette = { bg: "#ecfeff", fg: "#155e75" };
   return `<span style="display:inline-flex;align-items:center;padding:4px 9px;border-radius:999px;background:${palette.bg};color:${palette.fg};font-size:12px;line-height:1.2;">${escapeHtml(text)}</span>`;
 }
 
@@ -32,10 +27,6 @@ function renderMetadataRow(label: string, value?: string) {
       <div style="color:#0f172a;font-weight:600;line-height:1.5;word-break:break-word;">${escapeHtml(value)}</div>
     </div>
   `;
-}
-
-function getSourceLabel() {
-  return "LLM";
 }
 
 function looksLikeChineseText(value?: string) {
@@ -87,26 +78,22 @@ export function renderPaperDrawerTrigger(open: boolean) {
   `;
 }
 
-export function renderPaperDrawer(tree: MindMapTree, open: boolean) {
+export function renderPaperDrawer(
+  tree: MindMapTree,
+  open: boolean,
+  motionStyle = "",
+) {
   const paperMeta = tree.source.paperMeta;
   const keywords = paperMeta?.keywords?.length
     ? paperMeta.keywords
     : tree.root.keywords || [];
   const tags = paperMeta?.tags?.length ? paperMeta.tags : [];
-  const sourceLabel = getSourceLabel();
 
   return `
-    <aside class="zmm-left-paper-drawer" data-open="${open ? "true" : "false"}" aria-hidden="${open ? "false" : "true"}" data-scroll-id="sidebar">
+    <aside class="zmm-left-paper-drawer" data-open="${open ? "true" : "false"}" aria-hidden="${open ? "false" : "true"}" data-scroll-id="sidebar"${motionStyle ? ` style="${motionStyle}"` : ""}>
       <div>
-        <div class="zmm-left-drawer-header">
-          <div style="font-size:12px;font-weight:700;color:#64748b;letter-spacing:0.04em;">基本信息</div>
-        </div>
-        <div class="zmm-block" style="margin-top:10px;font-size:18px;font-weight:800;line-height:1.24;color:#0f172a;">
+        <div class="zmm-block" style="font-size:18px;font-weight:800;line-height:1.24;color:#0f172a;">
           ${escapeHtml(paperMeta?.title || tree.root.title)}
-        </div>
-        <div style="margin-top:6px;display:flex;align-items:center;justify-content:space-between;gap:10px;">
-          <div style="color:#64748b;">Zotero Item ${tree.source.zoteroItemID}</div>
-          ${renderChip(sourceLabel, "green")}
         </div>
       </div>
 
@@ -121,7 +108,7 @@ export function renderPaperDrawer(tree: MindMapTree, open: boolean) {
         tags.length
           ? `<div style="display:flex;flex-wrap:wrap;gap:6px;">${tags
               .slice(0, 8)
-              .map((tag) => renderChip(tag, "teal"))
+              .map((tag) => renderChip(tag))
               .join("")}</div>`
           : ""
       }

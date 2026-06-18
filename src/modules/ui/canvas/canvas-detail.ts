@@ -55,11 +55,14 @@ function getVisibleSourceText(detail: CanvasDetailData) {
   return detail.sourceTextOriginal || detail.sourceTextCn || "";
 }
 
-export function renderCanvasDetail(detail: CanvasDetailData) {
+export function renderCanvasDetail(
+  detail: CanvasDetailData,
+  motionStyle = "",
+) {
   const sourceText = getVisibleSourceText(detail);
 
   return `
-    <aside class="zmm-node-detail-panel zmm-canvas-detail" data-open="${detail.visible ? "true" : "false"}" aria-hidden="${detail.visible ? "false" : "true"}">
+    <aside class="zmm-node-detail-panel zmm-canvas-detail" data-open="${detail.visible ? "true" : "false"}" aria-hidden="${detail.visible ? "false" : "true"}"${motionStyle ? ` style="${motionStyle}"` : ""}>
       <div class="zmm-canvas-detail-title">${escapeHtml(detail.title)}</div>
       <div class="zmm-canvas-detail-block">
         <div class="zmm-canvas-detail-header">

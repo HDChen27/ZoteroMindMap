@@ -1,15 +1,31 @@
-import type { MindMapTree } from "../domain/types";
+import type { MindMapNode, MindMapTree } from "../domain/types";
 import {
   setDetailSourceLanguageMode,
   type DetailSourceLanguageMode,
 } from "../prefs";
 import { panViewportBy, zoomViewportAt } from "./canvas/canvas-controls";
-import { syncMinimapLeft } from "./canvas/canvas-minimap-position";
+import {
+  getMinimapLeftForRoot,
+  syncMinimapLeft,
+} from "./canvas/canvas-minimap-position";
+import {
+  LEFT_DRAWER_WIDTH,
+  OVERLAY_SIDE_MARGIN,
+  RIGHT_DETAIL_WIDTH,
+} from "./canvas/canvas-overlay";
 import {
   progressToDashOffset,
   renderMindMapLoadingShell,
 } from "./mindmap-loading-render";
 import { renderMindMapShell } from "./mindmap-render";
+import {
+  buildHorizontalPanelMotionStyle,
+  getAnimatedNumberValue,
+  isTimedAnimationActive,
+  OVERLAY_ANIMATION_MS,
+  type PanelOpenTransition,
+  type TimedNumberTransition,
+} from "./overlay-animation";
 import {
   captureScrollPositions,
   restoreScrollPositions,
@@ -31,6 +47,7 @@ import {
   getViewportFrame,
   timestamp,
 } from "./mindmap-view-helpers";
+import { buildPanelDetail } from "./mindmap-shell-panels";
 import { openAttachmentOrSelectItem } from "./zotero-open";
 import {
   closeCanvasContextMenu,
@@ -63,12 +80,186 @@ export function createMindMapWindowController(options: {
   let dialog: any;
   let root: HTMLElement | null = null;
   let cancelViewportAnimation: (() => void) | null = null;
+  let cancelOverlayAnimationFrame: (() => void) | null = null;
   let resizeListener: (() => void) | null = null;
+  let paperDrawerTransition: PanelOpenTransition | null = null;
+  let nodeDetailTransition: PanelOpenTransition | null = null;
+  let minimapTransition: TimedNumberTransition | null = null;
+  let lastDetailNode: MindMapNode | null = null;
   // 追踪 loading DOM 是否已挂载，以及上次是否为错误态，用于决定
   // 是全量重写 innerHTML 还是只局部更新进度环（保留元素身份让
   // stroke-dashoffset 的 transition 生效，实现首帧从 0 入场 + 后续平滑递增）。
   let loadingDomReady = false;
   let lastLoadingHadError = false;
+
+  const getFrameWindow = () =>
+    root?.ownerDocument?.defaultView as Window | null;
+
+  const requestFrame = (callback: FrameRequestCallback) => {
+    const frameWindow = getFrameWindow();
+    const run =
+      frameWindow?.requestAnimationFrame?.bind(frameWindow) ||
+      ((cb: FrameRequestCallback) => setTimeout(() => cb(Date.now()), 16));
+    return run(callback) as unknown as number;
+  };
+
+  const cancelFrame = (handle: number) => {
+    const frameWindow = getFrameWindow();
+    const cancel =
+      frameWindow?.cancelAnimationFrame?.bind(frameWindow) ||
+      ((nextHandle: number) => clearTimeout(nextHandle));
+    cancel(handle as unknown as number);
+  };
+
+  const clearFinishedOverlayTransitions = (nowMs: number) => {
+    if (
+      paperDrawerTransition &&
+      !isTimedAnimationActive({
+        nowMs,
+        startedAtMs: paperDrawerTransition.startedAtMs,
+      })
+    ) {
+      paperDrawerTransition = null;
+    }
+    if (
+      nodeDetailTransition &&
+      !isTimedAnimationActive({
+        nowMs,
+        startedAtMs: nodeDetailTransition.startedAtMs,
+      })
+    ) {
+      nodeDetailTransition = null;
+      if (!isNodeDetailOpen()) {
+        lastDetailNode = null;
+      }
+    }
+    if (
+      minimapTransition &&
+      !isTimedAnimationActive({
+        nowMs,
+        startedAtMs: minimapTransition.startedAtMs,
+      })
+    ) {
+      minimapTransition = null;
+    }
+  };
+
+  const hasActiveOverlayTransitions = (nowMs: number) =>
+    Boolean(
+      (paperDrawerTransition &&
+        isTimedAnimationActive({
+          nowMs,
+          startedAtMs: paperDrawerTransition.startedAtMs,
+        })) ||
+        (nodeDetailTransition &&
+          isTimedAnimationActive({
+            nowMs,
+            startedAtMs: nodeDetailTransition.startedAtMs,
+          })) ||
+        (minimapTransition &&
+          isTimedAnimationActive({
+            nowMs,
+            startedAtMs: minimapTransition.startedAtMs,
+          })),
+    );
+
+  const scheduleOverlayAnimationFrame = () => {
+    if (!root || cancelOverlayAnimationFrame) {
+      return;
+    }
+    if (!hasActiveOverlayTransitions(Date.now())) {
+      return;
+    }
+
+    const handle = requestFrame(() => {
+      cancelOverlayAnimationFrame = null;
+      if (hasActiveOverlayTransitions(Date.now())) {
+        render();
+      }
+    });
+    cancelOverlayAnimationFrame = () => {
+      cancelFrame(handle);
+      cancelOverlayAnimationFrame = null;
+    };
+  };
+
+  const startPaperDrawerTransition = (fromOpen: boolean, toOpen: boolean) => {
+    if (fromOpen === toOpen) {
+      paperDrawerTransition = null;
+      return;
+    }
+    paperDrawerTransition = {
+      fromOpen,
+      toOpen,
+      startedAtMs: Date.now(),
+    };
+  };
+
+  const startNodeDetailTransition = (fromOpen: boolean, toOpen: boolean) => {
+    if (fromOpen === toOpen) {
+      nodeDetailTransition = null;
+      return;
+    }
+    nodeDetailTransition = {
+      fromOpen,
+      toOpen,
+      startedAtMs: Date.now(),
+    };
+  };
+
+  const startMinimapTransition = (fromValue: number, toValue: number) => {
+    if (fromValue === toValue) {
+      minimapTransition = null;
+      return;
+    }
+    minimapTransition = {
+      fromValue,
+      toValue,
+      startedAtMs: Date.now(),
+    };
+  };
+
+  const prepareMinimapTransitionForDrawer = (fromOpen: boolean, toOpen: boolean) => {
+    startMinimapTransition(
+      getMinimapLeftForRoot(root, fromOpen),
+      getMinimapLeftForRoot(root, toOpen),
+    );
+  };
+
+  const getTreeRenderOptions = () => {
+    const nowMs = Date.now();
+    clearFinishedOverlayTransitions(nowMs);
+
+    return {
+      minimapStyle: minimapTransition
+        ? `left:${getAnimatedNumberValue({
+            fallbackValue: getMinimapLeftForRoot(root, isPaperDrawerOpen()),
+            nowMs,
+            transition: minimapTransition,
+          })}px;transition:none;`
+        : "",
+      nodeDetailStyle: nodeDetailTransition
+        ? buildHorizontalPanelMotionStyle({
+            side: "right",
+            hiddenOffsetPx: RIGHT_DETAIL_WIDTH + OVERLAY_SIDE_MARGIN,
+            nowMs,
+            transition: nodeDetailTransition,
+          })
+        : "",
+      panelDetailOverride:
+        nodeDetailTransition && !isNodeDetailOpen() && lastDetailNode
+          ? buildPanelDetail(lastDetailNode)
+          : undefined,
+      paperDrawerStyle: paperDrawerTransition
+        ? buildHorizontalPanelMotionStyle({
+            side: "left",
+            hiddenOffsetPx: LEFT_DRAWER_WIDTH + OVERLAY_SIDE_MARGIN,
+            nowMs,
+            transition: paperDrawerTransition,
+          })
+        : "",
+    };
+  };
 
   const applyLoadingProgress = (animateFromZero: boolean) => {
     if (!root) return;
@@ -101,12 +292,20 @@ export function createMindMapWindowController(options: {
       loadingDomReady = false;
       lastLoadingHadError = false;
       const scrollPositions = captureScrollPositions(root);
+      const treeRenderOptions = getTreeRenderOptions();
       root.innerHTML = renderMindMapShell(state.tree, {
         debugLogs: state.loading.logs,
+        minimapStyle: treeRenderOptions.minimapStyle,
+        nodeDetailStyle: treeRenderOptions.nodeDetailStyle,
+        panelDetailOverride: treeRenderOptions.panelDetailOverride,
+        paperDrawerStyle: treeRenderOptions.paperDrawerStyle,
         showDebug: state.loading.showDebug,
       });
       restoreScrollPositions(root, scrollPositions);
-      syncMinimapLeft(root);
+      if (!minimapTransition) {
+        syncMinimapLeft(root);
+      }
+      scheduleOverlayAnimationFrame();
       return;
     }
     const hasError = Boolean(state.loading.errorMessage);
@@ -172,6 +371,10 @@ export function createMindMapWindowController(options: {
       setPaperDrawerOpen(true);
       setNodeDetailOpen(false);
       setDetailPanDeltaX(null);
+      paperDrawerTransition = null;
+      nodeDetailTransition = null;
+      minimapTransition = null;
+      lastDetailNode = null;
       setMinimapMenuOpen(false);
       closeCanvasContextMenu();
       setMindMapToolMode("select");
@@ -201,6 +404,10 @@ export function createMindMapWindowController(options: {
 
   const closeNodeDetail = () => {
     if (!state.tree) return;
+    if (!lastDetailNode) {
+      lastDetailNode = getSelectedMindMapNode();
+    }
+    startNodeDetailTransition(true, false);
     setNodeDetailOpen(false);
     setMinimapMenuOpen(false);
     closeCanvasContextMenu();
@@ -231,6 +438,8 @@ export function createMindMapWindowController(options: {
     setNodeDetailOpen(nextNodeDetailOpen);
     if (detailStateChanged) {
       if (nextNodeDetailOpen) {
+        lastDetailNode = node;
+        startNodeDetailTransition(false, true);
         // 打开：保持当前比例，仅向左平移避让；记录实际位移供关闭时回退。
         const fromViewport = viewState.viewport;
         const target = getRightDetailSafeViewport(root, state.tree);
@@ -253,6 +462,9 @@ export function createMindMapWindowController(options: {
 
   const setPaperDrawerVisibility = (open: boolean) => {
     if (!state.tree) return;
+    const currentOpen = isPaperDrawerOpen();
+    startPaperDrawerTransition(currentOpen, open);
+    prepareMinimapTransitionForDrawer(currentOpen, open);
     setPaperDrawerOpen(open);
     setMinimapMenuOpen(false);
     closeCanvasContextMenu();
@@ -351,6 +563,9 @@ export function createMindMapWindowController(options: {
         const drawerOpen = isPaperDrawerOpen();
         if (detailOpen && drawerOpen) {
           // 左右卡片同时开时，一次性全部收起，并 fit 到双卡关闭后的完整可视区。
+          startNodeDetailTransition(true, false);
+          prepareMinimapTransitionForDrawer(true, false);
+          startPaperDrawerTransition(true, false);
           setNodeDetailOpen(false);
           setDetailPanDeltaX(null);
           setPaperDrawerOpen(false);
@@ -365,6 +580,8 @@ export function createMindMapWindowController(options: {
         }
         if (drawerOpen) {
           // 仅左卡开：重新 fit 到关闭后的完整可视区（与工具栏按钮关闭行为一致）。
+          startPaperDrawerTransition(true, false);
+          prepareMinimapTransitionForDrawer(true, false);
           setPaperDrawerOpen(false);
           animateViewport(getFittedTreeViewport(root, state.tree));
           render();
@@ -453,6 +670,10 @@ export function createMindMapWindowController(options: {
       root = dialog.window?.document.getElementById("mindmap-root") || null;
       bindRootEvents();
       resizeListener = () => {
+        prepareMinimapTransitionForDrawer(
+          isPaperDrawerOpen(),
+          isPaperDrawerOpen(),
+        );
         render();
       };
       dialog.window?.addEventListener?.("resize", resizeListener);
@@ -465,6 +686,7 @@ export function createMindMapWindowController(options: {
     },
     unloadCallback: () => {
       cancelViewportAnimation?.();
+      cancelOverlayAnimationFrame?.();
       if (resizeListener) {
         dialog.window?.removeEventListener?.("resize", resizeListener);
         resizeListener = null;

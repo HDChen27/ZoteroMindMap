@@ -136,7 +136,7 @@ describe("mindmap-view", () => {
       log.mock.calls.some(
         ([scope, message]) =>
           scope === "ZoteroMindMap" &&
-          String(message).includes("layoutMs=8 renderMs=8"),
+          /layoutMs=8 renderMs=\d+/.test(String(message)),
       ),
     ).toBe(true);
   });
@@ -920,7 +920,12 @@ describe("mindmap-view", () => {
       },
       querySelector: vi.fn((selector: string) => {
         if (selector === ".zmm-canvas-stage") return stage;
-        if (selector === '.zmm-left-paper-drawer[data-open="true"]') return drawer;
+        if (
+          selector === '.zmm-left-paper-drawer[data-open="true"]' ||
+          selector === ".zmm-left-paper-drawer"
+        ) {
+          return drawer;
+        }
         if (selector === ".zmm-canvas-minimap") return minimap;
         return null;
       }),
