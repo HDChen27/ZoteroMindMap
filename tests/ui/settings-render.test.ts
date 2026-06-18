@@ -44,10 +44,10 @@ describe("renderSettingsPage", () => {
     expect(html).toContain("API URL");
     expect(html).toContain("API 密钥");
     expect(html).toContain("模型名称");
-    expect(html).toContain("生成语言");
     expect(html).toContain('id="zmm-summary-api-url-mount"');
     expect(html).toContain('id="zmm-summary-api-key-mount"');
-    expect(html).toContain('id="zmm-summary-language-mount"');
+    expect(html).not.toContain("生成语言");
+    expect(html).not.toContain('id="zmm-summary-language-mount"');
     expect(html).toContain('id="zmm-summary-test-button-mount"');
     expect(html).toContain('id="zmm-summary-test-status-mount"');
     expect(html).not.toContain('id="zmm-summary-llm-mount"');

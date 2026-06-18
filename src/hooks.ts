@@ -1,6 +1,10 @@
 import { registerMindMapContextMenu } from "./modules/ui/context-menu";
 import { getMinerUAPIKey } from "./modules/prefs";
 import { initSettingsPage } from "./modules/ui/settings-page";
+import {
+  mountMindMapToolbarButton,
+  unmountMindMapToolbarButton,
+} from "./modules/ui/toolbar-button";
 import { initLocale } from "./utils/locale";
 
 let initialized = false;
@@ -74,6 +78,10 @@ async function onStartup() {
   await Zotero.unlockPromise;
 
   ensureUIRegistered();
+  const win = Zotero.getMainWindow();
+  if (win) {
+    mountMindMapToolbarButton(win);
+  }
 
   initialized = true;
   addon.data.initialized = true;
@@ -81,17 +89,21 @@ async function onStartup() {
 }
 
 async function onMainWindowLoad(win: Window): Promise<void> {
-  void win;
   setStartupMarker("mainWindowLoad", new Date().toISOString());
   ensureUIRegistered();
+  mountMindMapToolbarButton(win);
 }
 
 async function onMainWindowUnload(win: Window): Promise<void> {
-  void win;
+  unmountMindMapToolbarButton(win);
   return;
 }
 
 function onShutdown(): void {
+  const win = Zotero.getMainWindow();
+  if (win) {
+    unmountMindMapToolbarButton(win);
+  }
   addon.data.alive = false;
   initialized = false;
   registrations.locale = false;
