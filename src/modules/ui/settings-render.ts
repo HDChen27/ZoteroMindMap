@@ -52,10 +52,6 @@ export function renderSettingsPage(_state: SettingsPageState) {
               "模型名称",
               '<html:span class="zmm-control-mount" id="zmm-summary-model-mount"></html:span>',
             )}
-            ${renderField(
-              "生成语言",
-              '<html:span class="zmm-control-mount" id="zmm-summary-language-mount"></html:span>',
-            )}
 
             <html:div class="zmm-settings-actions">
               <html:span id="zmm-summary-test-button-mount"></html:span>

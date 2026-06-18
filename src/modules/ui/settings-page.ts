@@ -74,9 +74,6 @@ async function bindSummaryEvents(window: Window) {
   const model = doc.getElementById(
     "zmm-summary-model",
   ) as HTMLInputElement | null;
-  const language = doc.getElementById(
-    "zmm-summary-language",
-  ) as HTMLSelectElement | null;
   const testButton = doc.getElementById("zmm-summary-test");
   const temperature = doc.getElementById(
     "zmm-summary-temperature",
@@ -102,9 +99,6 @@ async function bindSummaryEvents(window: Window) {
   });
   model?.addEventListener("change", () => {
     setSummaryStringPref("summaryModel", model.value.trim());
-  });
-  language?.addEventListener("change", () => {
-    setSummaryStringPref("summaryLanguage", language.value);
   });
   temperature?.addEventListener("change", () => {
     setSummaryStringPref("summaryTemperature", temperature.value.trim());

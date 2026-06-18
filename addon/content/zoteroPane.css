@@ -1,3 +1,12 @@
 .makeItRed {
   background-color: tomato;
 }
+
+#zoteromindmap-tb-open {
+  padding-inline: 2px;
+}
+
+#zoteromindmap-tb-open > .toolbarbutton-icon {
+  width: 22px;
+  height: 22px;
+}

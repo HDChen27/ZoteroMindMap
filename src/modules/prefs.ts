@@ -10,7 +10,6 @@ export const PREFS = {
   summaryAPIKey: `${PREFS_PREFIX}.summary.apiKey`,
   summaryAPIUrl: `${PREFS_PREFIX}.summary.baseUrl`,
   summaryModel: `${PREFS_PREFIX}.summary.model`,
-  summaryLanguage: `${PREFS_PREFIX}.summary.language`,
   summaryTemperature: `${PREFS_PREFIX}.summary.temperature`,
   summaryMaxOutputTokens: `${PREFS_PREFIX}.summary.maxOutputTokens`,
   summaryMaxInputChars: `${PREFS_PREFIX}.summary.maxInputChars`,
@@ -39,7 +38,7 @@ const SUMMARY_DEFAULTS = {
   apiKey: "",
   apiUrl: "https://api.deepseek.com",
   model: "",
-  language: "zh-CN",
+  language: "zh-CN" as SummaryLanguage,
   temperature: "0.2",
   maxOutputTokens: "8192",
   maxInputChars: "12000",
@@ -101,10 +100,7 @@ export function getSummaryPrefs(): SummaryPrefsState {
     apiKey: getStringPref(PREFS.summaryAPIKey, SUMMARY_DEFAULTS.apiKey),
     apiUrl: getStringPref(PREFS.summaryAPIUrl, SUMMARY_DEFAULTS.apiUrl),
     model: getStringPref(PREFS.summaryModel, SUMMARY_DEFAULTS.model),
-    language: getStringPref(
-      PREFS.summaryLanguage,
-      SUMMARY_DEFAULTS.language,
-    ) as SummaryLanguage,
+    language: SUMMARY_DEFAULTS.language,
     temperature: getStringPref(
       PREFS.summaryTemperature,
       SUMMARY_DEFAULTS.temperature,
@@ -133,7 +129,6 @@ export function setSummaryStringPref(
     | "summaryAPIKey"
     | "summaryAPIUrl"
     | "summaryModel"
-    | "summaryLanguage"
     | "summaryTemperature"
     | "summaryMaxOutputTokens"
     | "summaryMaxInputChars"
