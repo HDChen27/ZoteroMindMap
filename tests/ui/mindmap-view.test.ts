@@ -658,4 +658,351 @@ describe("mindmap-view", () => {
     // 进度环 offset 已更新为 0.72 对应值（与 0.3 时不同）。
     expect(ringStyle.strokeDashoffset).not.toBe(offsetAfterFirst);
   });
+
+  it("closes the blank-canvas context menu on blank click even when no side panels are open", async () => {
+    const eventHandlers: Record<string, (event: any) => void> = {};
+    let innerHtmlValue = "";
+    const root = {
+      get innerHTML() {
+        return innerHtmlValue;
+      },
+      set innerHTML(value: string) {
+        innerHtmlValue = value;
+      },
+      dataset: {},
+      ownerDocument: {
+        defaultView: {
+          requestAnimationFrame: vi.fn((cb: FrameRequestCallback) => {
+            cb(performance.now());
+            return 0;
+          }),
+          cancelAnimationFrame: vi.fn(),
+        },
+      },
+      querySelector: vi.fn().mockReturnValue(null),
+      querySelectorAll: vi.fn().mockReturnValue([]),
+      addEventListener: vi.fn((name: string, handler: (event: any) => void) => {
+        eventHandlers[name] = handler;
+      }),
+      removeEventListener: vi.fn(),
+    };
+
+    class FakeDialog {
+      window = {
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        document: {
+          getElementById: () => root,
+        },
+      };
+
+      private dialogData: Record<string, () => void> = {};
+
+      addCell() {
+        return this;
+      }
+
+      setDialogData(data: Record<string, () => void>) {
+        this.dialogData = data;
+        return this;
+      }
+
+      open() {
+        this.dialogData.loadCallback?.();
+      }
+    }
+
+    vi.stubGlobal("ztoolkit", {
+      Dialog: FakeDialog,
+      log: vi.fn(),
+    });
+
+    const { createMindMapWindowController } =
+      await import("../../src/modules/ui/mindmap-view");
+    const {
+      getCanvasContextMenu,
+      setCanvasContextMenu,
+      setNodeDetailOpen,
+      setPaperDrawerOpen,
+    } = await import("../../src/modules/ui/view-state");
+
+    const controller = createMindMapWindowController({
+      title: "Paper A",
+      showDebug: false,
+    });
+    controller.showTree({
+      version: "1.0",
+      generatedAt: "2026-06-13T00:00:00.000Z",
+      source: {
+        zoteroItemID: 1,
+        contentSource: "cached-markdown",
+        paperMeta: {
+          title: "Paper A",
+          authors: [],
+          keywords: [],
+          tags: [],
+        },
+      },
+      root: {
+        id: "paper-root",
+        type: "paper",
+        title: "Paper A",
+        children: [],
+        meta: {
+          generatedBy: "llm",
+        },
+      },
+    });
+
+    setPaperDrawerOpen(false);
+    setNodeDetailOpen(false);
+    setCanvasContextMenu({ open: true, x: 300, y: 240 });
+    controller.log("rerender context menu");
+    expect(innerHtmlValue).toContain('class="zmm-canvas-context-menu"');
+    expect(innerHtmlValue).toContain('data-open="true"');
+
+    eventHandlers.click?.({
+      target: {
+        getAttribute: () => null,
+        parentElement: root,
+        closest: (selector: string) =>
+          selector === ".zmm-canvas-shell" ? {} : null,
+      },
+      preventDefault: vi.fn(),
+    });
+
+    expect(getCanvasContextMenu().open).toBe(false);
+    expect(innerHtmlValue).toContain('class="zmm-canvas-context-menu"');
+    expect(innerHtmlValue).toContain('data-open="false"');
+  });
+
+  it("closes the minimap menu on blank click even when no side panels are open", async () => {
+    const eventHandlers: Record<string, (event: any) => void> = {};
+    let innerHtmlValue = "";
+    const root = {
+      get innerHTML() {
+        return innerHtmlValue;
+      },
+      set innerHTML(value: string) {
+        innerHtmlValue = value;
+      },
+      dataset: {},
+      ownerDocument: {
+        defaultView: {
+          requestAnimationFrame: vi.fn((cb: FrameRequestCallback) => {
+            cb(performance.now());
+            return 0;
+          }),
+          cancelAnimationFrame: vi.fn(),
+        },
+      },
+      querySelector: vi.fn().mockReturnValue(null),
+      querySelectorAll: vi.fn().mockReturnValue([]),
+      addEventListener: vi.fn((name: string, handler: (event: any) => void) => {
+        eventHandlers[name] = handler;
+      }),
+      removeEventListener: vi.fn(),
+    };
+
+    class FakeDialog {
+      window = {
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        document: {
+          getElementById: () => root,
+        },
+      };
+
+      private dialogData: Record<string, () => void> = {};
+
+      addCell() {
+        return this;
+      }
+
+      setDialogData(data: Record<string, () => void>) {
+        this.dialogData = data;
+        return this;
+      }
+
+      open() {
+        this.dialogData.loadCallback?.();
+      }
+    }
+
+    vi.stubGlobal("ztoolkit", {
+      Dialog: FakeDialog,
+      log: vi.fn(),
+    });
+
+    const { createMindMapWindowController } =
+      await import("../../src/modules/ui/mindmap-view");
+    const {
+      isMinimapMenuOpen,
+      setMinimapMenuOpen,
+      setNodeDetailOpen,
+      setPaperDrawerOpen,
+    } = await import("../../src/modules/ui/view-state");
+
+    const controller = createMindMapWindowController({
+      title: "Paper A",
+      showDebug: false,
+    });
+    controller.showTree({
+      version: "1.0",
+      generatedAt: "2026-06-13T00:00:00.000Z",
+      source: {
+        zoteroItemID: 1,
+        contentSource: "cached-markdown",
+        paperMeta: {
+          title: "Paper A",
+          authors: [],
+          keywords: [],
+          tags: [],
+        },
+      },
+      root: {
+        id: "paper-root",
+        type: "paper",
+        title: "Paper A",
+        children: [],
+        meta: {
+          generatedBy: "llm",
+        },
+      },
+    });
+
+    setPaperDrawerOpen(false);
+    setNodeDetailOpen(false);
+    setMinimapMenuOpen(true);
+    controller.log("rerender minimap menu");
+    expect(innerHtmlValue).toContain('class="zmm-canvas-minimap-menu"');
+    expect(innerHtmlValue).toContain('data-open="true"');
+
+    eventHandlers.click?.({
+      target: {
+        getAttribute: () => null,
+        parentElement: root,
+        closest: (selector: string) =>
+          selector === ".zmm-canvas-shell" ? {} : null,
+      },
+      preventDefault: vi.fn(),
+    });
+
+    expect(isMinimapMenuOpen()).toBe(false);
+    expect(innerHtmlValue).toContain('class="zmm-canvas-minimap-menu" data-open="false"');
+  });
+
+  it("recomputes the minimap left offset from drawer overlap on resize", async () => {
+    const eventHandlers: Record<string, (event: any) => void> = {};
+    let resizeHandler: (() => void) | null = null;
+    const stage = {
+      clientHeight: 820,
+      getBoundingClientRect: vi.fn(() => ({ top: 0 })),
+    };
+    const drawer = {
+      offsetTop: 104,
+      offsetHeight: 620,
+      getBoundingClientRect: vi.fn(() => ({ top: 104, height: 620 })),
+    };
+    const minimapStyle = { left: "" };
+    const minimap = { style: minimapStyle };
+    const root = {
+      innerHTML: "",
+      dataset: {},
+      ownerDocument: {
+        defaultView: {
+          requestAnimationFrame: vi.fn((cb: FrameRequestCallback) => {
+            cb(performance.now());
+            return 0;
+          }),
+          cancelAnimationFrame: vi.fn(),
+        },
+      },
+      querySelector: vi.fn((selector: string) => {
+        if (selector === ".zmm-canvas-stage") return stage;
+        if (selector === '.zmm-left-paper-drawer[data-open="true"]') return drawer;
+        if (selector === ".zmm-canvas-minimap") return minimap;
+        return null;
+      }),
+      querySelectorAll: vi.fn().mockReturnValue([]),
+      addEventListener: vi.fn((name: string, handler: (event: any) => void) => {
+        eventHandlers[name] = handler;
+      }),
+      removeEventListener: vi.fn(),
+    };
+
+    class FakeDialog {
+      window = {
+        addEventListener: vi.fn((name: string, handler: () => void) => {
+          if (name === "resize") {
+            resizeHandler = handler;
+          }
+        }),
+        removeEventListener: vi.fn(),
+        document: {
+          getElementById: () => root,
+        },
+      };
+
+      private dialogData: Record<string, () => void> = {};
+
+      addCell() {
+        return this;
+      }
+
+      setDialogData(data: Record<string, () => void>) {
+        this.dialogData = data;
+        return this;
+      }
+
+      open() {
+        this.dialogData.loadCallback?.();
+      }
+    }
+
+    vi.stubGlobal("ztoolkit", {
+      Dialog: FakeDialog,
+      log: vi.fn(),
+    });
+
+    const { createMindMapWindowController } =
+      await import("../../src/modules/ui/mindmap-view");
+
+    const controller = createMindMapWindowController({
+      title: "Paper A",
+      showDebug: false,
+    });
+    controller.showTree({
+      version: "1.0",
+      generatedAt: "2026-06-13T00:00:00.000Z",
+      source: {
+        zoteroItemID: 1,
+        contentSource: "cached-markdown",
+        paperMeta: {
+          title: "Paper A",
+          authors: [],
+          keywords: [],
+          tags: [],
+        },
+      },
+      root: {
+        id: "paper-root",
+        type: "paper",
+        title: "Paper A",
+        children: [],
+        meta: {
+          generatedBy: "llm",
+        },
+      },
+    });
+
+    expect(minimapStyle.left).toBe("380px");
+
+    stage.clientHeight = 1200;
+    drawer.offsetHeight = 420;
+    drawer.getBoundingClientRect = vi.fn(() => ({ top: 104, height: 420 }));
+    resizeHandler?.();
+
+    expect(minimapStyle.left).toBe("32px");
+  });
 });

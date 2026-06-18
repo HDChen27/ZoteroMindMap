@@ -4,6 +4,7 @@ import {
   type DetailSourceLanguageMode,
 } from "../prefs";
 import { panViewportBy, zoomViewportAt } from "./canvas/canvas-controls";
+import { syncMinimapLeft } from "./canvas/canvas-minimap-position";
 import {
   progressToDashOffset,
   renderMindMapLoadingShell,
@@ -62,6 +63,7 @@ export function createMindMapWindowController(options: {
   let dialog: any;
   let root: HTMLElement | null = null;
   let cancelViewportAnimation: (() => void) | null = null;
+  let resizeListener: (() => void) | null = null;
   // 追踪 loading DOM 是否已挂载，以及上次是否为错误态，用于决定
   // 是全量重写 innerHTML 还是只局部更新进度环（保留元素身份让
   // stroke-dashoffset 的 transition 生效，实现首帧从 0 入场 + 后续平滑递增）。
@@ -104,6 +106,7 @@ export function createMindMapWindowController(options: {
         showDebug: state.loading.showDebug,
       });
       restoreScrollPositions(root, scrollPositions);
+      syncMinimapLeft(root);
       return;
     }
     const hasError = Boolean(state.loading.errorMessage);
@@ -365,7 +368,9 @@ export function createMindMapWindowController(options: {
           setPaperDrawerOpen(false);
           animateViewport(getFittedTreeViewport(root, state.tree));
           render();
+          return;
         }
+        render();
       },
       onBlankCanvasContextMenu: (x, y) => {
         if (state.mode !== "tree" || !state.tree) {
@@ -447,6 +452,10 @@ export function createMindMapWindowController(options: {
     loadCallback: () => {
       root = dialog.window?.document.getElementById("mindmap-root") || null;
       bindRootEvents();
+      resizeListener = () => {
+        render();
+      };
+      dialog.window?.addEventListener?.("resize", resizeListener);
       if (state.mode === "tree" && state.tree) {
         setViewportForTree(state.tree);
       }
@@ -456,6 +465,10 @@ export function createMindMapWindowController(options: {
     },
     unloadCallback: () => {
       cancelViewportAnimation?.();
+      if (resizeListener) {
+        dialog.window?.removeEventListener?.("resize", resizeListener);
+        resizeListener = null;
+      }
       ztoolkit.log("Mind map view closed");
     },
   };

@@ -93,20 +93,22 @@ export function renderMindMapLoadingShell(
         height: 12px;
         border-radius: 999px;
         background: #202124;
-        opacity: 0.18;
-        animation: zmm-loading-dot 1.2s ease-in-out infinite;
+        opacity: 0.22;
+        animation-duration: 1.2s;
+        animation-timing-function: ease-in-out;
+        animation-iteration-count: infinite;
       }
 
       .zmm-loading-dot:nth-child(1) {
-        animation-delay: 0ms;
+        animation-name: zmm-loading-dot-1;
       }
 
       .zmm-loading-dot:nth-child(2) {
-        animation-delay: 200ms;
+        animation-name: zmm-loading-dot-2;
       }
 
       .zmm-loading-dot:nth-child(3) {
-        animation-delay: 400ms;
+        animation-name: zmm-loading-dot-3;
       }
 
       .zmm-loading-error {
@@ -120,18 +122,39 @@ export function renderMindMapLoadingShell(
         word-break: break-word;
       }
 
-      @keyframes zmm-loading-dot {
-        0%, 100% {
-          opacity: 0.18;
-          transform: scale(1);
+      @keyframes zmm-loading-dot-1 {
+        0%, 20%, 86.67%, 100% {
+          opacity: 0.92;
         }
-        40% {
-          opacity: 1;
-          transform: scale(1.15);
+        33.33%, 53.33% {
+          opacity: 0.22;
         }
-        60% {
-          opacity: 0.18;
-          transform: scale(1);
+        66.67% {
+          opacity: 0.92;
+        }
+      }
+
+      @keyframes zmm-loading-dot-2 {
+        0%, 53.33% {
+          opacity: 0.92;
+        }
+        66.67%, 86.67% {
+          opacity: 0.22;
+        }
+        100% {
+          opacity: 0.92;
+        }
+      }
+
+      @keyframes zmm-loading-dot-3 {
+        0%, 20% {
+          opacity: 0.22;
+        }
+        33.33%, 86.67% {
+          opacity: 0.92;
+        }
+        100% {
+          opacity: 0.22;
         }
       }
     </style>
