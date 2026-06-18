@@ -9,7 +9,8 @@ import {
 } from "../../src/modules/ui/mineru-manager-model";
 
 function makeRow(
-  overrides: Partial<ManagerRow> & Pick<ManagerRow, "itemID" | "attachmentItemID">,
+  overrides: Partial<ManagerRow> &
+    Pick<ManagerRow, "itemID" | "attachmentItemID">,
 ): ManagerRow {
   return {
     itemID: overrides.itemID,
@@ -51,7 +52,9 @@ describe("mineru-manager-model", () => {
     expect(getVisibleRows(rows, { collectionID: 100 }).length).toBe(2);
     expect(getVisibleRows(rows, { collectionID: 110 }).length).toBe(1);
     expect(getVisibleRows(rows, { tag: "锌电" }).length).toBe(1);
-    expect(getVisibleRows(rows, { collectionID: 120, tag: "综述" }).length).toBe(1);
+    expect(
+      getVisibleRows(rows, { collectionID: 120, tag: "综述" }).length,
+    ).toBe(1);
   });
 
   it("builds collection counts and tag counts from attachment rows", () => {

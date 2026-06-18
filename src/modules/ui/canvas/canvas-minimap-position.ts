@@ -74,9 +74,10 @@ function getElementTop(
 }
 
 export function syncMinimapLeft(root: HTMLElement | null) {
-  const left = getMinimapLeftForRoot(root, Boolean(
-    root?.querySelector('.zmm-left-paper-drawer[data-open="true"]'),
-  ));
+  const left = getMinimapLeftForRoot(
+    root,
+    Boolean(root?.querySelector('.zmm-left-paper-drawer[data-open="true"]')),
+  );
   const minimap = root?.querySelector(".zmm-canvas-minimap") as
     | (HTMLElement & { style: CSSStyleDeclaration })
     | null;
@@ -98,7 +99,9 @@ export function getMinimapLeftForRoot(
   }
 
   const stage = root?.querySelector(".zmm-canvas-stage") as HTMLElement | null;
-  const drawer = root?.querySelector(".zmm-left-paper-drawer") as HTMLElement | null;
+  const drawer = root?.querySelector(
+    ".zmm-left-paper-drawer",
+  ) as HTMLElement | null;
 
   return getMinimapLeft({
     paperDrawerOpen,

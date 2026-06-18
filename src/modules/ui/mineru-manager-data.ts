@@ -1,7 +1,4 @@
-import type {
-  CollectionPathNode,
-  ManagerRow,
-} from "./mineru-manager-model";
+import type { CollectionPathNode, ManagerRow } from "./mineru-manager-model";
 import {
   getAttachmentFilePath,
   isPdfAttachmentLike,
@@ -82,7 +79,10 @@ function getPDFChildren(item: Zotero.Item) {
     );
 }
 
-function getCandidateTags(parentItem: Zotero.Item | null, attachment: Zotero.Item) {
+function getCandidateTags(
+  parentItem: Zotero.Item | null,
+  attachment: Zotero.Item,
+) {
   const parentTags = parentItem ? getTags(parentItem) : [];
   return parentTags.length ? parentTags : getTags(attachment);
 }

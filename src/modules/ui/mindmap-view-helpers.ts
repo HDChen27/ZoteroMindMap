@@ -40,7 +40,10 @@ export function fitTreeViewport(root: HTMLElement | null, tree: MindMapTree) {
   setMindMapViewport(getFittedTreeViewport(root, tree));
 }
 
-export function getFittedTreeViewport(root: HTMLElement | null, tree: MindMapTree) {
+export function getFittedTreeViewport(
+  root: HTMLElement | null,
+  tree: MindMapTree,
+) {
   const layout = treeToCanvasLayout(tree);
   const stage = getMindMapStageSize(root);
   setCanvasStageSize(stage);
@@ -91,7 +94,8 @@ export function animateViewportTo(options: {
   const frameWindow = options.root?.ownerDocument?.defaultView as Window | null;
   const requestFrame =
     frameWindow?.requestAnimationFrame?.bind(frameWindow) ||
-    ((callback: FrameRequestCallback) => setTimeout(() => callback(Date.now()), 16));
+    ((callback: FrameRequestCallback) =>
+      setTimeout(() => callback(Date.now()), 16));
   const cancelFrame =
     frameWindow?.cancelAnimationFrame?.bind(frameWindow) ||
     ((handle: number) => clearTimeout(handle));
@@ -105,10 +109,13 @@ export function animateViewportTo(options: {
     options.onUpdate({
       x: options.from.x + (options.to.x - options.from.x) * eased,
       y: options.from.y + (options.to.y - options.from.y) * eased,
-      scale: options.from.scale + (options.to.scale - options.from.scale) * eased,
+      scale:
+        options.from.scale + (options.to.scale - options.from.scale) * eased,
     });
     if (progress < 1) {
-      frameHandle = requestFrame(tick as FrameRequestCallback) as unknown as number;
+      frameHandle = requestFrame(
+        tick as FrameRequestCallback,
+      ) as unknown as number;
     }
   };
 

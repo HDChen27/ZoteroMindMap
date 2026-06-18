@@ -50,6 +50,8 @@ describe("mindmap-view", () => {
         noDialogMode: true,
       }),
     );
+    expect(open.mock.calls[0]?.[1]).not.toHaveProperty("minWidth");
+    expect(open.mock.calls[0]?.[1]).not.toHaveProperty("minHeight");
   });
 
   it("logs layoutMs and renderMs when the tree is displayed", async () => {
@@ -889,7 +891,9 @@ describe("mindmap-view", () => {
     });
 
     expect(isMinimapMenuOpen()).toBe(false);
-    expect(innerHtmlValue).toContain('class="zmm-canvas-minimap-menu" data-open="false"');
+    expect(innerHtmlValue).toContain(
+      'class="zmm-canvas-minimap-menu" data-open="false"',
+    );
   });
 
   it("recomputes the minimap left offset from drawer overlap on resize", async () => {

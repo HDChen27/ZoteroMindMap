@@ -21,9 +21,7 @@ function easeOutCubic(value: number) {
 }
 
 function getTransitionProgress(startedAtMs: number, nowMs: number) {
-  return easeOutCubic(
-    clamp01((nowMs - startedAtMs) / OVERLAY_ANIMATION_MS),
-  );
+  return easeOutCubic(clamp01((nowMs - startedAtMs) / OVERLAY_ANIMATION_MS));
 }
 
 export function isTimedAnimationActive(options: {
@@ -43,9 +41,7 @@ export function buildHorizontalPanelMotionStyle(options: {
     options.transition.startedAtMs,
     options.nowMs,
   );
-  const visibility = options.transition.fromOpen
-    ? 1 - progress
-    : progress;
+  const visibility = options.transition.fromOpen ? 1 - progress : progress;
   const direction = options.side === "left" ? -1 : 1;
   const translateX = Math.round(
     direction * options.hiddenOffsetPx * (1 - visibility),

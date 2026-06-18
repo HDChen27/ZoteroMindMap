@@ -25,7 +25,7 @@ function escapeHtml(value: string): string {
 function renderViewportGridStyle(viewport: CanvasViewport): string {
   const gridSize = Math.max(8, Number((22 * viewport.scale).toFixed(2)));
   const dotSize = Math.max(0.7, Number((1.15 * viewport.scale).toFixed(2)));
-  const dotOffset = Math.max(0.6, Number((viewport.scale).toFixed(2)));
+  const dotOffset = Math.max(0.6, Number(viewport.scale.toFixed(2)));
 
   return [
     `--zmm-grid-offset-x:${viewport.x}px`,

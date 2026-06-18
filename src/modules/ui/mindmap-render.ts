@@ -1,11 +1,6 @@
 import type { MindMapTree } from "../domain/types";
-import {
-  renderCanvas,
-  renderCanvasStyles,
-} from "./canvas/canvas-render";
-import {
-  renderCanvasDetail,
-} from "./canvas/canvas-detail";
+import { renderCanvas, renderCanvasStyles } from "./canvas/canvas-render";
+import { renderCanvasDetail } from "./canvas/canvas-detail";
 import {
   CANVAS_BOTTOM_PADDING,
   LEFT_DRAWER_WIDTH,

@@ -1,4 +1,9 @@
-import type { MindMapNode, MindMapTree, PaperIR, PaperIRSection } from "../domain/types";
+import type {
+  MindMapNode,
+  MindMapTree,
+  PaperIR,
+  PaperIRSection,
+} from "../domain/types";
 import type { SummaryLanguage } from "../prefs";
 import { summarizeMindMapText } from "./mindmap-highlights";
 import type { PaperMetadata } from "../zotero/paper-metadata";
@@ -27,7 +32,10 @@ export interface PaperSummaryPoint {
   blockId?: string;
 }
 
-const CATEGORY_TITLES: Record<SummaryLanguage, Record<PaperSummaryCategoryId, string>> = {
+const CATEGORY_TITLES: Record<
+  SummaryLanguage,
+  Record<PaperSummaryCategoryId, string>
+> = {
   "zh-CN": {
     innovation: "创新点",
     method: "实验方法",
@@ -132,7 +140,10 @@ function splitSentences(text: string): string[] {
     .filter((sentence) => sentence.length >= 16);
 }
 
-function isRelevantSection(section: PaperIRSection, categoryId: PaperSummaryCategoryId): boolean {
+function isRelevantSection(
+  section: PaperIRSection,
+  categoryId: PaperSummaryCategoryId,
+): boolean {
   const title = section.title.trim().toLowerCase();
   if (categoryId === "innovation") {
     return (
@@ -169,7 +180,11 @@ function isRelevantSection(section: PaperIRSection, categoryId: PaperSummaryCate
   );
 }
 
-function scoreSentence(sentence: string, categoryId: PaperSummaryCategoryId, section: PaperIRSection): number {
+function scoreSentence(
+  sentence: string,
+  categoryId: PaperSummaryCategoryId,
+  section: PaperIRSection,
+): number {
   const lower = sentence.toLowerCase();
   let score = 0;
   for (const keyword of CATEGORY_KEYWORDS[categoryId]) {
@@ -180,12 +195,18 @@ function scoreSentence(sentence: string, categoryId: PaperSummaryCategoryId, sec
 
   if (categoryId === "method" && /[0-9]/.test(sentence)) score += 1;
   if (categoryId === "conclusion" && /[0-9]/.test(sentence)) score += 2;
-  if (categoryId === "innovation" && /first|novel|new|提出|创新|首次/i.test(sentence)) score += 4;
+  if (
+    categoryId === "innovation" &&
+    /first|novel|new|提出|创新|首次/i.test(sentence)
+  )
+    score += 4;
 
   if (section.sectionType === "abstract" && categoryId !== "method") score += 2;
   if (section.sectionType === "method" && categoryId === "method") score += 3;
-  if (section.sectionType === "results" && categoryId === "conclusion") score += 3;
-  if (section.sectionType === "discussion" && categoryId !== "method") score += 1;
+  if (section.sectionType === "results" && categoryId === "conclusion")
+    score += 3;
+  if (section.sectionType === "discussion" && categoryId !== "method")
+    score += 1;
 
   score += Math.min(sentence.length / 120, 1);
   return score;
@@ -225,11 +246,12 @@ function buildCandidatePoints(
     for (const sentence of splitSentences(ir.frontmatter.abstract)) {
       candidates.push({
         sentence,
-        score: scoreSentence(
-          sentence,
-          categoryId,
-          { id: "abstract", title: "Abstract", level: 1, sectionType: "abstract" },
-        ),
+        score: scoreSentence(sentence, categoryId, {
+          id: "abstract",
+          title: "Abstract",
+          level: 1,
+          sectionType: "abstract",
+        }),
         sectionId: "abstract",
         blockId: "abstract",
         sectionTitle: "Abstract",
@@ -239,7 +261,9 @@ function buildCandidatePoints(
 
   if (!candidates.length) {
     for (const section of ir.sections) {
-      const blocks = ir.blocks.filter((block) => block.sectionId === section.id);
+      const blocks = ir.blocks.filter(
+        (block) => block.sectionId === section.id,
+      );
       for (const block of blocks) {
         for (const sentence of splitSentences(block.text)) {
           candidates.push({
@@ -279,7 +303,10 @@ function buildCategorySummary(points: PaperSummaryPoint[]): string | undefined {
   if (!points.length) {
     return undefined;
   }
-  return summarizeMindMapText(points.map((point) => point.summary).join(" "), 180);
+  return summarizeMindMapText(
+    points.map((point) => point.summary).join(" "),
+    180,
+  );
 }
 
 function buildRootSummary(

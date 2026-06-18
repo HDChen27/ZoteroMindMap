@@ -1,7 +1,4 @@
-import {
-  isMindMapDebugLoggingEnabled,
-  getSummaryPrefs,
-} from "../prefs";
+import { isMindMapDebugLoggingEnabled, getSummaryPrefs } from "../prefs";
 import {
   clearMindMapCacheEntry,
   loadMindMapCache,
@@ -20,7 +17,10 @@ import { LLM_SUMMARY_PROMPT_VERSION } from "../summary/llm-tree";
 import { getPaperMetadata } from "../zotero/paper-metadata";
 import { createMindMapWindowController } from "./mindmap-view";
 
-function showMindMapMessage(text: string, type: "default" | "success" | "error") {
+function showMindMapMessage(
+  text: string,
+  type: "default" | "success" | "error",
+) {
   new ztoolkit.ProgressWindow("ZoteroMindMap")
     .createLine({ text, type })
     .show();
@@ -121,10 +121,7 @@ function logAttachmentSelection(
   });
 }
 
-function buildMindMapCacheEntry(
-  tree: MindMapTree,
-  sourceHash: string,
-) {
+function buildMindMapCacheEntry(tree: MindMapTree, sourceHash: string) {
   const prefs = getSummaryPrefs();
   return {
     schemaVersion: "mindmap-cache-v1" as const,
@@ -198,7 +195,9 @@ async function openMindMapWithCache(
           attachmentItemID,
         }),
       saveMindMapCache: async (tree) =>
-        saveMindMapCache(buildMindMapCacheEntry(tree, parsedDocument?.sourceHash || "")),
+        saveMindMapCache(
+          buildMindMapCacheEntry(tree, parsedDocument?.sourceHash || ""),
+        ),
       generateMindMap: async (document) => {
         controller.log("生成导图：正在生成思维导图节点");
         controller.showLoading({
@@ -285,17 +284,19 @@ export async function openMindMapForItem(zoteroItemID: number) {
       openItemTaskMap.set(zoteroItemID, task);
     }
     const tree = await task;
-    controller.log(`打开链路完成：itemId=${zoteroItemID} totalMs=${getElapsedMs(totalStartMs)}`);
+    controller.log(
+      `打开链路完成：itemId=${zoteroItemID} totalMs=${getElapsedMs(totalStartMs)}`,
+    );
     controller.log(
       `思维导图已就绪，来源：${tree.source.contentSource || "unknown"}`,
     );
     controller.showTree(tree);
   } catch (error) {
     ztoolkit.log("ZoteroMindMap openMindMapForItem failed", error);
-    controller.log(`打开链路失败：itemId=${zoteroItemID} totalMs=${getElapsedMs(totalStartMs)}`);
     controller.log(
-      `主链路失败：${formatMindMapPipelineError(error)}`,
+      `打开链路失败：itemId=${zoteroItemID} totalMs=${getElapsedMs(totalStartMs)}`,
     );
+    controller.log(`主链路失败：${formatMindMapPipelineError(error)}`);
     const message = getMindMapPipelineUserMessage(error);
     controller.showError(message);
     showMindMapMessage(message, "error");
@@ -308,6 +309,9 @@ export async function regenerateMindMapForItem(zoteroItemID: number) {
     zoteroItemID: attachment.zoteroItemID,
     attachmentItemID: attachment.attachmentItemID,
   });
-  showMindMapMessage(`Regenerating item ${attachment.zoteroItemID}...`, "default");
+  showMindMapMessage(
+    `Regenerating item ${attachment.zoteroItemID}...`,
+    "default",
+  );
   await openMindMapForItem(zoteroItemID);
 }

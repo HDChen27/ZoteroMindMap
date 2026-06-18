@@ -91,7 +91,9 @@ describe("buildMindMapForItem", () => {
     const result = await buildMindMapForItem(1, deps);
 
     expect(result.root.title).toBe("Title");
-    expect(result.root.children.map((node) => node.children.length)).toEqual([2, 2, 2]);
+    expect(result.root.children.map((node) => node.children.length)).toEqual([
+      2, 2, 2,
+    ]);
     expect(deps.writeCache).toHaveBeenCalledTimes(1);
     expect(deps.resolveItemPDF).not.toHaveBeenCalled();
   });
@@ -113,7 +115,9 @@ describe("buildMindMapForItem", () => {
       parsePDFWithMinerU: vi.fn(),
     };
 
-    await expect(buildMindMapForItem(1, deps)).rejects.toMatchObject<Partial<MindMapPipelineError>>({
+    await expect(buildMindMapForItem(1, deps)).rejects.toMatchObject<
+      Partial<MindMapPipelineError>
+    >({
       code: "LLM_CONFIG_MISSING",
     });
   });
@@ -127,7 +131,8 @@ describe("buildMindMapForItem", () => {
         pdfPath: "paper.pdf",
       }),
       readCache: vi.fn().mockResolvedValue({
-        markdownText: "# Title\n\n## Results\n\n![Figure 1](images/figure-1.png)",
+        markdownText:
+          "# Title\n\n## Results\n\n![Figure 1](images/figure-1.png)",
         tree: buildValidCachedTree(),
       }),
       writeCache: vi.fn(),
@@ -147,7 +152,9 @@ describe("buildMindMapForItem", () => {
     expect(deps.writeCache).toHaveBeenNthCalledWith(
       1,
       2,
-      expect.objectContaining({ markdownText: expect.stringContaining("# Fresh Title") }),
+      expect.objectContaining({
+        markdownText: expect.stringContaining("# Fresh Title"),
+      }),
     );
     expect(deps.writeCache).toHaveBeenNthCalledWith(
       2,
@@ -208,12 +215,16 @@ describe("buildMindMapForItem", () => {
     expect(writeCache).toHaveBeenNthCalledWith(
       1,
       { zoteroItemID: 8, attachmentItemID: 81 },
-      expect.objectContaining({ markdownText: expect.stringContaining("# Attachment Title") }),
+      expect.objectContaining({
+        markdownText: expect.stringContaining("# Attachment Title"),
+      }),
     );
     expect(writeCache).toHaveBeenNthCalledWith(
       2,
       8,
-      expect.objectContaining({ markdownText: expect.stringContaining("# Attachment Title") }),
+      expect.objectContaining({
+        markdownText: expect.stringContaining("# Attachment Title"),
+      }),
     );
   });
 
@@ -221,23 +232,25 @@ describe("buildMindMapForItem", () => {
     stubLLMHTTPFailure();
     const writeCache = vi.fn();
 
-    await expect(buildMindMapForResolvedAttachment(
-      {
-        zoteroItemID: 9,
-        attachmentItemID: 91,
-        pdfPath: "paper.pdf",
-        attachmentTitle: "Full Text PDF",
-      },
-      {
-        readAttachmentCache: vi.fn().mockResolvedValue(null),
-        writeAttachmentCache: writeCache,
-        parsePDFWithMinerU: vi.fn().mockResolvedValue({
-          markdownText:
-            "# MinerU Title\n\n## Abstract\n\nWe propose a new route for zinc anodes.\n\n## Results\n\n![Figure 1](data:image/png;base64,abc)\n\nFigure 1. Morphology.\n\nThe cycle stability improved significantly.",
-        }),
-        getSummaryPrefs: () => llmPrefs,
-      },
-    )).rejects.toMatchObject<Partial<MindMapPipelineError>>({
+    await expect(
+      buildMindMapForResolvedAttachment(
+        {
+          zoteroItemID: 9,
+          attachmentItemID: 91,
+          pdfPath: "paper.pdf",
+          attachmentTitle: "Full Text PDF",
+        },
+        {
+          readAttachmentCache: vi.fn().mockResolvedValue(null),
+          writeAttachmentCache: writeCache,
+          parsePDFWithMinerU: vi.fn().mockResolvedValue({
+            markdownText:
+              "# MinerU Title\n\n## Abstract\n\nWe propose a new route for zinc anodes.\n\n## Results\n\n![Figure 1](data:image/png;base64,abc)\n\nFigure 1. Morphology.\n\nThe cycle stability improved significantly.",
+          }),
+          getSummaryPrefs: () => llmPrefs,
+        },
+      ),
+    ).rejects.toMatchObject<Partial<MindMapPipelineError>>({
       code: "LLM_REQUEST_FAILED",
     });
 

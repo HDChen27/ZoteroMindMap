@@ -142,8 +142,14 @@ export async function repairAllCaches(deps: MaintenanceDeps = {}) {
     baseDir: deps.baseDir,
     io: toMindMapCacheIO(io),
   });
-  const parsedKeys = await listCacheKeys(getParsedDocumentRootDir(deps.baseDir), io);
-  const mindMapKeys = await listCacheKeys(getLLMMindMapCacheDir(deps.baseDir), io);
+  const parsedKeys = await listCacheKeys(
+    getParsedDocumentRootDir(deps.baseDir),
+    io,
+  );
+  const mindMapKeys = await listCacheKeys(
+    getLLMMindMapCacheDir(deps.baseDir),
+    io,
+  );
   const result: CacheMaintenanceResult = {
     total: parsedKeys.length + mindMapKeys.length,
     repaired: 0,

@@ -1,9 +1,7 @@
 import { MindMapPipelineError } from "../domain/pipeline-error";
 import { markdownToPaperIR } from "../parser/markdown-to-ir";
 import type { ResolvedPDFAttachment } from "../zotero/item-resolver";
-import {
-  saveParsedDocumentCache,
-} from "./parsed-document-cache";
+import { saveParsedDocumentCache } from "./parsed-document-cache";
 import type { ParsedDocument } from "./parsed-document-types";
 
 interface ParseDeps {
@@ -18,7 +16,9 @@ interface ParseDeps {
 }
 
 function bytesToHex(bytes: Uint8Array) {
-  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join(
+    "",
+  );
 }
 
 function fallbackHash(bytes: Uint8Array) {
@@ -41,7 +41,9 @@ async function sha256(bytes: Uint8Array) {
 
 function buildPages(markdownPages: Array<number | undefined>) {
   return Array.from(
-    new Set(markdownPages.filter((page): page is number => Number.isFinite(page))),
+    new Set(
+      markdownPages.filter((page): page is number => Number.isFinite(page)),
+    ),
   ).sort((a, b) => a - b);
 }
 
@@ -95,7 +97,9 @@ export async function parseAttachmentWithMinerU(
     throw new MindMapPipelineError(
       "PDF_FILE_NOT_FOUND",
       "未找到可读取的 PDF 文件",
-      { detail: `item=${attachment.zoteroItemID} attachment=${attachment.attachmentItemID}` },
+      {
+        detail: `item=${attachment.zoteroItemID} attachment=${attachment.attachmentItemID}`,
+      },
     );
   }
 
@@ -105,11 +109,9 @@ export async function parseAttachmentWithMinerU(
   });
   const pdfBinary = await deps.readBinaryFile(attachment.pdfPath);
   if (!pdfBinary?.length) {
-    throw new MindMapPipelineError(
-      "PDF_INVALID",
-      "PDF 文件无效或为空",
-      { detail: attachment.pdfPath },
-    );
+    throw new MindMapPipelineError("PDF_INVALID", "PDF 文件无效或为空", {
+      detail: attachment.pdfPath,
+    });
   }
 
   const mineruStartedAt = Date.now();

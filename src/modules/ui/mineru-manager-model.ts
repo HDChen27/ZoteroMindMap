@@ -185,7 +185,9 @@ export function getGroupParseTarget(
   };
 }
 
-export function formatRowTitle(row: Pick<ManagerRow, "title" | "attachmentTitle">) {
+export function formatRowTitle(
+  row: Pick<ManagerRow, "title" | "attachmentTitle">,
+) {
   return row.attachmentTitle
     ? `${row.title} · ${row.attachmentTitle}`
     : row.title;

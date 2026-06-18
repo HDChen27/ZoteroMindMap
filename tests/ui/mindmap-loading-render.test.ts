@@ -66,9 +66,7 @@ describe("renderMindMapLoadingShell", () => {
     expect(html).toContain('class="zmm-loading-progress"');
     expect(html).toContain("data-zmm-progress-ring");
     // 进度环 circle 元素本身不带 inline style（offset 由 view 层 DOM 操作设置以触发 transition）。
-    expect(html).not.toMatch(
-      /<circle[^>]*data-zmm-progress-ring[^>]*style=/,
-    );
+    expect(html).not.toMatch(/<circle[^>]*data-zmm-progress-ring[^>]*style=/);
   });
 });
 
@@ -79,10 +77,7 @@ describe("progressToDashOffset", () => {
     // progress=1 → 满环，offset 为 0。
     expect(progressToDashOffset(1)).toBeCloseTo(0, 2);
     // progress=0.5 → offset 约为周长一半。
-    expect(progressToDashOffset(0.5)).toBeCloseTo(
-      SPINNER_CIRCUMFERENCE / 2,
-      2,
-    );
+    expect(progressToDashOffset(0.5)).toBeCloseTo(SPINNER_CIRCUMFERENCE / 2, 2);
   });
 
   it("clamps out-of-range progress into the ring geometry", () => {

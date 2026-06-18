@@ -95,4 +95,3 @@ export function summarizeMindMapText(
 
   return truncateAtWordBoundary(points.join("；"), limit);
 }
-

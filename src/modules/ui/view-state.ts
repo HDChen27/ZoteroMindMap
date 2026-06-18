@@ -1,8 +1,5 @@
 import type { MindMapNode, MindMapTree } from "../domain/types";
-import type {
-  CanvasToolMode,
-  CanvasViewport,
-} from "./canvas/canvas-types";
+import type { CanvasToolMode, CanvasViewport } from "./canvas/canvas-types";
 import type { CanvasContextMenuState } from "./canvas/canvas-zoom-menu";
 
 export interface MindMapViewState {

@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { renderCanvas, renderCanvasStyles } from "../../../src/modules/ui/canvas/canvas-render";
+import {
+  renderCanvas,
+  renderCanvasStyles,
+} from "../../../src/modules/ui/canvas/canvas-render";
 import { treeToCanvasLayout } from "../../../src/modules/ui/canvas/tree-to-canvas";
 import type { MindMapTree } from "../../../src/modules/domain/types";
 
@@ -33,7 +36,8 @@ function buildTree(): MindMapTree {
             {
               id: "point-1",
               type: "insight",
-              title: "Point 1 with a much longer sentence than the visible node label should allow",
+              title:
+                "Point 1 with a much longer sentence than the visible node label should allow",
               shortTitle: "Point 1",
               summary: "Should not appear",
               detail: {
@@ -56,9 +60,17 @@ function buildTree(): MindMapTree {
 describe("canvas-render", () => {
   it("renders one SVG edge layer and one HTML node layer inside a shared CanvasWorld", () => {
     const layout = treeToCanvasLayout(buildTree());
-    const html = renderCanvas(layout, { x: 0, y: 0, scale: 1 }, frame, true, "point-1");
+    const html = renderCanvas(
+      layout,
+      { x: 0, y: 0, scale: 1 },
+      frame,
+      true,
+      "point-1",
+    );
 
-    expect(html).toContain('class="zmm-canvas-stage zmm-canvas-viewport-shell"');
+    expect(html).toContain(
+      'class="zmm-canvas-stage zmm-canvas-viewport-shell"',
+    );
     expect(html).toContain('class="zmm-canvas-viewport"');
     expect(html).toContain('class="zmm-canvas-world"');
     expect(html).toContain('class="zmm-svg-edges-layer zmm-canvas-edges"');
@@ -72,10 +84,20 @@ describe("canvas-render", () => {
 
   it("renders point cards as title-only nodes", () => {
     const layout = treeToCanvasLayout(buildTree());
-    const html = renderCanvas(layout, { x: 0, y: 0, scale: 1 }, frame, true, "point-1");
+    const html = renderCanvas(
+      layout,
+      { x: 0, y: 0, scale: 1 },
+      frame,
+      true,
+      "point-1",
+    );
 
-    expect(html).toContain('<span class="zmm-canvas-point-title">Point 1</span>');
-    expect(html).toContain('aria-label="Point 1 with a much longer sentence than the visible node label should allow"');
+    expect(html).toContain(
+      '<span class="zmm-canvas-point-title">Point 1</span>',
+    );
+    expect(html).toContain(
+      'aria-label="Point 1 with a much longer sentence than the visible node label should allow"',
+    );
     expect(html).not.toContain("Should not appear");
   });
 
@@ -101,13 +123,19 @@ describe("canvas-render", () => {
     expect(html).toContain('class="zmm-canvas-context-menu"');
     expect(html).toContain('data-open="true"');
     expect(html).toContain("left:320px;top:240px;");
-    expect(html).toContain('class="zmm-canvas-context-menu-item" data-action="zoom-reset"');
+    expect(html).toContain(
+      'class="zmm-canvas-context-menu-item" data-action="zoom-reset"',
+    );
     expect(html).toContain("115%");
     expect(css).toContain(".zmm-canvas-shell");
     expect(css).toContain(".zmm-paper-drawer-trigger");
     expect(css).toContain(".zmm-canvas-world");
-    expect(css).toContain("background-position: var(--zmm-grid-offset-x, 0px) var(--zmm-grid-offset-y, 0px);");
-    expect(css).toContain("background-size: var(--zmm-grid-size, 22px) var(--zmm-grid-size, 22px);");
+    expect(css).toContain(
+      "background-position: var(--zmm-grid-offset-x, 0px) var(--zmm-grid-offset-y, 0px);",
+    );
+    expect(css).toContain(
+      "background-size: var(--zmm-grid-size, 22px) var(--zmm-grid-size, 22px);",
+    );
     expect(css).toContain(".zmm-canvas-minimap");
     expect(css).toContain(".zmm-canvas-node");
     expect(css).toContain(".zmm-canvas-path");
@@ -123,8 +151,20 @@ describe("canvas-render", () => {
 
   it("does not render the detail panel inside the canvas shell", () => {
     const layout = treeToCanvasLayout(buildTree());
-    const pointHtml = renderCanvas(layout, { x: 0, y: 0, scale: 1 }, frame, true, "point-1");
-    const rootHtml = renderCanvas(layout, { x: 0, y: 0, scale: 1 }, frame, true, "root");
+    const pointHtml = renderCanvas(
+      layout,
+      { x: 0, y: 0, scale: 1 },
+      frame,
+      true,
+      "point-1",
+    );
+    const rootHtml = renderCanvas(
+      layout,
+      { x: 0, y: 0, scale: 1 },
+      frame,
+      true,
+      "root",
+    );
 
     expect(pointHtml).not.toContain('class="zmm-node-detail-panel"');
     expect(pointHtml).not.toContain('class="zmm-canvas-detail"');
@@ -150,7 +190,13 @@ describe("canvas-render", () => {
 
   it("avoids native button elements for nodes and floating controls in Zotero dialogs", () => {
     const layout = treeToCanvasLayout(buildTree());
-    const html = renderCanvas(layout, { x: 0, y: 0, scale: 1 }, frame, true, "point-1");
+    const html = renderCanvas(
+      layout,
+      { x: 0, y: 0, scale: 1 },
+      frame,
+      true,
+      "point-1",
+    );
 
     expect(html).not.toContain("<button");
     expect(html).toContain('role="button"');

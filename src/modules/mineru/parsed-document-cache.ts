@@ -127,12 +127,17 @@ function buildMetadata(document: ParsedDocument) {
   };
 }
 
-export function createParsedDocumentCache(deps: CacheDeps = {}): ParsedDocumentCache {
+export function createParsedDocumentCache(
+  deps: CacheDeps = {},
+): ParsedDocumentCache {
   const io = resolveIO(deps.io);
   return {
     async read(key) {
       const paths = getParsedDocumentPaths(key, deps.baseDir);
-      if (!(await io.exists(paths.json)) || !(await io.exists(paths.markdown))) {
+      if (
+        !(await io.exists(paths.json)) ||
+        !(await io.exists(paths.markdown))
+      ) {
         return null;
       }
       try {

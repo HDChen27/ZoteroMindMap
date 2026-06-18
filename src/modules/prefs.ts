@@ -80,7 +80,9 @@ export function getDetailSourceLanguageMode(): DetailSourceLanguageMode {
   if (!hasZoteroPrefs()) {
     return "zh";
   }
-  const value = String(Zotero.Prefs.get(PREFS.detailSourceLanguageMode, true) || "zh");
+  const value = String(
+    Zotero.Prefs.get(PREFS.detailSourceLanguageMode, true) || "zh",
+  );
   return value === "original" ? "original" : "zh";
 }
 

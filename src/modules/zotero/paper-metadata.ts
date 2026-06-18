@@ -13,7 +13,10 @@ function creatorName(creator: {
   firstName?: string;
   lastName?: string;
 }): string {
-  return creator.name || [creator.firstName, creator.lastName].filter(Boolean).join(" ");
+  return (
+    creator.name ||
+    [creator.firstName, creator.lastName].filter(Boolean).join(" ")
+  );
 }
 
 function cleanField(item: Zotero.Item, field: string): string {

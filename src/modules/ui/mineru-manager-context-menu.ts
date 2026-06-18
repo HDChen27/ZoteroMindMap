@@ -20,7 +20,10 @@ function createNode<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   className?: string,
 ) {
-  const node = window.document.createElementNS(HTML_NS, tag) as HTMLElementTagNameMap[K];
+  const node = window.document.createElementNS(
+    HTML_NS,
+    tag,
+  ) as HTMLElementTagNameMap[K];
   if (className) node.className = className;
   return node;
 }
@@ -97,7 +100,10 @@ export function createManagerContextMenu(
 
     menu.hidden = false;
     const maxLeft = Math.max(8, window.innerWidth - 220);
-    const maxTop = Math.max(8, window.innerHeight - Math.max(44, actions.length * 36));
+    const maxTop = Math.max(
+      8,
+      window.innerHeight - Math.max(44, actions.length * 36),
+    );
     menu.style.left = `${Math.min(x, maxLeft)}px`;
     menu.style.top = `${Math.min(y, maxTop)}px`;
   };

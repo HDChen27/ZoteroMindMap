@@ -81,8 +81,12 @@ describe("createMinerUClient v1 polling fallback", () => {
       markdownText: "# Parsed after poll fallback",
       taskId: "batch-1",
     });
-    expect(fetchMock.mock.calls[0][0]).toBe("https://mineru.net/api/v1/agent/parse/file");
-    expect(fetchMock.mock.calls[3][0]).toBe("https://mineru.net/api/v4/file-urls/batch");
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      "https://mineru.net/api/v1/agent/parse/file",
+    );
+    expect(fetchMock.mock.calls[3][0]).toBe(
+      "https://mineru.net/api/v4/file-urls/batch",
+    );
     expect(progress).toContain("v1 轮询返回限制，切换到 MinerU v4 精准解析");
   });
 });

@@ -10,7 +10,10 @@ function stripTrailingPunctuation(text: string) {
   return text.replace(/[，。；、,.;:!?！？\s]+$/u, "").trim();
 }
 
-export function clampNodeShortTitle(text: string, limit = MAX_NODE_SHORT_TITLE_CHARS) {
+export function clampNodeShortTitle(
+  text: string,
+  limit = MAX_NODE_SHORT_TITLE_CHARS,
+) {
   const normalized = stripTrailingPunctuation(normalizeWhitespace(text));
   if (!normalized) {
     return "";
@@ -19,7 +22,10 @@ export function clampNodeShortTitle(text: string, limit = MAX_NODE_SHORT_TITLE_C
   if (chars.length <= limit) {
     return normalized;
   }
-  return `${chars.slice(0, Math.max(1, limit - 1)).join("").trim()}…`;
+  return `${chars
+    .slice(0, Math.max(1, limit - 1))
+    .join("")
+    .trim()}…`;
 }
 
 function normalizeNodeTitle(text?: string) {

@@ -18,7 +18,9 @@ async function openAttachmentInReader(attachmentItemID: number, page?: number) {
         pageIndex != null ? { pageIndex } : undefined,
       );
       return true;
-    } catch {}
+    } catch {
+      // Fall through to pane-based attachment opening.
+    }
   }
 
   const pane = (globalThis as any).Zotero?.getActiveZoteroPane?.();
@@ -30,7 +32,9 @@ async function openAttachmentInReader(attachmentItemID: number, page?: number) {
         pageIndex != null ? { location: { pageIndex } } : undefined,
       );
       return true;
-    } catch {}
+    } catch {
+      // Fall through to later library-item selection.
+    }
   }
 
   return false;
@@ -70,7 +74,9 @@ export async function openAttachmentOrSelectItem(options: {
       if (opened) {
         return "attachment";
       }
-    } catch {}
+    } catch {
+      // Fall through to selecting the library item when PDF resolution fails.
+    }
   }
 
   selectLibraryItem(options.zoteroItemID);

@@ -43,6 +43,9 @@ describe("markdownToPaperIR", () => {
     );
 
     const figures = ir.blocks.filter((block) => block.type === "figure");
-    expect(figures.map((block) => block.text)).toEqual(["Figure 1", "Figure 2"]);
+    expect(figures.map((block) => block.text)).toEqual([
+      "Figure 1",
+      "Figure 2",
+    ]);
   });
 });

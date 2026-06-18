@@ -85,9 +85,7 @@ function splitKeywordText(text: string): string[] {
 
 function extractEnglishPhrases(text: string): string[] {
   const tokens =
-    text
-      .match(/[A-Za-z][A-Za-z0-9+-]*/g)
-      ?.map((token) => token.trim()) || [];
+    text.match(/[A-Za-z][A-Za-z0-9+-]*/g)?.map((token) => token.trim()) || [];
   const phrases: string[] = [];
 
   for (let index = 0; index < tokens.length; index += 1) {
@@ -138,7 +136,9 @@ function extractChinesePhrases(text: string): string[] {
       if (matchIndex < 0) {
         continue;
       }
-      const phrase = normalizeKeyword(chunk.slice(0, matchIndex + ending.length));
+      const phrase = normalizeKeyword(
+        chunk.slice(0, matchIndex + ending.length),
+      );
       if (phrase.length >= ending.length + 2) {
         candidates.push(phrase);
       } else {
@@ -204,7 +204,9 @@ export function resolvePaperKeywords(options: {
     return explicitKeywords.slice(0, options.max || 6);
   }
 
-  const sourceText = [options.title, options.abstractText].filter(Boolean).join(" ");
+  const sourceText = [options.title, options.abstractText]
+    .filter(Boolean)
+    .join(" ");
   const scores = new Map<string, number>();
 
   for (const phrase of extractEnglishPhrases(options.title || "")) {
@@ -233,7 +235,10 @@ export function resolvePaperKeywords(options: {
 
       return [
         phrase,
-        score + (hasDomainTerm ? 3 : 0) - (genericLead ? 4 : 0) - (genericTail ? 4 : 0),
+        score +
+          (hasDomainTerm ? 3 : 0) -
+          (genericLead ? 4 : 0) -
+          (genericTail ? 4 : 0),
       ] as const;
     })
     .filter(([phrase, score]) => score > 0 && phrase.split(/\s+/).length <= 3)

@@ -7,7 +7,8 @@ import {
 } from "../../src/modules/ui/mineru-manager-model";
 
 function makeRow(
-  overrides: Partial<ManagerRow> & Pick<ManagerRow, "itemID" | "attachmentItemID">,
+  overrides: Partial<ManagerRow> &
+    Pick<ManagerRow, "itemID" | "attachmentItemID">,
 ): ManagerRow {
   return {
     itemID: overrides.itemID,

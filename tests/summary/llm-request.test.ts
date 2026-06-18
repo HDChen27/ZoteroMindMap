@@ -21,18 +21,21 @@ describe("requestModelContent", () => {
   });
 
   it("does not treat reasoning_content as the final JSON answer", async () => {
-    const fetchMock = vi.fn()
+    const fetchMock = vi
+      .fn()
       .mockResolvedValueOnce({
         ok: true,
         json: async () => ({
-          choices: [{
-            finish_reason: "length",
-            message: {
-              content: "",
-              reasoning_content:
-                "我们被要求修复JSON。原始raw JSON是截断的，需要输出完整JSON。",
+          choices: [
+            {
+              finish_reason: "length",
+              message: {
+                content: "",
+                reasoning_content:
+                  "我们被要求修复JSON。原始raw JSON是截断的，需要输出完整JSON。",
+              },
             },
-          }],
+          ],
           usage: {
             prompt_tokens: 7307,
             completion_tokens: 4096,
@@ -43,34 +46,39 @@ describe("requestModelContent", () => {
       .mockResolvedValueOnce({
         ok: true,
         json: async () => ({
-          choices: [{
-            finish_reason: "stop",
-            message: {
-              content: "{\"paper_type\":\"research_article\"}",
+          choices: [
+            {
+              finish_reason: "stop",
+              message: {
+                content: '{"paper_type":"research_article"}',
+              },
             },
-          }],
+          ],
         }),
       });
     vi.stubGlobal("fetch", fetchMock);
 
-    await expect(
-      requestModelContent(prefs, "prompt", true),
-    ).resolves.toBe("{\"paper_type\":\"research_article\"}");
+    await expect(requestModelContent(prefs, "prompt", true)).resolves.toBe(
+      '{"paper_type":"research_article"}',
+    );
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it("retries with a larger token budget after an empty length-truncated response", async () => {
-    const fetchMock = vi.fn()
+    const fetchMock = vi
+      .fn()
       .mockResolvedValueOnce({
         ok: true,
         json: async () => ({
-          choices: [{
-            finish_reason: "length",
-            message: {
-              content: "",
+          choices: [
+            {
+              finish_reason: "length",
+              message: {
+                content: "",
+              },
             },
-          }],
+          ],
           usage: {
             prompt_tokens: 7307,
             completion_tokens: 4096,
@@ -81,19 +89,21 @@ describe("requestModelContent", () => {
       .mockResolvedValueOnce({
         ok: true,
         json: async () => ({
-          choices: [{
-            finish_reason: "stop",
-            message: {
-              content: "{\"ok\":true}",
+          choices: [
+            {
+              finish_reason: "stop",
+              message: {
+                content: '{"ok":true}',
+              },
             },
-          }],
+          ],
         }),
       });
     vi.stubGlobal("fetch", fetchMock);
 
-    await expect(
-      requestModelContent(prefs, "prompt", true),
-    ).resolves.toBe("{\"ok\":true}");
+    await expect(requestModelContent(prefs, "prompt", true)).resolves.toBe(
+      '{"ok":true}',
+    );
 
     const firstBody = JSON.parse(fetchMock.mock.calls[0][1].body);
     const secondBody = JSON.parse(fetchMock.mock.calls[1][1].body);

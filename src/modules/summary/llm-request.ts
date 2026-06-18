@@ -26,26 +26,32 @@ function normalizeTemperature(value: string, fallback: number) {
 }
 
 function buildResponseDiagnostics(payload: unknown) {
-  const choice = (payload as {
-    choices?: Array<{
-      finish_reason?: unknown;
-      message?: Record<string, unknown>;
-    }>;
-    usage?: {
-      prompt_tokens?: unknown;
-      completion_tokens?: unknown;
-      total_tokens?: unknown;
-    };
-  })?.choices?.[0];
+  const choice = (
+    payload as {
+      choices?: Array<{
+        finish_reason?: unknown;
+        message?: Record<string, unknown>;
+      }>;
+      usage?: {
+        prompt_tokens?: unknown;
+        completion_tokens?: unknown;
+        total_tokens?: unknown;
+      };
+    }
+  )?.choices?.[0];
   const parts = [
-    choice?.finish_reason ? `finish_reason=${String(choice.finish_reason)}` : "",
-    choice?.message ? `messageKeys=${Object.keys(choice.message).join(",") || "none"}` : "",
+    choice?.finish_reason
+      ? `finish_reason=${String(choice.finish_reason)}`
+      : "",
+    choice?.message
+      ? `messageKeys=${Object.keys(choice.message).join(",") || "none"}`
+      : "",
     payload && typeof payload === "object" && "usage" in payload
       ? [
-        `prompt_tokens=${String((payload as { usage?: { prompt_tokens?: unknown } }).usage?.prompt_tokens ?? "unknown")}`,
-        `completion_tokens=${String((payload as { usage?: { completion_tokens?: unknown } }).usage?.completion_tokens ?? "unknown")}`,
-        `total_tokens=${String((payload as { usage?: { total_tokens?: unknown } }).usage?.total_tokens ?? "unknown")}`,
-      ].join(" ")
+          `prompt_tokens=${String((payload as { usage?: { prompt_tokens?: unknown } }).usage?.prompt_tokens ?? "unknown")}`,
+          `completion_tokens=${String((payload as { usage?: { completion_tokens?: unknown } }).usage?.completion_tokens ?? "unknown")}`,
+          `total_tokens=${String((payload as { usage?: { total_tokens?: unknown } }).usage?.total_tokens ?? "unknown")}`,
+        ].join(" ")
       : "",
   ].filter(Boolean);
   return parts.join(" ");
@@ -94,13 +100,15 @@ function normalizeMessageField(value: unknown): string {
 }
 
 function getMessageContent(payload: unknown): string {
-  const message = (payload as {
-    choices?: Array<{
-      message?: {
-        content?: unknown;
-      };
-    }>;
-  })?.choices?.[0]?.message;
+  const message = (
+    payload as {
+      choices?: Array<{
+        message?: {
+          content?: unknown;
+        };
+      }>;
+    }
+  )?.choices?.[0]?.message;
   const content = normalizeMessageField(message?.content);
   if (content) {
     return content;
@@ -188,8 +196,8 @@ export async function requestModelContent(
 
   const resolveRetryBudget = (error: MindMapPipelineError, fallback: number) =>
     error.code === "LLM_RESPONSE_EMPTY" &&
-      error.retryable &&
-      error.detail?.includes("finish_reason=length")
+    error.retryable &&
+    error.detail?.includes("finish_reason=length")
       ? HIGH_OUTPUT_TOKEN_BUDGET
       : fallback;
 
@@ -199,10 +207,8 @@ export async function requestModelContent(
     if (
       retryOnFailure &&
       error instanceof MindMapPipelineError &&
-      (
-        error.code === "LLM_REQUEST_FAILED" ||
-        error.code === "LLM_RESPONSE_EMPTY"
-      ) &&
+      (error.code === "LLM_REQUEST_FAILED" ||
+        error.code === "LLM_RESPONSE_EMPTY") &&
       error.retryable
     ) {
       const retryBudget = resolveRetryBudget(error, minimumMaxTokens);
@@ -214,10 +220,7 @@ export async function requestModelContent(
           retryError.code === "LLM_RESPONSE_EMPTY" &&
           retryError.retryable
         ) {
-          return doRequest(
-            false,
-            resolveRetryBudget(retryError, retryBudget),
-          );
+          return doRequest(false, resolveRetryBudget(retryError, retryBudget));
         }
         throw retryError;
       }

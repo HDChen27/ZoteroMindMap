@@ -20,7 +20,11 @@ function getImageNodes(node: any) {
   if (!node) {
     return [];
   }
-  if (node.type === "image" && typeof node.url === "string" && node.url.trim()) {
+  if (
+    node.type === "image" &&
+    typeof node.url === "string" &&
+    node.url.trim()
+  ) {
     return [node];
   }
   if (!Array.isArray(node.children)) {
@@ -88,10 +92,7 @@ export async function markdownToPaperIR(
       }
       if (!text) return;
 
-      if (
-        pendingFigureBlockIndex != null &&
-        /^figure\b|^fig\./iu.test(text)
-      ) {
+      if (pendingFigureBlockIndex != null && /^figure\b|^fig\./iu.test(text)) {
         blocks[pendingFigureBlockIndex].text = text;
         pendingFigureBlockIndex = null;
         return;
@@ -111,7 +112,9 @@ export async function markdownToPaperIR(
         type: "paragraph",
         text,
       });
-      const currentSection = sections.find((section) => section.id === currentSectionId);
+      const currentSection = sections.find(
+        (section) => section.id === currentSectionId,
+      );
       if (currentSection?.sectionType === "abstract") {
         abstractText = [abstractText, text].filter(Boolean).join(" ").trim();
       }
@@ -119,7 +122,10 @@ export async function markdownToPaperIR(
     }
 
     if (node.type === "list") {
-      const text = node.children.map((child: any) => nodeText(child)).join(" ").trim();
+      const text = node.children
+        .map((child: any) => nodeText(child))
+        .join(" ")
+        .trim();
       if (!text) return;
 
       blockCount += 1;
@@ -129,7 +135,9 @@ export async function markdownToPaperIR(
         type: "list",
         text,
       });
-      const currentSection = sections.find((section) => section.id === currentSectionId);
+      const currentSection = sections.find(
+        (section) => section.id === currentSectionId,
+      );
       if (currentSection?.sectionType === "abstract") {
         abstractText = [abstractText, text].filter(Boolean).join(" ").trim();
       }

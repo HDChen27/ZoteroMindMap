@@ -13,7 +13,9 @@ function setBootstrapMarker(name, value) {
       `extensions.zotero.__addonRef__.debug.${name}`,
       value,
     );
-  } catch (e) {}
+  } catch (e) {
+    // Ignore debug marker failures during bootstrap.
+  }
 }
 
 function install(data, reason) {}

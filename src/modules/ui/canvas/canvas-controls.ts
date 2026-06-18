@@ -86,7 +86,9 @@ export function fitViewportToVisibleFrame(
 
   return {
     x: Math.round(frame.x + (frame.width - scaledWidth) / 2 - bounds.x * scale),
-    y: Math.round(frame.y + (frame.height - scaledHeight) / 2 - bounds.y * scale),
+    y: Math.round(
+      frame.y + (frame.height - scaledHeight) / 2 - bounds.y * scale,
+    ),
     scale,
   };
 }

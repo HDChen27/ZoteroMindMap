@@ -27,7 +27,9 @@ export function extractFigureId(text: string) {
 }
 
 export function collectPaperFigures(ir: PaperIR): PaperFigureRecord[] {
-  const sectionTitleById = new Map(ir.sections.map((section) => [section.id, section.title]));
+  const sectionTitleById = new Map(
+    ir.sections.map((section) => [section.id, section.title]),
+  );
 
   return ir.blocks
     .filter((block) => block.type === "figure")

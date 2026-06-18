@@ -58,13 +58,14 @@ describe("listManagerRows", () => {
       },
       Items: {
         get: (id: number) => itemMap.get(id),
-        getAll: vi.fn().mockResolvedValue([regularItem, childPDF, standalonePDF]),
+        getAll: vi
+          .fn()
+          .mockResolvedValue([regularItem, childPDF, standalonePDF]),
       },
     });
 
-    const { listManagerRows } = await import(
-      "../../src/modules/ui/mineru-manager-data"
-    );
+    const { listManagerRows } =
+      await import("../../src/modules/ui/mineru-manager-data");
 
     const rows = await listManagerRows();
 

@@ -62,7 +62,9 @@ describe("paperIRToMindMapTree", () => {
     expect(
       Array.from(tree.root.children[0].children[0].shortTitle || "").length,
     ).toBeLessThanOrEqual(20);
-    expect(tree.root.children[0].children[0].detail?.sourceTextZh).toContain("stable interface");
+    expect(tree.root.children[0].children[0].detail?.sourceTextZh).toContain(
+      "stable interface",
+    );
   });
 
   it("uses english category titles when english generation is selected", () => {

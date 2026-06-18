@@ -28,9 +28,15 @@ export function getManagerElements(window: Window) {
       "zmm-mineru-mgr-tag-query",
     ) as HTMLInputElement | null,
     list: doc.getElementById("zmm-mineru-mgr-list"),
-    startBtn: doc.getElementById("zmm-mineru-mgr-start") as HTMLButtonElement | null,
-    repairBtn: doc.getElementById("zmm-mineru-mgr-repair") as HTMLButtonElement | null,
-    clearBtn: doc.getElementById("zmm-mineru-mgr-clear") as HTMLButtonElement | null,
+    startBtn: doc.getElementById(
+      "zmm-mineru-mgr-start",
+    ) as HTMLButtonElement | null,
+    repairBtn: doc.getElementById(
+      "zmm-mineru-mgr-repair",
+    ) as HTMLButtonElement | null,
+    clearBtn: doc.getElementById(
+      "zmm-mineru-mgr-clear",
+    ) as HTMLButtonElement | null,
     copyLogBtn: doc.getElementById(
       "zmm-mineru-mgr-copy-log",
     ) as HTMLButtonElement | null,
@@ -40,8 +46,12 @@ export function getManagerElements(window: Window) {
     debugLog: doc.getElementById(
       "zmm-mineru-mgr-debug-log",
     ) as HTMLTextAreaElement | null,
-    progressFill: doc.getElementById("zmm-mineru-mgr-progress-fill") as HTMLElement | null,
-    progressLabel: doc.getElementById("zmm-mineru-mgr-progress-label") as HTMLElement | null,
+    progressFill: doc.getElementById(
+      "zmm-mineru-mgr-progress-fill",
+    ) as HTMLElement | null,
+    progressLabel: doc.getElementById(
+      "zmm-mineru-mgr-progress-label",
+    ) as HTMLElement | null,
     status: doc.getElementById("zmm-mineru-mgr-status") as HTMLElement | null,
   };
 }
@@ -56,7 +66,10 @@ function createNode<K extends keyof HTMLElementTagNameMap>(
     style?: string;
   } = {},
 ) {
-  const node = window.document.createElementNS(HTML_NS, tag) as HTMLElementTagNameMap[K];
+  const node = window.document.createElementNS(
+    HTML_NS,
+    tag,
+  ) as HTMLElementTagNameMap[K];
   if (options.text != null) node.textContent = options.text;
   if (options.className) node.className = options.className;
   if (options.title) node.title = options.title;
@@ -87,7 +100,11 @@ export function setManagerStatus(window: Window, text: string) {
   if (status) status.textContent = text;
 }
 
-export function setManagerProgress(window: Window, done: number, total: number) {
+export function setManagerProgress(
+  window: Window,
+  done: number,
+  total: number,
+) {
   const { progressFill, progressLabel } = getManagerElements(window);
   if (progressLabel) progressLabel.textContent = `${done} / ${total}`;
   if (progressFill) {
@@ -127,7 +144,10 @@ export function renderManagerSidebar(
     collectionID: state.filters.collectionID,
   });
   const collectionTree = buildCollectionTree(state.rows);
-  const renderCollectionNode = (node: (typeof collectionTree)[number], depth: number) => {
+  const renderCollectionNode = (
+    node: (typeof collectionTree)[number],
+    depth: number,
+  ) => {
     const active = state.filters.collectionID === node.id;
     const item = createNode(window, "div", {
       style: `
@@ -228,7 +248,9 @@ export function renderManagerList(window: Window, state: ManagerViewState) {
   const { list } = getManagerElements(window);
   clearNode(list);
 
-  const groupedRows = groupManagerRows(getVisibleRows(state.rows, state.filters));
+  const groupedRows = groupManagerRows(
+    getVisibleRows(state.rows, state.filters),
+  );
   for (const group of groupedRows) {
     const expanded = state.expandedItemIDs.has(group.itemID);
     const groupItem = createNode(window, "div", {

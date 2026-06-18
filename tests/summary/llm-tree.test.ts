@@ -17,16 +17,50 @@ const ir = {
   },
   sections: [
     { id: "s1", title: "Abstract", level: 1, sectionType: "abstract" as const },
-    { id: "s2", title: "Introduction", level: 1, sectionType: "introduction" as const },
+    {
+      id: "s2",
+      title: "Introduction",
+      level: 1,
+      sectionType: "introduction" as const,
+    },
     { id: "s3", title: "Methods", level: 1, sectionType: "method" as const },
     { id: "s4", title: "Results", level: 1, sectionType: "results" as const },
-    { id: "s5", title: "Conclusion", level: 1, sectionType: "conclusion" as const },
+    {
+      id: "s5",
+      title: "Conclusion",
+      level: 1,
+      sectionType: "conclusion" as const,
+    },
   ],
   blocks: [
-    { id: "b1", sectionId: "s1", type: "paragraph" as const, text: "We propose a new strategy for stable Zn anodes.", page: 1 },
-    { id: "b2", sectionId: "s3", type: "paragraph" as const, text: "The materials were prepared by a hydrothermal route and annealed before testing.", page: 3 },
-    { id: "b3", sectionId: "s4", type: "paragraph" as const, text: "A new interfacial design strategy improves Zn anode stability and guides uniform deposition.", page: 4 },
-    { id: "b4", sectionId: "s5", type: "paragraph" as const, text: "The cycle life and rate capability improved significantly.", page: 5 },
+    {
+      id: "b1",
+      sectionId: "s1",
+      type: "paragraph" as const,
+      text: "We propose a new strategy for stable Zn anodes.",
+      page: 1,
+    },
+    {
+      id: "b2",
+      sectionId: "s3",
+      type: "paragraph" as const,
+      text: "The materials were prepared by a hydrothermal route and annealed before testing.",
+      page: 3,
+    },
+    {
+      id: "b3",
+      sectionId: "s4",
+      type: "paragraph" as const,
+      text: "A new interfacial design strategy improves Zn anode stability and guides uniform deposition.",
+      page: 4,
+    },
+    {
+      id: "b4",
+      sectionId: "s5",
+      type: "paragraph" as const,
+      text: "The cycle life and rate capability improved significantly.",
+      page: 5,
+    },
     {
       id: "f1",
       sectionId: "s4",
@@ -101,7 +135,8 @@ function buildResearchMindmapPayload(overrides: Record<string, unknown> = {}) {
             level: 3,
             title: "新的界面设计策略并显著提升沉积均匀性和长期循环稳定性",
             summary_cn: "提出新的界面设计策略以提升锌负极稳定性。",
-            source_text: "A new interfacial design strategy improves Zn anode stability.",
+            source_text:
+              "A new interfacial design strategy improves Zn anode stability.",
             source_text_cn: "新的界面设计策略提升了锌负极稳定性。",
             source_section: "Results",
             evidence_type: "result",
@@ -134,7 +169,8 @@ function buildResearchMindmapPayload(overrides: Record<string, unknown> = {}) {
             level: 3,
             title: "水热制备",
             summary_cn: "采用水热法制备样品并进行退火。",
-            source_text: "The materials were prepared by a hydrothermal route and annealed.",
+            source_text:
+              "The materials were prepared by a hydrothermal route and annealed.",
             source_text_cn: "样品通过水热路线制备并进行退火。",
             source_section: "Methods",
             evidence_type: "method",
@@ -161,11 +197,18 @@ function buildResearchMindmapPayload(overrides: Record<string, unknown> = {}) {
             level: 3,
             title: "循环稳定性提升",
             summary_cn: "循环寿命和倍率性能显著提升。",
-            source_text: "The cycle life and rate capability improved significantly.",
+            source_text:
+              "The cycle life and rate capability improved significantly.",
             source_text_cn: "循环寿命和倍率性能显著提升。",
             source_section: "Conclusion",
             evidence_type: "conclusion",
-            related_figures: [{ figure_id: "Figure 2", caption: "Electrochemical stability results.", reason: "性能结果" }],
+            related_figures: [
+              {
+                figure_id: "Figure 2",
+                caption: "Electrochemical stability results.",
+                reason: "性能结果",
+              },
+            ],
             confidence: 0.89,
           },
         ],
@@ -190,7 +233,8 @@ function buildRootSchemaPayload(overrides: Record<string, unknown> = {}) {
             {
               shortTitle: "富氟界面层设计",
               summary_cn: "构建富氟界面层以调控锌沉积。",
-              source_text: "A fluorine-rich interphase was designed to regulate Zn deposition.",
+              source_text:
+                "A fluorine-rich interphase was designed to regulate Zn deposition.",
               source_text_cn: "构建富氟界面层以调控锌沉积。",
               source_section: "Results",
               evidence_type: "result",
@@ -200,7 +244,8 @@ function buildRootSchemaPayload(overrides: Record<string, unknown> = {}) {
             {
               shortTitle: "定向晶面暴露",
               summary_cn: "通过刻蚀暴露特定晶面以优化界面稳定性。",
-              source_text: "Selective etching exposes a preferred crystal plane and stabilizes the interface.",
+              source_text:
+                "Selective etching exposes a preferred crystal plane and stabilizes the interface.",
               source_text_cn: "通过刻蚀暴露特定晶面以优化界面稳定性。",
               source_section: "Results",
               evidence_type: "result",
@@ -215,7 +260,8 @@ function buildRootSchemaPayload(overrides: Record<string, unknown> = {}) {
             {
               shortTitle: "刻蚀构筑界面",
               summary_cn: "采用刻蚀步骤构筑三维界面结构。",
-              source_text: "A controlled etching step was used to build the three-dimensional interface.",
+              source_text:
+                "A controlled etching step was used to build the three-dimensional interface.",
               source_text_cn: "采用刻蚀步骤构筑三维界面结构。",
               source_section: "Methods",
               evidence_type: "method",
@@ -225,7 +271,8 @@ function buildRootSchemaPayload(overrides: Record<string, unknown> = {}) {
             {
               shortTitle: "电化学测试",
               summary_cn: "通过对称电池和全电池测试验证性能。",
-              source_text: "Symmetric and full-cell electrochemical tests were performed.",
+              source_text:
+                "Symmetric and full-cell electrochemical tests were performed.",
               source_text_cn: "通过对称电池和全电池测试验证性能。",
               source_section: "Methods",
               evidence_type: "method",
@@ -240,7 +287,8 @@ function buildRootSchemaPayload(overrides: Record<string, unknown> = {}) {
             {
               shortTitle: "沉积更均匀",
               summary_cn: "界面调控显著提升锌沉积均匀性。",
-              source_text: "The interfacial regulation significantly improved Zn deposition uniformity.",
+              source_text:
+                "The interfacial regulation significantly improved Zn deposition uniformity.",
               source_text_cn: "界面调控显著提升锌沉积均匀性。",
               source_section: "Conclusion",
               evidence_type: "conclusion",
@@ -319,7 +367,8 @@ function buildReviewMindmapPayload(overrides: Record<string, unknown> = {}) {
             level: 3,
             title: "枝晶导致短路失效",
             summary_cn: "枝晶生长会导致短路和容量快速衰减。",
-            source_text: "Dendrite growth leads to short circuit and rapid decay.",
+            source_text:
+              "Dendrite growth leads to short circuit and rapid decay.",
             source_section: "Results",
             evidence_type: "review_analysis",
             related_figures: [],
@@ -346,7 +395,8 @@ describe("llm summary", () => {
     const response = `前置说明\n\`\`\`json\n${JSON.stringify(buildResearchMindmapPayload())}\n\`\`\``;
     stubFetchWith(response);
 
-    const veryLongTitle = "A very long full paper title that must remain intact at root level and never be clamped by leaf title rules";
+    const veryLongTitle =
+      "A very long full paper title that must remain intact at root level and never be clamped by leaf title rules";
     const tree = await buildLLMMindMapTree(
       ir,
       { zoteroItemID: 1, attachmentItemID: 2 },
@@ -356,10 +406,20 @@ describe("llm summary", () => {
 
     expect(tree.source.summaryPromptVersion).toBe(LLM_SUMMARY_PROMPT_VERSION);
     expect(tree.root.title).toBe(veryLongTitle);
-    expect(tree.root.children.map((node) => node.title)).toEqual(["创新点", "实验方法", "主要结论"]);
-    expect(tree.root.children[0].children[0].title).toBe("新的界面设计策略并显著提升沉积均匀性和…");
-    expect(tree.root.children[0].children[0].detail?.sourceSection).toBe("Results");
-    expect(tree.root.children[0].children[0].detail?.evidenceType).toBe("result");
+    expect(tree.root.children.map((node) => node.title)).toEqual([
+      "创新点",
+      "实验方法",
+      "主要结论",
+    ]);
+    expect(tree.root.children[0].children[0].title).toBe(
+      "新的界面设计策略并显著提升沉积均匀性和…",
+    );
+    expect(tree.root.children[0].children[0].detail?.sourceSection).toBe(
+      "Results",
+    );
+    expect(tree.root.children[0].children[0].detail?.evidenceType).toBe(
+      "result",
+    );
     expect(tree.root.children[0].children[0].detail?.confidence).toBe(0.93);
     expect(tree.root.children[0].children[0].detail?.sourceTextOriginal).toBe(
       "A new interfacial design strategy improves Zn anode stability.",
@@ -367,8 +427,14 @@ describe("llm summary", () => {
     expect(tree.root.children[0].children[0].detail?.sourceTextCn).toBe(
       "新的界面设计策略提升了锌负极稳定性。",
     );
-    expect(tree.root.children[0].children[0].detail?.figures?.map((figure) => figure.id)).toEqual(["Figure 1"]);
-    expect(tree.root.children[1].children.map((node) => node.title)).toEqual(["水热制备"]);
+    expect(
+      tree.root.children[0].children[0].detail?.figures?.map(
+        (figure) => figure.id,
+      ),
+    ).toEqual(["Figure 1"]);
+    expect(tree.root.children[1].children.map((node) => node.title)).toEqual([
+      "水热制备",
+    ]);
     expect(validateMindMapTree(tree)).toEqual([]);
   });
 
@@ -412,11 +478,13 @@ describe("llm summary", () => {
       summaryPrefs,
     );
 
-    expect(tree.root.children.map((node) => node.children.length)).toEqual([2, 2, 2]);
+    expect(tree.root.children.map((node) => node.children.length)).toEqual([
+      2, 2, 2,
+    ]);
     expect(tree.root.children[0].children[0].title).toBe("富氟界面层设计");
-    expect(tree.root.children[1].children[0].detail?.sourceTextOriginal).toContain(
-      "controlled etching step",
-    );
+    expect(
+      tree.root.children[1].children[0].detail?.sourceTextOriginal,
+    ).toContain("controlled etching step");
     expect(validateMindMapTree(tree)).toEqual([]);
   });
 
@@ -431,9 +499,17 @@ describe("llm summary", () => {
     );
 
     expect(tree.source.documentType).toBe("research");
-    expect(tree.root.children.map((node) => node.title)).toEqual(["创新点", "实验方法", "主要结论"]);
-    expect(tree.root.children.map((node) => node.children.length)).toEqual([1, 1, 1]);
-    expect(tree.root.children[0].children[0].shortTitle).toBe("定向暴露(101)晶面提升沉积均匀性并…");
+    expect(tree.root.children.map((node) => node.title)).toEqual([
+      "创新点",
+      "实验方法",
+      "主要结论",
+    ]);
+    expect(tree.root.children.map((node) => node.children.length)).toEqual([
+      1, 1, 1,
+    ]);
+    expect(tree.root.children[0].children[0].shortTitle).toBe(
+      "定向暴露(101)晶面提升沉积均匀性并…",
+    );
   });
 
   it("fills missing review categories with empty children and keeps order stable", async () => {
@@ -447,8 +523,14 @@ describe("llm summary", () => {
     );
 
     expect(tree.source.documentType).toBe("review");
-    expect(tree.root.children.map((node) => node.title)).toEqual(["主题", "当前问题", "展望"]);
-    expect(tree.root.children.map((node) => node.children.length)).toEqual([0, 1, 0]);
+    expect(tree.root.children.map((node) => node.title)).toEqual([
+      "主题",
+      "当前问题",
+      "展望",
+    ]);
+    expect(tree.root.children.map((node) => node.children.length)).toEqual([
+      0, 1, 0,
+    ]);
     expect(validateMindMapTree(tree)).toEqual([]);
   });
 
@@ -473,7 +555,9 @@ describe("llm summary", () => {
       summaryPrefs,
     );
 
-    expect(tree.root.children.map((node) => node.children.length)).toEqual([2, 2, 2]);
+    expect(tree.root.children.map((node) => node.children.length)).toEqual([
+      2, 2, 2,
+    ]);
     expect(validateMindMapTree(tree)).toEqual([]);
   });
 
@@ -506,7 +590,9 @@ describe("llm summary", () => {
       summaryPrefs,
     );
 
-    expect(tree.root.children.map((node) => node.children.length)).toEqual([2, 2, 2]);
+    expect(tree.root.children.map((node) => node.children.length)).toEqual([
+      2, 2, 2,
+    ]);
     expect(validateMindMapTree(tree)).toEqual([]);
   });
 
@@ -578,21 +664,31 @@ describe("llm summary", () => {
   });
 
   it("repairs truncated json responses instead of failing the main chain", async () => {
-    const fetchMock = vi.fn()
+    const fetchMock = vi
+      .fn()
       .mockResolvedValueOnce({
         ok: true,
         json: async () => ({
-          choices: [{
-            message: {
-              content: '{"paper_type":"research_article","title":"Paper A","root_summary_cn":"截断',
+          choices: [
+            {
+              message: {
+                content:
+                  '{"paper_type":"research_article","title":"Paper A","root_summary_cn":"截断',
+              },
             },
-          }],
+          ],
         }),
       })
       .mockResolvedValueOnce({
         ok: true,
         json: async () => ({
-          choices: [{ message: { content: JSON.stringify(buildResearchMindmapPayload()) } }],
+          choices: [
+            {
+              message: {
+                content: JSON.stringify(buildResearchMindmapPayload()),
+              },
+            },
+          ],
         }),
       });
     vi.stubGlobal("fetch", fetchMock);
@@ -605,7 +701,11 @@ describe("llm summary", () => {
     );
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(tree.root.children.map((node) => node.title)).toEqual(["创新点", "实验方法", "主要结论"]);
+    expect(tree.root.children.map((node) => node.title)).toEqual([
+      "创新点",
+      "实验方法",
+      "主要结论",
+    ]);
     expect(validateMindMapTree(tree)).toEqual([]);
   });
 
@@ -622,7 +722,8 @@ describe("llm summary", () => {
                   level: 3,
                   title: "新的界面设计策略",
                   summary_cn: "提出新的界面设计策略以提升锌负极稳定性。",
-                  source_text: "A new interfacial design strategy improves Zn anode stability......",
+                  source_text:
+                    "A new interfacial design strategy improves Zn anode stability......",
                   source_text_cn: "新的界面设计策略提升了锌负极稳定性......",
                   source_section: "Results",
                   evidence_type: "result",
@@ -646,9 +747,15 @@ describe("llm summary", () => {
       summaryPrefs,
     );
 
-    expect(tree.root.children[0].children[0].detail?.sourceTextOriginal).not.toContain("...");
-    expect(tree.root.children[0].children[0].detail?.sourceTextOriginal).not.toContain("……");
-    expect(tree.root.children[0].children[0].detail?.sourceTextCn).not.toContain("...");
+    expect(
+      tree.root.children[0].children[0].detail?.sourceTextOriginal,
+    ).not.toContain("...");
+    expect(
+      tree.root.children[0].children[0].detail?.sourceTextOriginal,
+    ).not.toContain("……");
+    expect(
+      tree.root.children[0].children[0].detail?.sourceTextCn,
+    ).not.toContain("...");
   });
 
   it("uses matched block evidence when repaired content still contains ellipsis", async () => {
@@ -663,7 +770,8 @@ describe("llm summary", () => {
                 level: 3,
                 title: "新的界面设计策略",
                 summary_cn: "提出新的界面设计策略以提升锌负极稳定性。",
-                source_text: "A new interfacial design strategy improves Zn anode stability...",
+                source_text:
+                  "A new interfacial design strategy improves Zn anode stability...",
                 source_text_cn: "新的界面设计策略提升了锌负极稳定性...",
                 source_section: "Results",
                 evidence_type: "result",
@@ -689,7 +797,9 @@ describe("llm summary", () => {
     expect(tree.root.children[0].children[0].detail?.sourceTextOriginal).toBe(
       "A new interfacial design strategy improves Zn anode stability and guides uniform deposition.",
     );
-    expect(tree.root.children[0].children[0].detail?.sourceTextOriginal).not.toContain("...");
+    expect(
+      tree.root.children[0].children[0].detail?.sourceTextOriginal,
+    ).not.toContain("...");
     expect(validateMindMapTree(tree)).toEqual([]);
   });
 
@@ -710,7 +820,7 @@ describe("llm summary", () => {
 
   it("treats whitespace-only repaired content as an empty llm response", async () => {
     stubFetchPayloads(
-      "```json\n{\"paper_type\":\"research_article\",\"title\":\"Paper A\"",
+      '```json\n{"paper_type":"research_article","title":"Paper A"',
       [{ type: "text", text: "   \n\t  " }],
     );
 
@@ -728,7 +838,7 @@ describe("llm summary", () => {
 
   it("retries once when the repair response is empty and then succeeds", async () => {
     stubFetchPayloads(
-      "```json\n{\"paper_type\":\"research_article\",\"title\":\"Paper A\"",
+      '```json\n{"paper_type":"research_article","title":"Paper A"',
       [{ type: "text", text: "   \n\t  " }],
       JSON.stringify(buildResearchMindmapPayload()),
     );
@@ -740,11 +850,16 @@ describe("llm summary", () => {
       summaryPrefs,
     );
 
-    expect(tree.root.children.map((node) => node.title)).toEqual(["创新点", "实验方法", "主要结论"]);
+    expect(tree.root.children.map((node) => node.title)).toEqual([
+      "创新点",
+      "实验方法",
+      "主要结论",
+    ]);
   });
 
   it("falls back without response_format when json mode repeatedly returns empty content", async () => {
-    const fetchMock = vi.fn()
+    const fetchMock = vi
+      .fn()
       .mockResolvedValueOnce({
         ok: true,
         json: async () => ({
@@ -762,7 +877,14 @@ describe("llm summary", () => {
       .mockResolvedValueOnce({
         ok: true,
         json: async () => ({
-          choices: [{ finish_reason: "stop", message: { content: JSON.stringify(buildResearchMindmapPayload()) } }],
+          choices: [
+            {
+              finish_reason: "stop",
+              message: {
+                content: JSON.stringify(buildResearchMindmapPayload()),
+              },
+            },
+          ],
         }),
       });
     vi.stubGlobal("fetch", fetchMock);
@@ -777,23 +899,25 @@ describe("llm summary", () => {
     const thirdBody = JSON.parse(fetchMock.mock.calls[2][1].body);
     expect(fetchMock).toHaveBeenCalledTimes(3);
     expect(thirdBody.response_format).toBeUndefined();
-    expect(tree.root.children.map((node) => node.title)).toEqual(["创新点", "实验方法", "主要结论"]);
+    expect(tree.root.children.map((node) => node.title)).toEqual([
+      "创新点",
+      "实验方法",
+      "主要结论",
+    ]);
   });
 
   it("parses fenced json even when the model adds leading explanation text", async () => {
-    stubFetchPayloads(
-      [
-        { type: "text", text: "先给出结构化结果：\n\n" },
-        {
-          type: "text",
-          text: `\`\`\`json
+    stubFetchPayloads([
+      { type: "text", text: "先给出结构化结果：\n\n" },
+      {
+        type: "text",
+        text: `\`\`\`json
 ${JSON.stringify(buildResearchMindmapPayload())}
 \`\`\`
 
 以上是最终结果。`,
-        },
-      ],
-    );
+      },
+    ]);
 
     const tree = await buildLLMMindMapTree(
       ir,
@@ -802,7 +926,11 @@ ${JSON.stringify(buildResearchMindmapPayload())}
       summaryPrefs,
     );
 
-    expect(tree.root.children.map((node) => node.title)).toEqual(["创新点", "实验方法", "主要结论"]);
+    expect(tree.root.children.map((node) => node.title)).toEqual([
+      "创新点",
+      "实验方法",
+      "主要结论",
+    ]);
   });
 
   it("throws config error when llm config is incomplete", async () => {
@@ -820,21 +948,31 @@ ${JSON.stringify(buildResearchMindmapPayload())}
 
   it("reports llm stage timings through the metrics callback", async () => {
     const timings: Record<string, number> = {};
-    const fetchMock = vi.fn()
+    const fetchMock = vi
+      .fn()
       .mockResolvedValueOnce({
         ok: true,
         json: async () => ({
-          choices: [{
-            message: {
-              content: '{"paper_type":"research_article","title":"Paper A","root_summary_cn":"截断',
+          choices: [
+            {
+              message: {
+                content:
+                  '{"paper_type":"research_article","title":"Paper A","root_summary_cn":"截断',
+              },
             },
-          }],
+          ],
         }),
       })
       .mockResolvedValueOnce({
         ok: true,
         json: async () => ({
-          choices: [{ message: { content: JSON.stringify(buildResearchMindmapPayload()) } }],
+          choices: [
+            {
+              message: {
+                content: JSON.stringify(buildResearchMindmapPayload()),
+              },
+            },
+          ],
         }),
       });
     vi.stubGlobal("fetch", fetchMock);

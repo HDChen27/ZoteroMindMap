@@ -55,10 +55,7 @@ function getVisibleSourceText(detail: CanvasDetailData) {
   return detail.sourceTextOriginal || detail.sourceTextCn || "";
 }
 
-export function renderCanvasDetail(
-  detail: CanvasDetailData,
-  motionStyle = "",
-) {
+export function renderCanvasDetail(detail: CanvasDetailData, motionStyle = "") {
   const sourceText = getVisibleSourceText(detail);
 
   return `
